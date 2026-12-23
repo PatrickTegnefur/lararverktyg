@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="sv" data-profil="ad" data-stil="platt">
 <head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
   <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
-  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Klasslistor</title>
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
@@ -58,7 +60,7 @@
         </div>
         <div class="block">
           <h2>Säkerhetskopia</h2>
-          <p>Listorna finns bara i den här webbläsaren. Spara en fil ibland, eller för att flytta dem till en annan dator.</p>
+          <p>Klasser, salar, regler och placeringar finns bara i den här webbläsaren. Spara en fil ibland, eller för att flytta dem till en annan dator.</p>
           <p class="pt-muted" id="senast"></p>
           <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="spara">Spara till fil</button>
           <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="oppna" style="margin-top:8px">Läs in från fil</button>
@@ -141,15 +143,15 @@
     a.href = URL.createObjectURL(new Blob([JSON.stringify(Klasser.kopia(), null, 2)], { type: 'application/json' }));
     a.download = `klasser-kopia-${new Date().toLocaleDateString('sv-SE')}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    Klasser.kopiaSparad(); sag('Filen hamnar bland dina hämtade filer. Den innehåller elevnamn, så förvara den som en klasslista.');
+    Klasser.kopiaSparad(); sag('Filen hamnar bland dina hämtade filer. Den innehåller elevnamn och regler, så förvara den säkert.');
   };
   $('oppna').onclick = () => $('fil').click();
   $('fil').onchange = async e => {
     const fil = e.target.files[0]; e.target.value = ''; if (!fil) return;
-    const nya = Klasser.granska(await fil.text());
+    const kopia = Klasser.granska(await fil.text()), nya = kopia?.klasser;
     if (!nya) return sag('Den filen är inte en säkerhetskopia härifrån. Inget har ändrats.');
     const har = new Set(Klasser.alla().map(k => k.id)), ersatta = nya.filter(k => har.has(k.id)).map(k => k.namn);
-    gor(() => Klasser.lasIn(nya), `Inläst: ${nya.map(k => k.namn).join(', ')}.${ersatta.length ? ` ${ersatta.join(', ')} fanns redan och ersattes.` : ''}`);
+    gor(() => Klasser.lasIn(nya, kopia.placering), `Inläst: ${nya.map(k => k.namn).join(', ')}.${ersatta.length ? ` ${ersatta.join(', ')} fanns redan och ersattes.` : ''}`);
   };
 
   window.addEventListener('storage', e => { if (e.key === 'lv-klasser') sag('Klasserna ändrades i en annan flik.'); });   // då går det inte längre att ångra här

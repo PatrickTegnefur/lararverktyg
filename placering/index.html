@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Placering</title>
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="placering.css">
+</head>
+<body class="pt">
+  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Till alla lärarverktyg">
+      <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Till alla lärarverktyg">
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Placering</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+  <div class="flikar">
+    <div class="pt-pillar" id="flikar" role="group" aria-label="Del av verktyget"></div>
+    <label for="klass">Klass <select class="falt" id="klass"></select></label>
+    <label for="rumval" id="salval">Sal <select class="falt" id="rumval"></select></label>
+    <a class="pt-knapp pt-knapp--sekundar" href="../klasser/">Klasslistor</a>
+  </div>
+
+  <section id="vy-regler" hidden>
+    <div class="pt-kort" style="margin-bottom:20px">
+      <h2>Ny regel</h2>
+      <div id="r-ny"></div>
+      <p class="pt-muted" style="margin:12px 0 0">"Bredvid" är bänken intill. "Nära" är även bänkarna framför, bakom och på andra sidan gången. "I samma grupp" är de fyra som arbetar ihop: rad 1 med rad 2, rad 3 med rad 4. Regler mellan två elever gäller åt båda håll.</p>
+    </div>
+    <div class="pt-kort">
+      <div class="pt-rad" style="justify-content:space-between"><div class="pt-pillar" id="r-filter" role="group" aria-label="Visa elever"></div>
+      <label class="kryss"><input type="checkbox" id="r-varva"> Blanda helst flickor och pojkar i bänkparen</label></div>
+      <ul id="r-lista" class="regellista"></ul>
+    </div>
+  </section>
+
+  <section id="vy-rum">
+    <h2 id="papperstitel"></h2>
+    <div class="tva" id="rumsyta">
+      <aside class="pt-kort" id="panel"></aside>
+      <div class="rumsdel">
+        <div id="bygg">
+          <div class="verktyg" id="lagg" role="group" aria-label="Lägg till i salen"></div>
+          <div class="valrad" id="valrad"></div>
+        </div>
+        <div id="placera">
+          <div class="verktyg">
+            <button class="pt-knapp" type="button" id="slumpa">Slumpa placering</button>
+            <button class="pt-pill" type="button" id="grupper" aria-pressed="false">Visa grupper</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="vand"></button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="visa"></button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="sparaplats">Spara placeringen</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="skrivut">Skriv ut</button>
+            <button class="pt-knapp pt-knapp--diskret" type="button" data-angra>Ångra</button>
+          </div>
+          <p id="besked" role="status" style="min-height:1.6em;max-width:none;margin-bottom:8px"></p>
+        </div>
+        <div class="sal"><svg id="sal" tabindex="0" role="application" aria-label="Salen"></svg></div>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <footer class="pt-sidfot">
+    <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
+  </footer>
+<script src="../gemensamt/klasser.js"></script>
+<script src="regler.js"></script>
+<script src="rum.js"></script>
+<script src="placering.js"></script>
+</body>
+</html>
