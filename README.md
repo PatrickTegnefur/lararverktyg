@@ -24,7 +24,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=5`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=6`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

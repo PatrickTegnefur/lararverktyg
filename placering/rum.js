@@ -13,10 +13,11 @@ const Rum = (() => {
     rund:     { namn: 'Rund kateder', text: 'Kateder', w: 120, h: 120, farg: '#F0DDBB', rund: true },
     skap:     { namn: 'Skåp',        w: 120, h: 50,  farg: '#DCC7A3', vagg: true, streck: 2 },
     hylla:    { namn: 'Hylla',       w: 160, h: 36,  farg: '#E8D6B5', vagg: true },
-    yta:      { namn: 'Avlastningsbänk', text: 'Bänk', w: 180, h: 60, farg: '#ECEBEF', vagg: true },
+    yta:      { namn: 'Avlastningsbänk', kort: 'Avlast\u00ADning', text: 'Bänk', w: 180, h: 60, farg: '#ECEBEF', vagg: true },
     bord:     { namn: 'Runt bord',   text: 'Bord', w: 120, h: 120, farg: '#FFFFFF', rund: true },
     soffa:    { namn: 'Soffa',       w: 180, h: 80,  farg: '#C9D6E6', vagg: true, rygg: true }
   };
+  const FAST = { bank: 'Bänk', par: 'Bänkpar', dorr: 'Dörr', fonster: 'Fönster', tavla: 'Tavla', vagg: 'Innervägg' };
   const GOLV = {
     ljust:  { namn: 'Ljust trä', golv: '#FBF5E8', planka: '#EFE4CE' },
     ek:     { namn: 'Ek',        golv: '#EDD9B8', planka: '#DCC39A' },
@@ -26,10 +27,19 @@ const Rum = (() => {
   };
   const GRUPPFARG = [['#E0ECFA', '#1D68BF'], ['#FBECE0', '#B64900'], ['#EAE2F8', '#7946D1'], ['#E5F5F5', '#2A726E'], ['#FBE0EA', '#C7185A'], ['#FBF2E0', '#9D5E00']];
   const matt2 = k => ({ w: k.w || MOBEL[k.typ].w, h: k.h || MOBEL[k.typ].h });
+  function ikon(v) {                           // liten bild på knappen, ritad som i salen
+    const ruta = (x, y, w, h, farg = '#fff', rx = 2) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${farg}"/>`;
+    const m = MOBEL[v], w = m && 34 * Math.min(1, m.w / 180) , h = m && Math.max(8, 34 * m.h / 180);
+    const bild = m ? (m.rund ? `<circle cx="20" cy="13" r="10" fill="${m.farg}"/>` : ruta(20 - w / 2, 13 - h / 2, w, h, m.farg, m.rygg ? 5 : 2)) : {
+      bank: ruta(10, 6, 20, 14), par: ruta(2, 6, 18, 14) + ruta(20, 6, 18, 14), tavla: ruta(3, 10, 34, 6), fonster: ruta(3, 10, 34, 6, '#E0ECFA') + '<path d="M3 13H37"/>',
+      dorr: '<path d="M10 3V23"/><path d="M10 23A20 20 0 0 0 30 3" stroke-dasharray="3 3" fill="none"/>', vagg: '<path d="M4 13H36" stroke-width="5"/>' }[v];
+    return `<svg viewBox="0 0 40 26" aria-hidden="true">${bild}</svg>`;
+  }
   const mobelText = k => k.text ?? MOBEL[k.typ].text ?? MOBEL[k.typ].namn;
   let app;
   let sel = new Set();                         // markerat: "b12" bänk, "s3" sak, "i2" innervägg, "h0" hörn
   let vaggar = false, elevVald = null, besked = '', historik = [], drag = null, linjer = [], ram = null;
+  const oppna = { mobl: false, sal: false };   // vilka delar av panelen som är utfällda
   const mall = { typ: 'par', kol: 3, rader: 5 };
   const nyttId = b => b + Math.random().toString(36).slice(2, 10);
 
@@ -189,6 +199,11 @@ const Rum = (() => {
   }
 
   /* ---------- Rita ---------- */
+  function passaHojd() {                       // salen blir så stor som får plats under knapparna, utan att man behöver skrolla
+    const sal = $('sal').parentNode, topp = sal.getBoundingClientRect().top + window.scrollY;
+    if (window.innerWidth > 860 && sal.offsetParent) sal.style.setProperty('--hojd', Math.max(420, window.innerHeight - topp - 20) + 'px');
+  }
+
   function ritaSal() {
     const r = rum(), b = box([...r.pts, ...r.inner.flatMap(w => [w.a, w.b])]), esc = app.esc, vand = !bygger() && S().vand;
     const svg = $('sal'), M = 40, d = p => p.map((q, i) => (i ? 'L' : 'M') + q.x + ' ' + q.y).join('');
@@ -275,7 +290,7 @@ const Rum = (() => {
     const r = rum(), b = r.bankar.filter(k => sel.has(k.id)), mob = r.saker.filter(k => sel.has(k.id) && MOBEL[k.typ]), hel = b.length + mob.length === sel.size;
     const knapp = (g, t) => `<button class="pt-knapp pt-knapp--sekundar" type="button" data-g="${g}">${t}</button>`;
     let h = '';
-    if (!sel.size) h = `<span class="pt-muted">${vaggar ? 'Dra i ett hörn för att ändra salens form. Tryck på + för ett nytt hörn.' : 'Dra en bänk för att flytta den. Dra över golvet för att markera flera.'}</span>`;
+    if (!sel.size) h = `<span class="pt-muted">${vaggar ? 'Dra i ett hörn för att ändra salens form. Tryck på + för ett nytt hörn.' : 'Dra för att flytta. Dra över golvet för att markera flera.'}</span>`;
     else {
       const id = [...sel][0], sak = r.saker.find(k => k.id === id);
       h = `<span><b>${sel.size > 1 ? sel.size + ' markerade' : b.length ? 'Bänk' : sak ? NAMN[sak.typ] || MOBEL[sak.typ].namn : id[0] === 'h' ? 'Hörn' : 'Innervägg'}</b></span>`;
@@ -285,6 +300,8 @@ const Rum = (() => {
       if (b.length && b.some(k => k.par)) h += knapp('dela', 'Dela paret');
       if (b.length === 2 && sel.size === 2 && !b[0].par && !b[1].par) h += knapp('para', 'Para ihop');
       h += knapp('bort', 'Ta bort');
+      const m = sel.size === 1 && mob[0];        // en möbel: mått i centimeter och text
+      if (m) h += `<label>Bredd <input class="falt" type="number" data-m="w" min="30" max="600" step="10" value="${matt2(m).w}"></label><label>Djup <input class="falt" type="number" data-m="h" min="20" max="400" step="10" value="${matt2(m).h}"></label><label>Text <input class="falt text" data-m="text" maxlength="24" value="${app.esc(mobelText(m))}"></label>`;
     }
     $('valrad').innerHTML = h;
   }
@@ -293,13 +310,14 @@ const Rum = (() => {
     const p = $('panel'), esc = app.esc, val = (v, t, nu) => `<option value="${v}" ${String(v) === String(nu) ? 'selected' : ''}>${t}</option>`;
     if (bygger()) {
       const r = rum(), tal = (n, a) => Array.from({ length: a }, (_, i) => val(i + 1, i + 1, n)).join('');
-      const vm = sel.size === 1 && r.saker.find(k => sel.has(k.id) && MOBEL[k.typ]), mt = vm && matt2(vm);
-      p.innerHTML = `${vm ? `<div class="vald-mobel" id="vm"><h2>${MOBEL[vm.typ].namn}</h2><div class="tvaspalt block"><div><label class="pt-etikett" for="vm-w">Bredd, cm</label><input class="falt" id="vm-w" type="number" data-m="w" min="30" max="600" step="10" value="${mt.w}"></div><div><label class="pt-etikett" for="vm-h">Djup, cm</label><input class="falt" id="vm-h" type="number" data-m="h" min="20" max="400" step="10" value="${mt.h}"></div></div><label class="pt-etikett" for="vm-t">Text på möbeln</label><input class="falt" id="vm-t" data-m="text" maxlength="24" value="${esc(mobelText(vm))}"></div>` : ''}<h2>Möblera</h2><p>Börja från en färdig möblering och flytta sedan bänkarna som du vill.</p>
+      p.innerHTML = `<h2>Lägg till</h2><div class="palett" id="lagg">${[...['bank', 'par', 'dorr', 'fonster', 'tavla', 'vagg'].map(v => [v, FAST[v]]), ...Object.entries(MOBEL).map(([v, m]) => [v, m.kort || m.namn])].map(([v, t]) => `<button type="button" data-l="${v}">${ikon(v)}<span>${t}</span></button>`).join('')}</div>
+        <details data-del="mobl" ${oppna.mobl ? 'open' : ''}><summary>Färdig möblering</summary>
         <div class="block"><label class="pt-etikett" for="m-typ">Möblering</label><select class="falt" id="m-typ">${val('par', 'Bänkpar i kolumner', mall.typ)}${val('fyra', 'Grupper om fyra', mall.typ)}${val('u', 'Hästsko', mall.typ)}</select></div>
         <div class="tvaspalt block"><div><label class="pt-etikett" for="m-kol">Kolumner</label><select class="falt" id="m-kol">${tal(mall.kol, 4)}</select></div><div><label class="pt-etikett" for="m-rader">Rader</label><select class="falt" id="m-rader">${tal(mall.rader, 6)}</select></div></div>
         <button class="pt-knapp" type="button" id="m-gor" style="width:100%">Möblera om</button>
-        <p class="pt-muted" style="margin:8px 0 20px">Ersätter bänkarna i salen. Du kan ångra.</p>
-        <label class="pt-etikett" for="m-namn">Salens namn</label><input class="falt" id="m-namn" value="${esc(r.namn)}"><div class="block" style="margin-top:20px"><span class="pt-etikett">Golv</span><div class="golvval" id="m-golv">${Object.entries(GOLV).map(([v, g]) => `<button type="button" data-v="${v}" aria-pressed="${(r.golv || 'ljust') === v}" aria-label="${g.namn}" title="${g.namn}" style="background:${g.golv};--p:${g.planka || g.golv}"></button>`).join('')}</div></div><p class="pt-muted" style="margin-top:12px">${r.bankar.length} bänkar</p><button class="pt-knapp pt-knapp--diskret" type="button" id="m-ny" style="width:100%">Ny sal</button><button class="pt-knapp pt-knapp--diskret" type="button" id="m-bort" style="width:100%" ${S().rum.length > 1 ? '' : 'disabled'}>Ta bort salen</button>`;
+        <p class="pt-muted" style="margin:8px 0 0">Ersätter bänkarna i salen. Du kan ångra.</p></details>
+        <details data-del="sal" ${oppna.sal ? 'open' : ''}><summary>Om salen</summary>
+        <label class="pt-etikett" for="m-namn">Salens namn</label><input class="falt" id="m-namn" value="${esc(r.namn)}"><div class="block" style="margin-top:20px"><span class="pt-etikett">Golv</span><div class="golvval" id="m-golv">${Object.entries(GOLV).map(([v, g]) => `<button type="button" data-v="${v}" aria-pressed="${(r.golv || 'ljust') === v}" aria-label="${g.namn}" title="${g.namn}" style="background:${g.golv};--p:${g.planka || g.golv}"></button>`).join('')}</div></div><div class="block"><button class="pt-pill" type="button" data-l="form" aria-pressed="${vaggar}">Ändra väggar</button></div><p class="pt-muted" style="margin-top:12px">${r.bankar.length} bänkar</p><button class="pt-knapp pt-knapp--diskret" type="button" id="m-ny" style="width:100%">Ny sal</button><button class="pt-knapp pt-knapp--diskret" type="button" id="m-bort" style="width:100%" ${S().rum.length > 1 ? '' : 'disabled'}>Ta bort salen</button></details>`;
       $('m-bort').onclick = () => { minns(); S().rum = S().rum.filter(q => q !== r); S().rumId = S().rum[0].id; sel.clear(); app.rita(); };
       $('m-ny').onclick = nySal;
       $('m-golv').onclick = e => { const b = e.target.closest('button'); if (b) { minns(); rum().golv = b.dataset.v; rita(); } };
@@ -340,13 +358,12 @@ const Rum = (() => {
     $('bygg').hidden = !bygger(); $('placera').hidden = bygger(); $('panel').hidden = visa;
     $('rumsyta').className = 'tva' + (visa ? ' stort' : '');
     $('rumval').innerHTML = s.rum.map(r => `<option value="${r.id}" ${r.id === s.rumId ? 'selected' : ''}>${app.esc(r.namn)}</option>`).join('');
-    $('lagg').innerHTML = [['bank', 'Bänk'], ['par', 'Bänkpar'], ['dorr', 'Dörr'], ['fonster', 'Fönster'], ['tavla', 'Tavla'], ['vagg', 'Innervägg']].map(([v, t]) => `<button class="pt-knapp pt-knapp--sekundar" type="button" data-l="${v}">+ ${t}</button>`).join('') + `<select class="falt inred" id="inred" aria-label="Lägg till inredning"><option value="">+ Inredning</option>${Object.entries(MOBEL).map(([v, m]) => `<option value="${v}">${m.namn}</option>`).join('')}</select><button class="pt-pill" type="button" data-l="form" aria-pressed="${vaggar}">Ändra väggar</button><button class="pt-knapp pt-knapp--diskret" type="button" data-l="angra">Ångra</button>`;
-    document.querySelectorAll('[data-angra], [data-l="angra"]').forEach(b => b.disabled = !historik.length);
+    document.querySelectorAll('[data-angra]').forEach(b => b.disabled = !historik.length);
     $('vand').textContent = s.vand ? 'Elevernas vy' : 'Lärarens vy'; $('visa').textContent = visa ? 'Tillbaka' : 'Visa för klassen';
     $('grupper').setAttribute('aria-pressed', !!s.grupper);
     $('besked').textContent = visa ? '' : besked || (tomt ? 'Lägg till elever under Klasslistor först.' : Object.keys(sitter()).length ? 'Dra en elev till en annan bänk för att byta plats.' : 'Tryck på Slumpa placering för att börja.');
     $('slumpa').disabled = tomt; $('sparaplats').disabled = $('skrivut').disabled = !Object.keys(plats()).length;
-    ritaValrad(); ritaPanel(); ritaSal();
+    ritaValrad(); ritaPanel(); passaHojd(); ritaSal();
   }
 
   /* ---------- Händelser ---------- */
@@ -368,7 +385,6 @@ const Rum = (() => {
     rita();
   }
   function lagg(v) {
-    if (v === 'angra') return angra();
     if (v === 'form') { vaggar = !vaggar; sel.clear(); return rita(); }
     minns(); const r = rum(), b = box(r.pts), x = (b.x1 + b.x2) / 2, y = (b.y1 + b.y2) / 2;
     const ledig = (w, h) => {                  // närmaste tomma yta från mitten av salen
@@ -484,15 +500,16 @@ const Rum = (() => {
     s.addEventListener('pointerdown', ner); s.addEventListener('pointermove', flytta); s.addEventListener('pointerup', upp);
     s.addEventListener('pointercancel', () => { drag = null; ram = null; linjer = []; rita(); }); s.addEventListener('keydown', tangent);
     $('valrad').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { gor(b.dataset.g); s.focus({ preventScroll: true }); } };
-    $('panel').onchange = e => {
+    $('valrad').onchange = e => {
       const f = e.target.dataset.m, k = rum().saker.find(q => sel.has(q.id)); if (!f || !k) return; minns();
       if (f === 'text') k.text = e.target.value.trim(); else k[f] = Math.max(+e.target.min, Math.min(+e.target.max, +e.target.value || matt2(k)[f]));
       rita();
     };
-    $('lagg').onchange = e => { if (e.target.id === 'inred' && e.target.value) lagg(e.target.value); };
-    $('lagg').onclick = e => { const b = e.target.closest('[data-l]'); if (b) lagg(b.dataset.l); };
+    $('panel').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { lagg(b.dataset.l); s.focus({ preventScroll: true }); } });
+    $('panel').addEventListener('toggle', e => { if (e.target.dataset.del) oppna[e.target.dataset.del] = e.target.open; }, true);
+    window.addEventListener('resize', passaHojd); window.addEventListener('load', passaHojd);
     $('rumval').onchange = e => { S().rumId = e.target.value; sel.clear(); elevVald = null; besked = ''; rita(); };
-    document.querySelector('[data-angra]').onclick = angra;
+    document.querySelectorAll('[data-angra]').forEach(b => b.onclick = angra);
     $('slumpa').onclick = () => { elevVald = null; besked = slumpa(); rita(); };
     $('vand').onclick = () => { S().vand = !S().vand; rita(); };
     $('visa').onclick = () => { S().visning = !S().visning; elevVald = null; rita(); };
