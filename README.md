@@ -7,7 +7,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `klasser/` | Klasslistor: klistra in eller läs in från Excel, redigera, spara som Excel, säkerhetskopiera |
 | `namn/` | Namnplockare, även som litet fönster ovanpå andra program |
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
-| `karta/` | Kartövningar: välj länder eller huvudstäder i Europa, dela som länk eller skriv ut med facit |
+| `karta/` | Kartövningar: välj länder, huvudstäder, flaggor, hav, floder eller berg i Europa, dela som länk eller skriv ut med facit |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
 `app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar närvaron (`placering/?narvaro`).
@@ -23,11 +23,13 @@ Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klassli
 
 ## Kartövningar
 
-Läraren och eleven använder samma sida, `karta/`. Hela övningen ligger i länken efter `#`, så inget sparas och inget skickas till någon server.
+Läraren och eleven använder samma sida, `karta/`. Hela övningen ligger i länken efter `#`, så inget skickas till någon server.
+Eleven kan välja mellan lägena Lär, Klicka, Svår och Skriv (`karta/elev.js`). Repetition och personbästa (`karta/minne.js`) sparas bara i elevens webbläsare, utan namn.
 Den som kan läsa länken kan se vilka platser som ingår, så verktyget passar övning bättre än prov.
 
-`karta/europa.js` är färdig kartdata från Natural Earth (fri att använda). Den är gjord med `karta/skapa-karta.py`, som bara behövs om kartan ska ändras.
-Där står också namn, huvudstäder och grupper. Krim ritas som en del av Ukraina, till skillnad från i originaldatan.
+`karta/platser.js` beskriver allt som går att öva på. Flaggorna i `karta/flaggor/` kommer från github.com/hjnilsson/country-flags (fria att använda).
+`karta/europa.js` och `karta/natur.js` är färdig kartdata från Natural Earth (fri att använda). De är gjorda med `karta/skapa-karta.py`, som bara behövs om kartan ska ändras.
+Där står också namn, huvudstäder och grupper. Krim ritas som en del av Ukraina och Golanhöjderna som en del av Syrien, till skillnad från i originaldatan.
 
 ## Fjärrstyrning
 
@@ -36,7 +38,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=14`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=15`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

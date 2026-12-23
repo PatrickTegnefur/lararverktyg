@@ -10,8 +10,8 @@
   <title>Kartövningar</title>
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=14">
-  <link rel="stylesheet" href="karta.css?v=14">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=15">
+  <link rel="stylesheet" href="karta.css?v=15">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
 </head>
 <body class="pt">
@@ -40,10 +40,18 @@
       <section class="pt-kort">
         <div class="block">
           <h3 id="typ-rubrik">Eleverna ska hitta</h3>
-          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik">
-            <button class="pt-pill" type="button" data-typ="lander">Länder</button>
-            <button class="pt-pill" type="button" data-typ="stader">Huvudstäder</button>
+          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik" id="typer">
           </div>
+        </div>
+        <div class="block">
+          <h3 id="start-rubrik">Övningen börjar med</h3>
+          <div class="pt-pillar" role="group" aria-labelledby="start-rubrik">
+            <button class="pt-pill" type="button" data-start="lar">Lär</button>
+            <button class="pt-pill" type="button" data-start="klicka">Klicka</button>
+            <button class="pt-pill" type="button" data-start="svar">Svår</button>
+            <button class="pt-pill" type="button" data-start="skriv">Skriv</button>
+          </div>
+          <p class="pt-muted under-karta">Lär visar namnen. Svår är som Klicka, men inget färgas under tiden. I Skriv skriver eleven namnet själv. Eleven kan alltid byta läge.</p>
         </div>
         <div class="block">
           <label class="pt-etikett" for="titel">Rubrik på övningen</label>
@@ -82,27 +90,55 @@
   <!-- Eleven övar -->
   <main class="pt-main elev" id="elev" hidden>
     <section class="pt-kort">
-      <div class="fraga">
-        <div>
-          <p class="pt-muted" id="elev-titel"></p>
-          <h2 id="fraga" aria-live="polite"></h2>
+      <p class="pt-muted" id="elev-titel"></p>
+      <div class="valrad">
+        <div class="pt-pillar" role="group" aria-label="Läge">
+          <button class="pt-pill" type="button" data-lage="lar">Lär</button>
+          <button class="pt-pill" type="button" data-lage="klicka">Klicka</button>
+          <button class="pt-pill" type="button" data-lage="svar">Svår</button>
+          <button class="pt-pill" type="button" data-lage="skriv">Skriv</button>
         </div>
+        <div class="pt-pillar" role="group" aria-label="Antal platser" id="pass">
+          <button class="pt-pill" type="button" data-kort="nej" id="alla-antal"></button>
+          <button class="pt-pill" type="button" data-kort="ja">Kort pass, 10</button>
+        </div>
+      </div>
+      <div class="fraga">
+        <h2 id="fraga" aria-live="polite"></h2>
         <p class="pt-num raknare" id="raknare"></p>
       </div>
       <div class="pt-framsteg"><span id="framsteg"></span></div>
+      <div class="flaggruta" id="flaggruta" hidden></div>
       <p class="pt-feedback" id="svar" role="status"></p>
+      <form class="svarsrad" id="skrivruta" hidden>
+        <label class="pt-dold" for="skriv">Ditt svar</label>
+        <input class="falt" id="skriv" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Skriv namnet">
+        <button class="pt-knapp">Svara</button>
+        <button class="pt-knapp pt-knapp--diskret" type="button" id="vet-inte">Vet inte</button>
+      </form>
       <div id="resultat" hidden>
+        <p id="basta"></p>
         <p id="missade"></p>
         <div class="pt-knapprad">
           <button class="pt-knapp" type="button" id="ova-missade">Öva på de du missade</button>
-          <button class="pt-knapp pt-knapp--sekundar" type="button" id="om">Gör om hela övningen</button>
+          <button class="pt-knapp pt-knapp--sekundar" type="button" id="om"></button>
         </div>
       </div>
       <div class="kartruta" id="elev-karta"></div>
+      <div class="pt-knapprad" id="larknappar" hidden>
+        <button class="pt-knapp" type="button" id="nasta-plats">Nästa plats</button>
+        <button class="pt-knapp pt-knapp--sekundar" type="button" id="borja-ova">Börja öva</button>
+      </div>
       <ul class="forklaring">
-        <li><span class="prov ratt"></span>Rätt på första försöket</li>
-        <li><span class="prov trana"></span>Behöver övas mer</li>
+        <li class="fragor"><span class="prov ratt"></span>Rätt på första försöket</li>
+        <li class="fragor"><span class="prov trana"></span>Behöver övas mer</li>
+        <li id="inte-med"><span class="prov ej"></span>Inte med i övningen</li>
       </ul>
+      <div class="minne" id="minne" hidden>
+        <p id="sitter"></p>
+        <p class="pt-muted">Sparas bara i den här webbläsaren, utan namn.
+          <button class="lankknapp" type="button" id="rensa"></button></p>
+      </div>
     </section>
   </main>
 
@@ -113,8 +149,12 @@
     <a id="andra" hidden>Ändra eller skriv ut övningen</a>
   </footer>
 
-  <script src="europa.js?v=14"></script>
-  <script src="kartvy.js?v=14"></script>
-  <script src="karta.js?v=14"></script>
+  <script src="europa.js?v=15"></script>
+  <script src="natur.js?v=15"></script>
+  <script src="platser.js?v=15"></script>
+  <script src="kartvy.js?v=15"></script>
+  <script src="minne.js?v=15"></script>
+  <script src="elev.js?v=15"></script>
+  <script src="karta.js?v=15"></script>
 </body>
 </html>
