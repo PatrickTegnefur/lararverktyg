@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Namnplockare</title>
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="namn.css">
+</head>
+<body class="pt">
+  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Till alla lärarverktyg">
+      <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Till alla lärarverktyg">
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Namnplockare</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <div class="klassrad"><div class="pt-pillar" id="klasser" role="group" aria-label="Välj klass"></div>
+      <a class="pt-knapp pt-knapp--sekundar" href="../klasser/">Ändra klasslistor</a></div>
+
+    <div class="tva">
+      <section class="pt-kort scen">
+        <div class="burk" id="burk" aria-hidden="true"></div>
+        <p class="namnet" id="namnet" role="status"></p>
+        <div class="pt-knapprad mitt">
+          <button class="pt-knapp" type="button" id="dra">Dra ett namn</button>
+          <button class="pt-knapp pt-knapp--sekundar" type="button" id="arborta">Är borta i dag</button>
+        </div>
+        <p class="pt-muted" id="omgang"></p>
+      </section>
+
+      <aside class="pt-kort">
+        <div class="block">
+          <h2>Litet fönster</h2>
+          <p id="popuptext">Lägger sig ovanpå andra program, till exempel PowerPoint. Låt den här fliken vara öppen.</p>
+          <button class="pt-knapp hel" type="button" id="popup">Öppna litet fönster</button>
+        </div>
+        <div class="block">
+          <h2>Omgången</h2>
+          <p>Alla dras en gång innan någon kommer upp igen.</p>
+          <label class="kryss"><input type="checkbox" id="igen"> Samma elev kan dras igen direkt</label>
+          <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="omstart">Börja om omgången</button>
+        </div>
+        <div class="block">
+          <h2>Här i dag</h2>
+          <p>Tryck på den som är borta. Alla är tillbaka i listan i morgon.</p>
+          <div class="chips" id="elever"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="pt-sidfot">
+    <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
+  </footer>
+<script src="../gemensamt/klasser.js"></script>
+<script src="namn.js"></script>
+</body>
+</html>

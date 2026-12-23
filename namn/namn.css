@@ -1,0 +1,33 @@
+/* Namnplockaren. Filen används både på sidan och i det lilla fönstret. */
+.tva { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+@media (max-width: 860px) { .tva { grid-template-columns: minmax(0, 1fr); } }
+.scen { text-align: center; }
+.mitt { justify-content: center; margin-bottom: 12px; }
+.kryss { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 8px; cursor: pointer; }
+.kryss input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* Namnet krymps av namn.js om det är för långt */
+.namnet { min-height: 1.3em; max-width: none; margin: 16px 0; font: 700 4rem/1.3 var(--font-head, Montserrat, sans-serif); white-space: nowrap; overflow: hidden; }
+.namnet.tyst { color: var(--muted); font-weight: 600; white-space: normal; }
+
+/* Burken med glasspinnar */
+.burk { position: relative; width: min(100%, 260px); height: 230px; margin: 0 auto; }
+.burk svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pinne { stroke: #100E28; stroke-width: 2; }
+.glas { fill: rgba(224, 236, 250, .55); stroke: var(--text); stroke-width: 3; }
+.kant { fill: var(--surface); stroke: var(--text); stroke-width: 3; }
+.skakar { animation: skaka .4s linear; }
+@keyframes skaka { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-4deg); } 40%, 80% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .skakar { animation: none; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 300 1rem var(--font-body); cursor: pointer; }
+.chips [aria-pressed="false"] { background: var(--surface2); color: var(--muted); text-decoration: line-through; }
+
+/* Det lilla fönstret */
+body.liten { display: flex; flex-direction: column; height: 100vh; min-height: 0; margin: 0; padding: 10px 12px; gap: 8px; box-sizing: border-box; overflow: hidden; background: var(--surface); }
+.liten .namnet { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; }
+.liten .rad { display: flex; gap: 8px; align-items: center; }
+.liten .rad .pt-knapp { min-height: 44px; padding: 8px 14px; white-space: nowrap; }
+.liten .rad .pt-knapp:first-child { flex: 1; }
+.liten .info { max-width: none; margin: 0; font-size: .85rem; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
