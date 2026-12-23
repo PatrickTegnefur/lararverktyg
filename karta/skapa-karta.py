@@ -6,6 +6,7 @@ Vilka länder, hav, floder och berg som är med väljs i underlag.py.
 1. pip install shapely
 2. Ladda ned filerna i KALLOR (Natural Earth, fria att använda) till en mapp från
    https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
+   Landskapen kommer från https://github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data)
 3. python skapa-karta.py MAPPEN          alla kartor
    python skapa-karta.py MAPPEN af as    bara Afrika och Asien
 """
@@ -24,6 +25,11 @@ import underlag as u
 
 KALLOR = {
     "lander": "ne_50m_admin_0_countries.geojson",
+    "fina_lander": "ne_10m_admin_0_countries.geojson",
+    "lan": "ne_10m_admin_1_states_provinces.geojson",
+    "landskap": "svenska-landskap-klippt.geo.json",
+    "fina_sjoar": "ne_10m_lakes.geojson",
+    "europas_sjoar": "ne_10m_lakes_europe.geojson",
     "omstridda": "ne_50m_admin_0_breakaway_disputed_areas.geojson",
     "sjoar": "ne_50m_lakes.geojson",
     "orter": "ne_10m_populated_places.geojson",
@@ -136,6 +142,21 @@ def linje(geometri):
 
 # ---------- Hav, floder och berg ----------
 
+KLIPP = {utan_prickar(namn): ruta for namn, ruta in u.KLIPP_FLOD.items()}
+
+def alla_sjoar(blad, mapp):
+    """Sjöarnas ytor efter namn. Sverige och Norden använder de finare källorna. Heter flera sjöar lika gäller den största."""
+    sjoar = {}
+    for kalla in ["fina_sjoar", "europas_sjoar"] if blad.kod in ("se", "no") else ["sjoar"]:
+        for f in las(mapp, kalla):
+            if f["geometry"]:
+                yta, namn = shape(f["geometry"]), egenskap(f, "name")
+                if blad.kod not in ("se", "no") or yta.representative_point().within(box(4, 54, 32, 72)):
+                    if namn not in sjoar or yta.area > sjoar[namn].area:
+                        sjoar[namn] = yta
+    return sjoar
+
+
 def gor_hav(blad, mapp):
     ytor = {}
     for f in las(mapp, "hav"):
@@ -146,12 +167,17 @@ def gor_hav(blad, mapp):
     if blad.kod == "sa":
         drake = blad.till_blad(Polygon(u.DRAKES_SUND))
         ytor = {**{n: g.difference(drake) for n, g in ytor.items()}, "Drake Passage": drake}
-    insjoar = {f["properties"]["name"]: f["geometry"] for f in las(mapp, "sjoar")}
+    if blad.kod == "se":
+        for namn, (fran, omrade) in u.SE_EGNA_HAV.items():
+            omrade = blad.till_blad(segmentize(Polygon(omrade), 0.2))
+            ytor[namn] = ytor[fran].intersection(omrade)
+            ytor[fran] = ytor[fran].difference(omrade)
+    insjoar = alla_sjoar(blad, mapp)
     hav = []
     for kod, namn, ne, grupp, inom, liten in blad.karta["hav"]:
         egna = ne.split("|")
-        if grupp == u.SJO:
-            kant = yta = blad.till_blad(shape(insjoar[ne]))
+        if grupp in (u.SJO, u.FLER_SJOAR):
+            kant = yta = blad.till_blad(insjoar[ne]).simplify(0.2 if blad.karta.get("fin") else 0)
         else:
             # Havet ritas under länderna. Det får gå in en bit under kusten, men inte över i nästa hav.
             egna = [n for n in egna if n in ytor]
@@ -183,6 +209,8 @@ def gor_floder(blad, mapp):
                     paraguay = unary_union([box(*ruta) for ruta in u.PARAGUAYFLODEN])
                     delar.setdefault((kalla, "Paraguay"), []).append(blad.till_blad(flod.intersection(paraguay)))
                     flod = flod.difference(paraguay)
+                if ruta := KLIPP.get(namn):
+                    flod = flod.intersection(box(*ruta))
                 delar.setdefault((kalla, namn), []).append(blad.till_blad(flod))
     for namn, punkter in u.EGNA_FLODER.items():
         delar[("floder", utan_prickar(namn))] = [blad.till_blad(LineString(punkter))]
@@ -206,13 +234,17 @@ def gor_berg(blad, mapp):
     omraden = {}
     for f in las(mapp, "berg"):
         omraden.setdefault(egenskap(f, "name"), []).append(shape(f["geometry"]))
+    for kod, _, ne, _ in blad.karta["berg"]:
+        if isinstance(ne, list):        # inlagt för hand
+            omraden[kod] = [Polygon(ne).buffer(0.25).buffer(-0.1)]
+    omrade = {kod: kod if isinstance(ne, list) else ne for kod, _, ne, _ in blad.karta["berg"]}
     toppar = {egenskap(f, "name"): f["geometry"]["coordinates"] for f in las(mapp, "toppar")
               if egenskap(f, "name") and not blad.till_blad(shape(f["geometry"])).is_empty}
-    lage = {ne: blad.projicera(*toppar[ne][:2]) for _, _, ne, _ in blad.karta["toppar"]}
+    lage = {ne: blad.projicera(*(ne if isinstance(ne, tuple) else toppar[ne][:2])) for _, _, ne, _ in blad.karta["toppar"]}
     berg = []
-    ytor = {ne: blad.till_blad(unary_union(omraden[ne][-1:] if blad.europa else omraden[ne])) for _, _, ne, _ in blad.karta["berg"]}
+    ytor = {kod: blad.till_blad(unary_union(omraden[ne][-1:] if blad.europa else omraden[ne])) for kod, ne in omrade.items()}
     for kod, namn, ne, grupp in blad.karta["berg"]:
-        yta = ytor[ne]
+        yta = ytor[kod]
         # Små områden ligger ovanpå stora, så det stora områdets mitt väljs där inget täcker det
         ovanpa = [] if blad.europa else [y.buffer(3) for y in ytor.values() if y.area < yta.area]
         fri = yta
@@ -234,11 +266,11 @@ def gor_berg(blad, mapp):
 # ---------- Länder ----------
 
 @cache
-def varldens_lander(mapp):
+def varldens_lander(mapp, kalla="lander", isar=()):
     former = {}
-    for f in las(mapp, "lander"):
+    for f in las(mapp, kalla):
         kod = f["properties"]["ADM0_A3"]
-        former.setdefault(u.HOR_TILL.get(kod, kod), []).append(make_valid(shape(f["geometry"])))
+        former.setdefault(kod if kod in isar else u.HOR_TILL.get(kod, kod), []).append(make_valid(shape(f["geometry"])))
     former = {kod: unary_union(delar) for kod, delar in former.items()}
 
     # Natural Earth ritar Krim som ryskt. Enligt folkrätten, FN och Sverige hör Krim till Ukraina.
@@ -262,7 +294,7 @@ def huvudstader(mapp):
     for f in las(mapp, "orter"):
         p, kod = f["properties"], f["properties"]["ADM0_A3"].replace("SSD", "SDS")
         vald = u.STAD_NAMN.get(kod)
-        if (vald in (p["NAME"], p["NAME_SV"])) if vald else p["FEATURECLA"] == "Admin-0 capital":
+        if (vald in (p["NAME"], p["NAME_SV"])) if vald else p["FEATURECLA"] == "Admin-0 capital" or p["NAME_SV"] in ("Mariehamn", "Torshamn"):
             lage[kod] = f["geometry"]["coordinates"][:2]
     return {**lage, **u.STAD_LAGE}
 
@@ -291,7 +323,7 @@ def sara_pa_stader(lander, minst):
 def gor_lander(blad, mapp):
     k = blad.karta
     former = {}
-    for kod, g in varldens_lander(mapp).items():
+    for kod, g in varldens_lander(mapp, isar=k.get("isar", ())).items():
         former.setdefault(k.get("hor_till", {}).get(kod, kod), []).append(blad.till_blad(g))
     former = {kod: d[0] if len(d) == 1 else unary_union(d) for kod, d in former.items()}
     if not blad.europa:
@@ -334,6 +366,60 @@ def gor_lander(blad, mapp):
     return {"lander": lander, "ovriga": ovriga, "sjoar": sjoar}
 
 
+def gor_sverige(blad, mapp):
+    """Landskap, län och Sveriges yttre gräns. Grannländerna ritas grå runt om."""
+    def platser(former, uppgifter):
+        former = forenkla(former)
+        return former, [{**uppgifter[namn], **blad.mitten(g), "d": bana(g)} for namn, g in former.items()]
+
+    egna, info = {}, {}
+    for f in las(mapp, "landskap"):
+        p = f["properties"]
+        egna[p["landskap"]] = blad.till_blad(shape(f["geometry"]))
+        info[p["landskap"]] = {"id": u.LANDSKAP[p["landskap"]], "namn": p["landskap"], "grupp": p["landsdel"], "info": f"Landskap i {p['landsdel']}"}
+    former, landskap = platser(egna, info)
+    sverige = unary_union([g.buffer(0.02) for g in former.values()])
+
+    egna, info = {}, {}
+    for f in las(mapp, "lan"):
+        if f["properties"]["adm0_a3"] == "SWE":
+            kod, stad, grupp = u.LAN[f["properties"]["iso_3166_2"][3:]]
+            namn = f["properties"]["name_sv"]
+            egna[namn] = blad.till_blad(shape(f["geometry"]))
+            info[namn] = {"id": kod, "namn": namn, "grupp": grupp, "info": f"Residensstad: {stad}", "aven": [namn[:-4], namn[:-4].rstrip("s")]}
+    _, lan = platser(egna, info)
+
+    runtom = {kod: blad.till_blad(g) for kod, g in varldens_lander(mapp, "fina_lander").items()
+              if kod in ("NOR", "FIN", "DNK", "EST", "LVA", "LTU", "RUS", "POL", "DEU", "BLR")}
+    # Källorna har inte exakt samma gräns, så Norge och Finland får gå in en bit under Sverige
+    svensk = blad.till_blad(varldens_lander(mapp, "fina_lander")["SWE"])
+    for kod in ("NOR", "FIN"):
+        runtom[kod] = unary_union([runtom[kod], svensk.intersection(runtom[kod].buffer(6))])
+    ovriga = "".join(bana(g) for g in forenkla(runtom).values())
+    ytor = [blad.till_blad(s).simplify(0.2) for s in alla_sjoar(blad, mapp).values()]
+    return {"lander": [{"id": "SE", "namn": "Sverige", "stad": "Stockholm", "grupp": "Norden", **blad.mitten(sverige), "sx": 0, "sy": 0, "d": bana(sverige)}],
+            "ovriga": ovriga, "sjoar": "".join(bana(y) for y in ytor if y.area > 12), "landskap": landskap, "lan": lan}
+
+
+def gor_orter(blad, mapp):
+    kanda = {}
+    for f in las(mapp, "orter"):
+        p = f["properties"]
+        if p["ADM0_A3"] in ("SWE", "NOR", "DNK", "FIN", "ISL"):
+            kanda[p["NAME_SV"].replace("Reykjavík", "Reykjavik")] = f["geometry"]["coordinates"][:2]
+    omraden = {f["properties"]["landskap"]: shape(f["geometry"]) for f in las(mapp, "landskap")}
+    orter = []
+    for grupp, lista in blad.karta["orter"]:
+        for kod, namn, *lage in lista:
+            lon, lat = lage[0] if lage else kanda[namn]
+            x, y = blad.projicera(lon, lat)
+            var = min(omraden, key=lambda o: omraden[o].distance(Point(lon, lat))) if blad.kod == "se" else grupp
+            # stad, sx och sy gör att prickar som ligger tätt kan flyttas isär
+            orter.append({"id": kod, "namn": namn, "grupp": grupp, "info": f"Stad i {var}", "stad": namn, "sx": round(x, 1), "sy": round(y, 1)})
+    sara_pa_stader(orter, 9)
+    return [{"id": o["id"], "namn": o["namn"], "grupp": o["grupp"], "info": o["info"], "x": o["sx"], "y": o["sy"]} for o in orter]
+
+
 def gor_varldsdelar(blad, mapp):
     former = varldens_lander(mapp)
     ursprung = {"EU": u.NORDEN_OCH_EUROPA, "AS": u.ASIEN, "AF": u.AFRIKA, "NA": u.NORDAMERIKA, "SA": u.SYDAMERIKA, "OC": u.OCEANIEN}
@@ -360,14 +446,17 @@ def main(mapp, koder):
         blad = Blad(kod)
         k = blad.karta
         print(k["namn"])
-        karta = {"namn": k["namn"], "i": k["i"], "runt": k["runt"], "bredd": BREDD, "hojd": blad.hojd, **gor_lander(blad, mapp),
+        karta = {"namn": k["namn"], "i": k["i"], "runt": k["runt"], "bredd": BREDD, "hojd": blad.hojd,
+                 **(gor_sverige if kod == "se" else gor_lander)(blad, mapp),
                  "hav": gor_hav(blad, mapp), "floder": gor_floder(blad, mapp), "berg": gor_berg(blad, mapp)}
+        if "orter" in k:
+            karta["orter"] = gor_orter(blad, mapp)
         for typ, namn in k["aven"].items():
             platser = {p["id"]: p for p in karta[typ]}
             for plats, lista in namn.items():
                 platser[plats]["aven"] = lista
-        for typ in ["lander", "hav", "floder", "berg"]:
-            plats_koder = [p["id"] for p in karta[typ]]
+        for typ in ["lander", "landskap", "lan", "orter", "hav", "floder", "berg"]:
+            plats_koder = [p["id"] for p in karta.get(typ, [])]
             assert len(plats_koder) == len(set(plats_koder)), f"samma kod två gånger bland {typ}"
         if "varldsdelar" in k:
             karta["varldsdelar"] = gor_varldsdelar(blad, mapp)

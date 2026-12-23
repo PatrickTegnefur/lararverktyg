@@ -10,7 +10,7 @@ function lankensKarta() {
 function lasLank() {
   const p = new URLSearchParams(location.hash.slice(1));
   const lage = p.has('uppgift') ? 'uppgift' : 'skapa';
-  const typ = p.get(lage) in TYPER ? p.get(lage) : 'lander';
+  const typ = p.get(lage) in TYPER ? p.get(lage) : forstaTyp();
   const start = p.get('start') in LAGEN ? p.get('start') : 'klicka';
   const koder = new Set((p.get('urval') || '').match(/[A-Z]{2}/g) || []);
   const urval = mojliga(typ).filter(id => koder.has(id));
@@ -119,7 +119,7 @@ async function valjKarta(kod) {
   try { await laddaKarta(kod); } catch (e) { $('laddfel').hidden = false; return; }
   const egenTitel = utkast.titel !== TYPER[utkast.typ].titel && utkast.titel;
   bytKarta(kod);
-  const typ = utkast.typ in TYPER ? utkast.typ : 'lander';
+  const typ = utkast.typ in TYPER ? utkast.typ : forstaTyp();
   skapa({ ...utkast, typ, urval: forval(typ), titel: egenTitel || TYPER[typ].titel });
 }
 function ritaTyper() {
@@ -158,7 +158,7 @@ function placeraSiffror(platser) {
   const lagda = [], krock = (a, b) => Math.abs(a.x - b.x) < (a.b + b.b) / 2 && Math.abs(a.y - b.y) < 16;
   const prickar = platser.filter(p => p.prick).map(p => ({ x: p.x, y: p.y, b: 9 }));
   return platser.map(p => {
-    const b = String(p.nr).length * 10 + 3, forslag = p.prick ? [] : [{ x: p.x, y: p.y }];
+    const b = String(p.nr).length * 10 + 3, forslag = p.prick || p.bredvid ? [] : [{ x: p.x, y: p.y }];
     for (const r of [15, 22, 30, 40]) for (const v of [-45, 45, 135, 225, 0, 180, 90, 270])
       forslag.push({ x: p.x + r * Math.cos(v * Math.PI / 180), y: p.y + r * Math.sin(v * Math.PI / 180) });
     const val = forslag.map(f => ({ ...f, b })).find(f => f.x > 14 && f.x < KARTA.bredd - 14 && f.y > 10 && f.y < KARTA.hojd - 10
@@ -173,6 +173,7 @@ function blad(u, facit) {
   const ids = flaggor ? [...u.urval].sort((a, b) => blandtal(a) - blandtal(b)) : iNamnordning(typ, u.urval);
   const div = document.createElement('section'); div.className = 'blad';
   if (KARTA.bredd / KARTA.hojd > 1.6) div.classList.add('bred');       // världskartan: listan hamnar under kartan
+  if (KARTA.hojd > 1.2 * KARTA.bredd) div.classList.add('hog');         // Sverige: stående papper med listan under kartan
   const huvud = document.createElement('div'); huvud.className = 'bladhuvud';
   const h = document.createElement('h2'); h.textContent = titel + (facit ? ' – facit' : '');
   huvud.append(h);
@@ -185,7 +186,7 @@ function blad(u, facit) {
   const platser = ids.map((id, i) => {
     const { x, y, form, liten } = plats(typ, id), prick = form === 'prick' || !!liten;
     if (prick) svgElement('circle', { class: form === 'prick' ? 'stad' : 'markor', cx: x, cy: y, r: 4 }, svg);
-    return { nr: i + 1, x, y, prick };
+    return { nr: i + 1, x, y, prick, bredvid: arNara() && form === 'sjo' };
   });
   if (facit) {
     const satta = placeraSiffror(platser);
@@ -202,7 +203,7 @@ function blad(u, facit) {
     lista.append(li);
   });
   rad.append(lista);
-  const kalla = document.createElement('p'); kalla.className = 'kalla'; kalla.textContent = 'Kartdata: Natural Earth. Skapad av Patrick Tegnefur.';
+  const kalla = document.createElement('p'); kalla.className = 'kalla'; kalla.textContent = `Kartdata: Natural Earth${typ === 'landskap' ? ' och Lantmäteriet (via github.com/perliedman/svenska-landskap)' : ''}. Skapad av Patrick Tegnefur.`;
   div.append(huvud, p, rad, kalla);
   return div;
 }

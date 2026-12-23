@@ -177,6 +177,8 @@ LANDER = {
     "BRB": ("BB", "Barbados", "Bridgetown"),
     "TTO": ("TT", "Trinidad och Tobago", "Port of Spain"),
     "GRL": ("GL", "Grönland", "Nuuk"),
+    "ALD": ("AX", "Åland", "Mariehamn"),
+    "FRO": ("FO", "Färöarna", "Torshamn"),
     "COL": ("CO", "Colombia", "Bogotá"),
     "VEN": ("VE", "Venezuela", "Caracas"),
     "GUY": ("GY", "Guyana", "Georgetown"),
@@ -208,6 +210,8 @@ LANDER = {
 OM_LANDET = {
     "ISR": "Vilken stad som är huvudstad är omstritt",
     "PSX": "Vilken stad som är huvudstad är omstritt",
+    "ALD": "Hör till Finland men styr sig till stor del självt. Huvudort: Mariehamn",
+    "FRO": "Hör till Danmark men styr sig till stor del självt. Huvudort: Torshamn",
     "GRL": "Hör till Danmark men styr sig till stor del självt. Huvudort: Nuuk",
 }
 # Svar som också godkänns i läget Skriv. Rätt namn visas alltid efteråt.
@@ -585,7 +589,19 @@ NA_FLODER = [
 ]
 # Källan har bara en kort bit av Saint Lawrencefloden, så resten är inlagd för hand (longitud, latitud)
 EGNA_FLODER = {"St. Lawrence": [(-76.5, 44.2), (-75.8, 44.5), (-74.7, 45.0), (-73.95, 45.4), (-73.5, 45.55), (-73.1, 46.0), (-72.5, 46.35),
-                                (-71.2, 46.8), (-70.3, 47.3), (-69.5, 47.95), (-68.6, 48.5), (-67.4, 49.0)]}
+                                (-71.2, 46.8), (-70.3, 47.3), (-69.5, 47.95), (-68.6, 48.5), (-67.4, 49.0)],
+               # Åarna i södra Sverige finns inte i källan. De är förenklade och följer orterna längs ån.
+               "Göta älv hand": [(12.33, 58.38), (12.28, 58.27), (12.13, 58.13), (12.11, 57.96), (11.99, 57.86), (11.98, 57.72), (11.85, 57.68)],
+               "Viskan": [(13.15, 57.82), (12.94, 57.72), (12.69, 57.51), (12.55, 57.40), (12.34, 57.26), (12.20, 57.23)],
+               "Ätran": [(13.55, 58.05), (13.42, 57.79), (13.36, 57.66), (13.11, 57.50), (13.02, 57.33), (12.95, 57.12), (12.65, 56.98), (12.49, 56.88)],
+               "Nissan": [(13.82, 57.88), (13.70, 57.62), (13.63, 57.40), (13.54, 57.30), (13.40, 57.16), (13.24, 57.00), (12.97, 56.80), (12.85, 56.65)],
+               "Lagan": [(14.12, 57.65), (14.15, 57.50), (14.09, 57.43), (14.05, 57.18), (13.99, 57.02), (13.94, 56.83), (13.72, 56.56),
+                         (13.60, 56.46), (13.32, 56.52), (13.04, 56.51), (12.93, 56.55)],
+               "Helge å": [(14.20, 56.72), (14.12, 56.55), (13.99, 56.38), (13.97, 56.20), (14.14, 56.05), (14.17, 55.98), (14.30, 55.92)],
+               "Mörrumsån": [(14.72, 56.88), (14.70, 56.72), (14.69, 56.46), (14.77, 56.27), (14.75, 56.19), (14.75, 56.13)],
+               "Fyrisån": [(17.80, 60.15), (17.68, 60.02), (17.64, 59.86), (17.66, 59.76)]}
+# Klarälven fortsätter i källan genom Vänern och Göta älv. Den klipps vid Karlstad (väst, syd, öst, norr).
+KLIPP_FLOD = {"Klarälven": (11, 59.36, 15, 63)}
 # I den finare källan heter en bit av Snake River också Columbia
 BARA_GROV = {"Columbia"}
 NA_BERG = [
@@ -836,6 +852,183 @@ VARLDSDELAR = [
 URAL = [(68, 82), (68, 70.5), (66, 68), (60, 64.5), (59.5, 60), (59, 56), (60, 53.5), (58.5, 51), (58, 50)]
 
 
+# ---------- Norden ----------
+NORDEN = {"Länder i Norden": "SWE NOR DNK FIN ISL", "Självstyrande områden": "ALD FRO"}
+NO_ORTER = [
+    ("Sverige", [("ST", "Stockholm"), ("GB", "Göteborg"), ("MA", "Malmö"), ("UP", "Uppsala"), ("OR", "Örebro"), ("LK", "Linköping"),
+                 ("SU", "Sundsvall"), ("UM", "Umeå"), ("LU", "Luleå"), ("KI", "Kiruna")]),
+    ("Norge", [("OS", "Oslo"), ("BE", "Bergen"), ("TR", "Trondheim"), ("SV", "Stavanger"), ("KR", "Kristiansand"), ("BO", "Bodø"), ("TM", "Tromsø")]),
+    ("Danmark", [("KO", "Köpenhamn"), ("AR", "Århus"), ("OD", "Odense"), ("AL", "Ålborg"), ("ES", "Esbjerg")]),
+    ("Finland", [("HE", "Helsingfors"), ("TA", "Tammerfors"), ("AB", "Åbo"), ("VA", "Vasa"), ("UL", "Uleåborg"), ("RO", "Rovaniemi")]),
+    ("Island", [("RE", "Reykjavik"), ("AK", "Akureyri")]),
+]
+NO_HAV = [
+    ("AT", "Atlanten", "North Atlantic Ocean|Inner Seas", HAVGRUPP, None, False),
+    ("NH", "Norska havet", "Norwegian Sea|Vestfjorden|Trondheimsfjorden", HAVGRUPP, "AT", False),
+    ("NS", "Nordsjön", "North Sea|Boknafjorden|Sognefjorden", HAVGRUPP, "AT", False),
+    ("BH", "Barents hav", "Barents Sea", HAVGRUPP, None, False),
+    ("OS", "Östersjön", "Baltic Sea", HAVGRUPP, None, False),
+    ("BV", "Bottniska viken", "Gulf of Bothnia", BUKT, "OS", False),
+    ("FV", "Finska viken", "Gulf of Finland", BUKT, "OS", False),
+    ("SK", "Skagerrak", "Skagerrak", BUKT, None, False),
+    ("KA", "Kattegatt", "Kattegat", BUKT, None, False),
+    ("OR", "Öresund", "Øresund", BUKT, None, True),
+    ("VN", "Vänern", "Vänern", SJO, None, False),
+    ("VT", "Vättern", "Vättern", SJO, None, False),
+    ("ML", "Mälaren", "Mälaren", SJO, None, False),
+    ("SS", "Storsjön", "Storsjön", SJO, None, True),
+    ("MJ", "Mjøsa", "Mjøsa", SJO, None, True),
+    ("SA", "Saimen", "Lake Saimaa", SJO, None, False),
+    ("PA", "Päijänne", "Päijänne", SJO, None, False),
+    ("UT", "Ule träsk", "Oulujärvi", SJO, None, True),
+    ("EN", "Enare träsk", "Inarijrvi", SJO, None, False),
+]
+NO_FLODER = [
+    ("GL", "Glomma", ["Glomma", "Vorma"], "Floder och älvar", "Oslofjorden"),
+    ("GO", "Göta älv", ["Göta älv hand"], "Floder och älvar", "Kattegatt"),
+    ("KL", "Klarälven", ["Klarälven"], "Floder och älvar", "Vänern"),
+    ("DA", "Dalälven", ["Dalälven"], "Floder och älvar", "Bottniska viken"),
+    ("IN", "Indalsälven", ["Indalsälven"], "Floder och älvar", "Bottniska viken"),
+    ("AN", "Ångermanälven", ["Ångermanälven"], "Floder och älvar", "Bottniska viken"),
+    ("LU", "Lule älv", ["Stora Lule älv", "Lule älv"], "Floder och älvar", "Bottniska viken"),
+    ("TO", "Torne älv", ["Tornelven", "Torne"], "Floder och älvar", "Bottniska viken"),
+    ("KE", "Kemi älv", ["Kemijoki"], "Floder och älvar", "Bottniska viken"),
+    ("TA", "Tana älv", ["Tana River"], "Floder och älvar", "Barents hav"),
+]
+NO_BERG = [
+    ("SK", "Skanderna", "KJØLEN MOUNTAINS", "Bergskedjor och vidder"),
+    ("HA", "Hardangervidda", "Hardanger-vidda", "Bergskedjor och vidder"),
+    ("FI", "Finnmarksvidda", "Finnmarks-vidda", "Bergskedjor och vidder"),
+    ("VA", "Vatnajökull", "Vatnajökull", "Glaciär"),
+]
+NO_TOPPAR = [
+    ("KN", "Kebnekaise", "Kebnekaise", "Sveriges högsta berg"),
+    ("GH", "Galdhøpiggen", "Galdhpiggen", "Norges högsta berg"),
+    ("HL", "Halti", "Haltiatunturi", "Finlands högsta berg, vid gränsen mot Norge"),
+    ("HV", "Hvannadalshnúkur", "Hvannadalshnkur", "Islands högsta berg"),
+    ("MO", "Møllehøj", "Møllehøj", "Danmarks högsta naturliga punkt, 171 meter"),
+    ("HE", "Hekla", (-19.67, 63.98), "Vulkan på Island"),
+]
+NO_AVEN = {
+    "hav": {"AT": ["Atlantiska oceanen"], "BH": ["Barentshavet"], "KA": ["Kattegat"], "MJ": ["Mjösa", "Mjösen"], "SA": ["Saimaa"], "EN": ["Enareträsk"]},
+    "floder": {"TO": ["Torneälven", "Torne"], "KE": ["Kemiälv"], "GO": ["Götaälv"], "LU": ["Luleälven", "Lule"], "GL": ["Glommen", "Glåma"], "TA": ["Tana"]},
+    "berg": {"SK": ["Skandinaviska fjällkedjan", "Fjällen"], "GH": ["Galdhöpiggen"], "HV": ["Hvannadalshnjukur"], "MO": ["Möllehöj"], "HL": ["Haltia"]},
+    "orter": {"AR": ["Aarhus"], "AL": ["Aalborg"], "TM": ["Tromsö"], "BO": ["Bodö"], "TA": ["Tampere"], "AB": ["Turku"], "UL": ["Oulu"],
+              "KO": ["København"], "HE": ["Helsinki"]},
+}
+
+# ---------- Sverige ----------
+LANDSKAP = {"Skåne": "SK", "Blekinge": "BL", "Öland": "OL", "Halland": "HA", "Småland": "SM", "Gotland": "GO", "Västergötland": "VG",
+            "Östergötland": "OG", "Bohuslän": "BO", "Dalsland": "DS", "Närke": "NA", "Södermanland": "SO", "Värmland": "VR",
+            "Västmanland": "VS", "Uppland": "UP", "Gästrikland": "GA", "Dalarna": "DA", "Hälsingland": "HS", "Härjedalen": "HJ",
+            "Medelpad": "ME", "Ångermanland": "AN", "Jämtland": "JA", "Västerbotten": "VB", "Lappland": "LP", "Norrbotten": "NB"}
+# Länsbokstav: (kod i länken, residensstad, grupp)
+LAN = {"M": ("ML", "Malmö", "Götaland"), "K": ("KL", "Karlskrona", "Götaland"), "N": ("NL", "Halmstad", "Götaland"),
+       "G": ("GL", "Växjö", "Götaland"), "H": ("HL", "Kalmar", "Götaland"), "F": ("FL", "Jönköping", "Götaland"),
+       "I": ("IL", "Visby", "Götaland"), "O": ("OL", "Göteborg", "Götaland"), "E": ("EL", "Linköping", "Götaland"),
+       "D": ("DL", "Nyköping", "Svealand"), "AB": ("AB", "Stockholm", "Svealand"), "C": ("CL", "Uppsala", "Svealand"),
+       "U": ("UL", "Västerås", "Svealand"), "T": ("TL", "Örebro", "Svealand"), "S": ("SL", "Karlstad", "Svealand"),
+       "W": ("WL", "Falun", "Svealand"), "X": ("XL", "Gävle", "Norrland"), "Y": ("YL", "Härnösand", "Norrland"),
+       "Z": ("ZL", "Östersund", "Norrland"), "AC": ("AC", "Umeå", "Norrland"), "BD": ("BD", "Luleå", "Norrland")}
+# Städer. De som saknas i Natural Earth har läge (longitud, latitud).
+SE_ORTER = [
+    ("Största städerna", [("ST", "Stockholm"), ("GB", "Göteborg"), ("MA", "Malmö"), ("UP", "Uppsala"), ("VS", "Västerås"), ("OR", "Örebro"),
+                          ("LK", "Linköping"), ("HB", "Helsingborg"), ("JK", "Jönköping"), ("NK", "Norrköping"), ("LD", "Lund", (13.19, 55.70)),
+                          ("UM", "Umeå"), ("GV", "Gävle"), ("BO", "Borås"), ("SO", "Södertälje", (17.63, 59.20)), ("ES", "Eskilstuna", (16.51, 59.37))]),
+    ("Fler residensstäder", [("HM", "Halmstad"), ("VX", "Växjö"), ("KD", "Karlstad"), ("KA", "Kalmar"), ("KK", "Karlskrona"), ("VI", "Visby"),
+                             ("NY", "Nyköping"), ("FA", "Falun"), ("HS", "Härnösand"), ("OS", "Östersund"), ("LU", "Luleå")]),
+    ("Fler städer", [("SU", "Sundsvall"), ("KI", "Kiruna"), ("SK", "Skellefteå"), ("PI", "Piteå", (21.48, 65.32)), ("HP", "Haparanda", (24.14, 65.83)),
+                     ("OV", "Örnsköldsvik"), ("HU", "Hudiksvall", (17.10, 61.73)), ("BL", "Borlänge"), ("MO", "Mora", (14.54, 61.00)),
+                     ("NT", "Norrtälje", (18.70, 59.76)), ("KG", "Karlskoga", (14.52, 59.33)), ("MT", "Motala", (15.04, 58.54)),
+                     ("SV", "Skövde", (13.85, 58.39)), ("TR", "Trollhättan"), ("UD", "Uddevalla", (11.94, 58.35)), ("SR", "Strömstad", (11.17, 58.94)),
+                     ("VB", "Varberg", (12.25, 57.11)), ("HV", "Huskvarna", (14.30, 57.79)), ("NA", "Nässjö", (14.69, 57.65)),
+                     ("VR", "Värnamo", (14.04, 57.19)), ("VV", "Västervik", (16.64, 57.76)), ("KR", "Kristianstad"),
+                     ("TB", "Trelleborg", (13.16, 55.38)), ("YS", "Ystad", (13.82, 55.43))]),
+]
+FLER_SJOAR = "Fler sjöar"
+SE_HAV = [
+    ("VN", "Vänern", "Vänern", SJO, None, False),
+    ("VT", "Vättern", "Vättern", SJO, None, False),
+    ("ML", "Mälaren", "Mälaren", SJO, None, False),
+    ("HJ", "Hjälmaren", "Hjälmaren", SJO, None, False),
+    ("SS", "Storsjön", "Storsjön", SJO, None, False),
+    ("SI", "Siljan", "Siljan", SJO, None, False),
+    ("TO", "Torneträsk", "Torneträsk", SJO, None, False),
+    ("HO", "Hornavan", "Hornavan", SJO, None, False),
+    ("BO", "Bolmen", "Bolmen", SJO, None, False),
+    ("AS", "Åsnen", "Åsnen", FLER_SJOAR, None, True),
+    ("UD", "Uddjaure", "Uddjaure", FLER_SJOAR, None, False),
+    ("SU", "Storuman", "Storuman", FLER_SJOAR, None, False),
+    ("AK", "Akkajaure", "Akkajaure", FLER_SJOAR, None, False),
+    ("LU", "Stora Lulevatten", "Stora Lulevatten", FLER_SJOAR, None, False),
+    ("IV", "Ivösjön", "Ivösjön", FLER_SJOAR, None, True),
+    ("RU", "Runn", "Runn", FLER_SJOAR, None, True),
+    ("OS", "Östersjön", "Baltic Sea", HAVGRUPP, None, False),
+    ("BH", "Bottenhavet", "Bottenhavet", HAVGRUPP, "OS", False),
+    ("BV", "Bottenviken", "Bottenviken", HAVGRUPP, "OS", False),
+    ("KA", "Kattegatt", "Kattegat", HAVGRUPP, None, False),
+    ("SK", "Skagerrak", "Skagerrak", HAVGRUPP, None, False),
+    ("OR", "Öresund", "Øresund", HAVGRUPP, None, True),
+    ("KS", "Kalmarsund", "Kalmarsund", HAVGRUPP, "OS", False),
+]
+# Hav som är egna namn i skolan men inte i källan: (del av hav i källan, område som longitud och latitud)
+SE_EGNA_HAV = {
+    "Bottenhavet": ("Gulf of Bothnia", [(15, 59), (30, 59), (30, 63.5), (15, 63.5)]),
+    "Bottenviken": ("Gulf of Bothnia", [(15, 63.5), (30, 63.5), (30, 67), (15, 67)]),
+    "Kalmarsund": ("Baltic Sea", [(16.0, 56.2), (16.4, 56.2), (16.75, 56.8), (17.1, 57.35), (16.7, 57.4), (16.2, 57.0)]),
+}
+NORRLAND, GOTASVEA, AAR = "Älvar i Norrland", "Älvar i Svealand och Götaland", "Åar"
+SE_FLODER = [
+    ("TO", "Torne älv", ["Tornelven", "Torne"], NORRLAND, "Bottenviken"),
+    ("KX", "Kalix älv", ["Kalix"], NORRLAND, "Bottenviken"),
+    ("LU", "Lule älv", ["Stora Lule älv", "Lule älv"], NORRLAND, "Bottenviken"),
+    ("PI", "Pite älv", ["Pite"], NORRLAND, "Bottenviken"),
+    ("SK", "Skellefte älv", ["Skellefteälven"], NORRLAND, "Bottenviken"),
+    ("UM", "Ume älv", ["Umea"], NORRLAND, "Bottniska viken"),
+    ("VI", "Vindelälven", ["Vindel"], NORRLAND, "Ume älv"),
+    ("AN", "Ångermanälven", ["Ångermanälven"], NORRLAND, "Bottenhavet"),
+    ("IN", "Indalsälven", ["Indalsälven"], NORRLAND, "Bottenhavet"),
+    ("LG", "Ljungan", ["Ljungan"], NORRLAND, "Bottenhavet"),
+    ("LN", "Ljusnan", ["Ljusnan"], NORRLAND, "Bottenhavet"),
+    ("DA", "Dalälven", ["Dalälven"], GOTASVEA, "Bottenhavet"),
+    ("KL", "Klarälven", ["Klarälven"], GOTASVEA, "Vänern"),
+    ("GO", "Göta älv", ["Göta älv hand"], GOTASVEA, "Kattegatt"),
+    ("MS", "Motala ström", ["Motala ström"], GOTASVEA, "Bråviken i Östersjön"),
+    ("VK", "Viskan", ["Viskan"], AAR, "Kattegatt"),
+    ("AT", "Ätran", ["Ätran"], AAR, "Kattegatt"),
+    ("NI", "Nissan", ["Nissan"], AAR, "Kattegatt"),
+    ("LA", "Lagan", ["Lagan"], AAR, "Kattegatt"),
+    ("HE", "Helge å", ["Helge å"], AAR, "Östersjön"),
+    ("MO", "Mörrumsån", ["Mörrumsån"], AAR, "Östersjön"),
+    ("EM", "Emån", ["Emån"], AAR, "Kalmarsund"),
+    ("FY", "Fyrisån", ["Fyrisån"], AAR, "Mälaren"),
+]
+SE_BERG = [
+    ("SK", "Skanderna", "KJØLEN MOUNTAINS", "Bergskedjor och högland"),
+    ("SY", "Sydsvenska höglandet", [(13.6, 57.3), (13.9, 57.7), (14.6, 57.95), (15.4, 57.9), (15.7, 57.6), (15.3, 57.2), (14.6, 57.0), (13.9, 57.0)],
+     "Bergskedjor och högland"),
+]
+SE_TOPPAR = [
+    ("KN", "Kebnekaise", "Kebnekaise", "Sveriges högsta berg, i Lappland"),
+    ("SA", "Sarektjåkkå", (17.67, 67.42), "Sveriges näst högsta berg, i Sareks nationalpark"),
+    ("AK", "Akka", (17.53, 67.60), "Fjäll i Lappland, kallas Lapplands drottning"),
+    ("AR", "Åreskutan", (13.09, 63.43), "Fjäll i Jämtland"),
+    ("SL", "Sylarna", (12.21, 63.01), "Fjäll i Jämtland, vid gränsen mot Norge"),
+    ("HG", "Helags", (12.45, 62.91), "Fjäll i Härjedalen, högst i Sverige söder om polcirkeln"),
+    ("SO", "Sonfjället", (13.53, 62.28), "Fjäll och nationalpark i Härjedalen"),
+    ("KI", "Kinnekulle", (13.41, 58.60), "Platåberg i Västergötland, vid Vänern"),
+    ("OM", "Omberg", (14.66, 58.31), "Berg i Östergötland, vid Vättern"),
+    ("TA", "Taberg", (14.08, 57.68), "Berg i Småland, söder om Jönköping"),
+]
+SE_AVEN = {
+    "landskap": {"SO": ["Sörmland"], "SK": ["Skaane"], "LP": ["Lappmarken"]},
+    "hav": {"KA": ["Kattegat"], "SS": ["Storsjön i Jämtland"], "KS": ["Kalmar sund"]},
+    "floder": {"TO": ["Torneälven", "Torne"], "KX": ["Kalixälven", "Kalix"], "LU": ["Luleälven", "Lule"], "PI": ["Piteälven", "Pite"],
+               "SK": ["Skellefteälven", "Skellefte"], "UM": ["Umeälven", "Ume"], "GO": ["Götaälv"], "HE": ["Helgeån"]},
+    "berg": {"SK": ["Skandinaviska fjällkedjan", "Fjällen"], "SY": ["Småländska höglandet"], "HG": ["Helagsfjället"], "SA": ["Sarek"]},
+}
+
+
 def karta(namn, i, runt, grupper, mitt, fonster, blad, hav, floder, berg, toppar, aven, **mer):
     """mitt: (longitud, latitud). fonster: vilka longituder och latituder som tas med, longituder räknade från mitten.
     blad: kartbladets kanter i km från mitten (vänster, höger, ned, upp)."""
@@ -844,6 +1037,10 @@ def karta(namn, i, runt, grupper, mitt, fonster, blad, hav, floder, berg, toppar
 
 
 KARTOR = {
+    "se": karta("Sverige", "i Sverige", "i Sverige", {}, (16.3, 62), (-40, 40, 50, 75), (-600, 600, -790, 840),
+                SE_HAV, SE_FLODER, SE_BERG, SE_TOPPAR, SE_AVEN, orter=SE_ORTER, fin=True),
+    "no": karta("Norden", "i Norden", "i Norden", NORDEN, (10, 64), (-60, 60, 40, 85), (-1800, 1350, -1150, 950),
+                NO_HAV, NO_FLODER, NO_BERG, NO_TOPPAR, NO_AVEN, orter=NO_ORTER, isar=("ALD", "FRO")),
     "eu": karta("Europa", "i Europa", "i Europa", NORDEN_OCH_EUROPA, (10, 52), (-60, 80, 20, 84), (-2550, 2650, -2050, 2250),
                 EU_HAV, EU_FLODER, EU_BERG, EU_TOPPAR, EU_AVEN),
     "af": karta("Afrika", "i Afrika", "runt Afrika", AFRIKA, (17, 2), (-80, 80, -55, 60), (-4950, 4950, -4300, 4200),

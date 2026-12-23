@@ -19,17 +19,17 @@ function svgElement(namn, attribut, foralder) {
    lagg(id, element) anropas för allt som hör till en plats. */
 function ritaPlatser(svg, typ, ids, lagg) {
   const med = new Set(ids), platser = TYPER[typ].platser.filter(p => med.has(p.id));
-  if (arNatur(typ)) svg.classList.add('natur');
+  if (arNatur(typ)) svg.classList.add('natur', ...(arNara() ? ['nara'] : []));
   for (const p of platser) if (p.form === 'hav') lagg(p.id, svgElement('path', { class: 'havsyta', d: p.d }, svg));
   svgElement('path', { class: 'ovrigt', d: KARTA.ovriga }, svg);
-  for (const l of typ === 'varldsdelar' ? KARTA.varldsdelar : KARTA.lander) {
+  for (const l of ytorFor(typ)) {
     if (!l.d) continue;
     const yta = svgElement('path', { class: 'land', d: l.d, 'data-land': l.id }, svg);
     if (arLand(typ)) lagg(l.id, yta);
   }
   svgElement('path', { class: 'sjo', d: KARTA.sjoar }, svg);
   for (const p of platser) {
-    if (p.form === 'sjo') lagg(p.id, svgElement('path', { class: 'havsyta', d: p.d }, svg));
+    if (p.form === 'sjo') lagg(p.id, svgElement('path', { class: arNara() ? 'havsyta insjo' : 'havsyta', d: p.d }, svg));
     if (p.form === 'berg') lagg(p.id, svgElement('path', { class: p.oken ? 'bergsyta oken' : 'bergsyta', d: p.d }, svg));
     if (p.form === 'flod') lagg(p.id, svgElement('path', { class: 'flod', d: p.d }, svg));
   }
@@ -73,9 +73,9 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
   function placeraSkylt(enhet) {
     const { e, id } = skylt, p = mittpunkt(id), storlek = 17 * enhet;
     e.setAttribute('font-size', storlek); e.setAttribute('stroke-width', 5 * enhet);
-    const halva = e.getComputedTextLength() / 2 + 6 * enhet, prick = punkter.some(q => q.id === id);
+    const halva = e.getComputedTextLength() / 2 + 6 * enhet, prick = punkter.some(q => q.id === id), sjo = arNara() && p.form === 'sjo';   // små sjöar ska inte döljas av namnet
     e.setAttribute('x', Math.min(Math.max(p.x, v.x + halva), v.x + B / v.zoom - halva));
-    e.setAttribute('y', p.y + (prick ? -12 * enhet : storlek * 0.35));
+    e.setAttribute('y', p.y + (prick ? -12 * enhet : sjo ? -22 * enhet : storlek * 0.35));
   }
 
   /* ---------- Zoom ---------- */
@@ -166,7 +166,7 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     /* Prickar är små: ta den närmaste inom räckhåll i stället för att kräva en perfekt träff */
     /* Utanför Europa ligger markörerna tätt intill små länder (Palestina och Jordanien), så där räknas bara träff på själva markören */
     const iAnnatLand = KARTA.kod !== 'eu' && arLand(typ) && yta && yta.matches('.land');
-    const racka = iAnnatLand ? 0 : { stader: 24, hav: 12 }[typ] || 8;
+    const racka = iAnnatLand ? 0 : { stader: 24, orter: 24, hav: 12, sjoar: 12 }[typ] || 8;
     let narmast = null, bast = racka * enhet;
     for (const { c, id } of punkter) {
       const d = Math.hypot(c.cx.baseVal.value - p.x, c.cy.baseVal.value - p.y);

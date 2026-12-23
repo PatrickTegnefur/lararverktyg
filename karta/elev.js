@@ -154,7 +154,7 @@ function hittad(text) {
   if (ganger === 1) Minne.notera(typ, id, !o.fel);
   if (o.fel) o.missade.add(id);
   vy.klass(id, 'visa', false); vy.land(id, false);
-  if (typ === 'stader') text += ` ${plats(typ, id).info}.`;
+  if (['stader', 'orter', 'lan'].includes(typ)) text += ` ${plats(typ, id).info}.`;
   if (o.fel && ganger < 3) {
     o.ko.splice(Math.min(3, o.ko.length), 0, id);    // kommer tillbaka om några frågor
   } else {
