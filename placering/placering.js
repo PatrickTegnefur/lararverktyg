@@ -3,7 +3,7 @@
 {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  const FLIKAR = { placering: 'Placering', regler: 'Regler', klassrum: 'Klassrum' };
+  const FLIKAR = { placering: 'Placering', narvaro: 'Närvaro', regler: 'Regler', klassrum: 'Klassrum' };
   const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, grupper: true };   // det som sparas
   let S, sparat = '', lista = null;
 
@@ -19,7 +19,7 @@
     sparat = attSpara();
   }
 
-  const elever = () => { const b = Klasser.borta(); return lista ||= (Klasser.aktiv()?.elever || []).map(e => ({ ...e, har: !b.has(e.id) })); };
+  const elever = () => { const b = Klasser.borta(), sena = Klasser.sena(); return lista ||= (Klasser.aktiv()?.elever || []).map(e => ({ ...e, har: !b.has(e.id), sen: sena[e.id] })); };
   const parNamn = (a, b) => [a, b].sort().join('|');
   const grannarForut = () => new Set((S.sparade[S.klass] || []).slice(0, 4).flatMap(q => q.par));   // de fyra senaste sparade
 
@@ -31,14 +31,19 @@
     Regler.rita(); Rum.rita();
   }
 
-  $('flikar').onclick = e => { const b = e.target.closest('button'); if (b) { S.flik = b.dataset.v; S.visning = false; Rum.avmarkera(); rita(); } };
-  $('klass').onchange = e => { Rum.avmarkera(); Klasser.valj(e.target.value); };
+  $('flikar').onclick = e => { const b = e.target.closest('button'); if (b) { S.flik = b.dataset.v; S.visning = false; if (S.flik === 'narvaro') valjRum(S.klass); Rum.avmarkera(); rita(); } };
+  function valjRum(klass) {                    // vid närvaro: byt till en sal där klassen har en placering
+    const har = r => Object.keys(S.plats[r.id + '|' + klass] || {}).length, nu = S.rum.find(r => r.id === S.rumId);
+    if (!har(nu)) S.rumId = (S.rum.find(har) || nu).id;
+  }
+  $('klass').onchange = e => { Rum.avmarkera(); if (S.flik === 'narvaro') valjRum(e.target.value); Klasser.valj(e.target.value); };
   $('grupper').onclick = () => { S.grupper = !S.grupper; rita(); };
   Klasser.vidAndring(() => { lista = null; rita(); });
   window.addEventListener('storage', e => { if (e.storageArea === Klasser.MINNE && e.key === Klasser.PLACERING) { Rum.glomHistorik(); hamta(); rita(); } });   // ändrat i en annan flik
 
   const app = { S: () => S, satt: x => S = x, elever, esc, rita, spara, parNamn, grannarForut, klassnamn: () => Klasser.aktiv()?.namn || '', minns: () => Rum.minns() };
   hamta(); S.klass = Klasser.aktiv()?.id || '';
+  if (new URLSearchParams(location.search).has('narvaro')) { S.flik = 'narvaro'; valjRum(S.klass); }   // länken som slutar på ?narvaro
   Regler.start(app); Rum.start(app); rita();
   if (Demo.pa && !Object.keys(S.plats[S.rumId + '|' + S.klass] || {}).length) { $('slumpa').click(); Rum.glomHistorik(); rita(); }
 }

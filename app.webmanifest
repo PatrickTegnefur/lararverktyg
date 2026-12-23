@@ -1,0 +1,69 @@
+{
+  "name": "Lärarverktyg",
+  "short_name": "Lärarverktyg",
+  "lang": "sv",
+  "id": "./",
+  "start_url": "placering/?narvaro",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EFEFF3",
+  "theme_color": "#EFEFF3",
+  "icons": [
+    {
+      "src": "gemensamt/ikon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "gemensamt/ikon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Närvaro",
+      "url": "placering/?narvaro",
+      "icons": [
+        {
+          "src": "gemensamt/ikon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Placering",
+      "url": "placering/",
+      "icons": [
+        {
+          "src": "gemensamt/ikon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Namnplockare",
+      "url": "namn/",
+      "icons": [
+        {
+          "src": "gemensamt/ikon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Klasslistor",
+      "url": "klasser/",
+      "icons": [
+        {
+          "src": "gemensamt/ikon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
