@@ -1,20 +1,12 @@
-/* Elevens del: fyra lägen på samma karta.
-     lar     klicka runt och läs namnen
-     klicka  hitta platsen
-     svar    som klicka, men inget färgas förrän övningen är klar
-     skriv   skriv namnet på den markerade platsen */
-const LAGEN = { lar: 'Lär', klicka: 'Klicka', svar: 'Svår', skriv: 'Skriv' };
+/* Elevens del: fem lägen på samma karta.
+     lar      klicka runt och läs namnen
+     flerval  en plats är markerad, välj rätt namn av fyra
+     klicka   hitta platsen, bara platserna i övningen går att välja
+     svar     som klicka, men med felval på kartan och inget färgas förrän övningen är klar
+     skriv    skriv namnet på den markerade platsen */
+const LAGEN = { lar: 'Lär', flerval: 'Flerval', klicka: 'Klicka', svar: 'Svår', skriv: 'Skriv' };
 const KORT_PASS = 10;
 
-/* Andra namn som godkänns i Skriv. Rätt namn visas alltid efteråt. */
-const LANDNAMN = { BY: ['Vitryssland'], MD: ['Moldova'], NL: ['Holland'], MK: ['Makedonien'], BA: ['Bosnien', 'Bosnien-Hercegovina'], VA: ['Vatikanen'], GB: ['Förenade kungariket'] };
-const ANDRA_NAMN = {
-  lander: LANDNAMN, flaggor: LANDNAMN,
-  stader: { UA: ['Kiev', 'Kyiv'], CY: ['Nikosia'], AD: ['Andorra'] },
-  hav: { AT: ['Atlantiska oceanen'], NS: ['Nordsjö'], BH: ['Barentshavet'], EK: ['Kanalen'], GI: ['Gibraltarsundet'], AZ: ['Azovska havet'], BV: ['Bottenviken', 'Bottenhavet'], KA: ['Kattegat'] },
-  floder: { WI: ['Weichsel', 'Vistula', 'Visla'], DP: ['Dnipro', 'Dnjepr'], DS: ['Dnjestr'], TA: ['Tejo'], DU: ['Douro'], DG: ['Düna'], TH: ['Thames'], TO: ['Torneälven', 'Torne'], KE: ['Kemi', 'Kemiälv'], GO: ['Götaälv'], TI: ['Theiss'], RH: ['Rhein'] },
-  berg: { SK: ['Skandinaviska fjällkedjan', 'Fjällen'], OL: ['Olympus'], GH: ['Galdhöpiggen'], ER: ['Malmbergen'], VE: ['Vesuv'], PI: ['Pindosbergen'] }
-};
 const enkel = s => s.toLowerCase().replace(/ø/g, 'o').replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, ' ').trim();
 
 /* Hur många bokstäver som skiljer två ord */
@@ -31,7 +23,7 @@ function skillnad(a, b) {
    (Island och Irland skiljer sig med en enda bokstav). */
 function tolka(typ, text) {
   const ord = enkel(text);
-  const lista = mojliga(typ).map(id => ({ id, d: Math.min(...[namnPa(typ, id), ...(ANDRA_NAMN[typ][id] || [])].map(n => skillnad(ord, enkel(n)))) }))
+  const lista = mojliga(typ).map(id => ({ id, d: Math.min(...[namnPa(typ, id), ...(plats(typ, id).aven || [])].map(n => skillnad(ord, enkel(n)))) }))
     .sort((a, b) => a.d - b.d);
   const tillat = ord.length < 5 ? 0 : ord.length < 9 ? 1 : 2;
   return lista[0].d <= tillat && lista[1].d > lista[0].d ? lista[0].id : null;
@@ -55,7 +47,10 @@ function starta(u, ids) {
   ids = ids || (val.kort && lage !== 'lar' ? Minne.valj(u.typ, u.urval, KORT_PASS) : u.urval);
   ovning = { u, lage, ko: blanda(ids), antal: ids.length, hel: !extra && ids.length === u.urval.length,
     klara: new Set(), missade: new Set(), fragade: new Map(), fel: 0, start: Date.now() };
-  vy = Kartvy($('elev-karta'), { typ: u.typ, urval: u.urval, klick: id => (lage === 'lar' ? lar(id) : lage === 'skriv' ? null : svara(id)) });
+  const namnfraga = lage === 'skriv' || lage === 'flerval';
+  vy = Kartvy($('elev-karta'), { typ: u.typ, urval: lage === 'svar' ? [...u.urval, ...felval(u)] : u.urval,
+    klickbara: namnfraga ? [] : lage === 'svar' ? null : u.urval, klick: lage === 'lar' ? lar : svara });
+  if (arLand(u.typ) && ['lar', 'flerval', 'klicka'].includes(lage)) mojliga(u.typ).filter(id => !u.urval.includes(id)).forEach(id => vy.klass(id, 'utanfor'));
 
   document.querySelectorAll('[data-lage]').forEach(k => k.setAttribute('aria-pressed', k.dataset.lage === lage));
   document.querySelectorAll('[data-kort]').forEach(k => k.setAttribute('aria-pressed', (k.dataset.kort === 'ja') === val.kort && !extra));
@@ -63,6 +58,7 @@ function starta(u, ids) {
   $('alla-antal').textContent = `Alla ${u.urval.length}`;
   $('resultat').hidden = true;
   $('skrivruta').hidden = lage !== 'skriv';
+  $('flervalsruta').hidden = lage !== 'flerval';
   $('larknappar').hidden = lage !== 'lar';
   document.querySelectorAll('.fragor').forEach(e => { e.hidden = lage === 'lar'; });
   $('inte-med').hidden = arNatur(u.typ);
@@ -70,6 +66,17 @@ function starta(u, ids) {
   sagSvar('');
   visaMinne();
   if (lage === 'lar') startaLar(); else nasta();
+}
+
+/* Felval i läget Svår: några platser till som inte är med i övningen, de som ligger närmast.
+   Bland länder och flaggor behövs de inte, för där går alla länder på kartan att klicka på. */
+function felval({ typ, urval }) {
+  if (arLand(typ)) return [];
+  const andra = mojliga(typ).filter(id => !urval.includes(id)), antal = Math.max(3, Math.ceil(urval.length / 2));
+  const valda = new Set();
+  for (let varv = 0; varv < andra.length && valda.size < antal; varv++)
+    for (const id of blanda(urval)) if (valda.size < antal) valda.add(narmast(typ, id, andra)[varv]);
+  return [...valda];
 }
 
 function visaMinne() {
@@ -96,7 +103,6 @@ function sagSvar(text, ratt) {
 function startaLar() {
   const { typ, urval } = ovning.u;
   ovning.ordning = iNamnordning(typ, urval);
-  if (arLand(typ)) mojliga(typ).filter(id => !urval.includes(id)).forEach(id => vy.klass(id, 'utanfor'));
   $('fraga').textContent = 'Klicka på kartan och läs namnen';
   raknaLar();
 }
@@ -129,9 +135,13 @@ function nasta() {
   if (flaggor) visaFlagga(mal);
   if (!mal) return klar();
   $('raknare').textContent = `${o.klara.size + 1} av ${o.antal}`;
-  if (o.lage === 'skriv') {
+  if (o.lage === 'skriv' || o.lage === 'flerval') {
     $('fraga').textContent = TYPER[typ].fraga;
     if (!flaggor) { vy.klass(mal, 'visa'); vy.synlig(mal); }   // för flaggor vore det en ledtråd
+    if (typ === 'stader') vy.land(mal, true);
+  }
+  if (o.lage === 'flerval') visaSvarsval(mal);
+  else if (o.lage === 'skriv') {
     $('skriv').value = '';
     if (o.fragade.size) $('skriv').focus({ preventScroll: true });
   } else $('fraga').textContent = flaggor ? 'Klicka på landet med den här flaggan' : 'Klicka på ' + namnPa(typ, mal);
@@ -143,7 +153,8 @@ function hittad(text) {
   o.fragade.set(id, ganger);
   if (ganger === 1) Minne.notera(typ, id, !o.fel);
   if (o.fel) o.missade.add(id);
-  vy.klass(id, 'visa', false);
+  vy.klass(id, 'visa', false); vy.land(id, false);
+  if (typ === 'stader') text += ` ${plats(typ, id).info}.`;
   if (o.fel && ganger < 3) {
     o.ko.splice(Math.min(3, o.ko.length), 0, id);    // kommer tillbaka om några frågor
   } else {
@@ -167,6 +178,32 @@ function svara(id) {
   sagSvar(`Det där är ${namnPa(typ, id)}. Klicka på den rosa markeringen, där ligger ${namnPa(typ, mal)}.`, false);
 }
 
+/* ---------- Flerval ---------- */
+/* Fyra namn: det rätta och tre från övningen, helst platser i närheten. Är övningen liten fylls det på med andra. */
+function visaSvarsval(mal) {
+  const { typ, urval } = ovning.u;
+  const nara = blanda(narmast(typ, mal, urval).slice(0, 6)).slice(0, 3);
+  const fler = narmast(typ, mal, mojliga(typ)).filter(id => !nara.includes(id));
+  const val = blanda([mal, ...nara, ...fler.slice(0, 3 - nara.length)]);
+  $('flervalsruta').replaceChildren(...val.map(id => {
+    const k = document.createElement('button');
+    k.type = 'button'; k.className = 'pt-knapp pt-knapp--sekundar'; k.textContent = namnPa(typ, id);
+    k.addEventListener('click', () => svaraFlerval(id, k));
+    return k;
+  }));
+}
+function svaraFlerval(id, knapp) {
+  const o = ovning, mal = o.ko[0], typ = o.u.typ;
+  if (id === mal) return hittad(`Rätt, det var ${namnPa(typ, id)}.`);
+  o.fel++;
+  knapp.disabled = true;
+  if (o.fel < 2) return sagSvar(`Det är inte ${namnPa(typ, id)}. Prova igen!`, false);
+  $('flervalsruta').querySelectorAll('button').forEach(k => { k.disabled = k.textContent !== namnPa(typ, mal); });
+  vy.klass(mal, 'visa'); vy.synlig(mal);
+  sagSvar(`Det är ${namnPa(typ, mal)}. Klicka på namnet för att gå vidare.`, false);
+}
+
+/* ---------- Skriv ---------- */
 $('skrivruta').addEventListener('submit', e => {
   e.preventDefault();
   const o = ovning, mal = o.ko[0], typ = o.u.typ, text = $('skriv').value.trim();
@@ -197,13 +234,13 @@ const tidText = s => (s >= 60 ? `${Math.floor(s / 60)} min ` : '') + `${s % 60} 
 function klar() {
   const o = ovning, typ = o.u.typ, ratt = o.antal - o.missade.size, tid = Math.max(1, Math.round((Date.now() - o.start) / 1000));
   if (o.lage === 'svar') o.klara.forEach(farga);
-  $('skrivruta').hidden = true;
+  $('skrivruta').hidden = true; $('flervalsruta').hidden = true;
   $('raknare').textContent = '';
   $('fraga').textContent = `${ratt} av ${o.antal} rätt på första försöket`;
   sagSvar(o.missade.size ? 'Bra kämpat!' : 'Alla rätt! Snyggt jobbat.', true);
   let basta = '';
   if (o.hel) {
-    const { gammalt, nytt } = Minne.rekord([typ, o.lage, o.u.urval.join('')].join('|'), ratt, o.antal, tid);
+    const { gammalt, nytt } = Minne.rekord([minnesTyp(typ, true), o.lage, o.u.urval.join('')].join('|'), ratt, o.antal, tid);
     const visa = r => `${r.ratt} av ${o.antal}` + (r.ratt === o.antal ? ` på ${tidText(r.tid)}` : '');
     if (!gammalt) basta = `Ditt första resultat: ${visa({ ratt, tid })}. Försök slå det nästa gång!`;
     else if (nytt) basta = `Nytt personbästa: ${visa({ ratt, tid })}! Tidigare: ${visa(gammalt)}.`;

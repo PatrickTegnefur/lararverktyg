@@ -4,7 +4,7 @@
 
 /* Kartan */
 .kartruta { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--hav); }
-.karta { display: block; width: 100%; aspect-ratio: 1000 / 827; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.karta { display: block; width: 100%; aspect-ratio: var(--kvot, 1.209); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .karta path { stroke: var(--grans); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .karta .ovrigt { fill: var(--grannland); stroke: var(--grans); stroke-width: .75; }
 .prov.ej { background: var(--grannland); }
@@ -24,6 +24,9 @@
 .karta .flodtraff { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
 .karta .flodtraff:focus-visible { stroke: var(--accent); stroke-opacity: .35; stroke-width: 12; }
 .karta .bergsyta { fill: var(--gul); fill-opacity: .75; stroke: var(--gul-djup); }
+/* Öknar: samma gula men ljusare och med streckad kant, så att de skiljs från bergen även i svartvitt */
+.karta .bergsyta.oken { fill: var(--gul-ljus); stroke-dasharray: 5 4; }
+.karta .land.hemland { fill: var(--rosa-ljus); }
 /* Lägen. Klassen sitter på allt som hör till samma plats. */
 .karta .land.vald, .karta .markor.vald { fill: var(--teal); }
 .karta .havsyta.vald, .karta .bergsyta.vald { fill: var(--teal); }
@@ -70,6 +73,8 @@
 .valrad { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
 .svarsrad { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .svarsrad .falt { flex: 1 1 200px; font-size: 1.1rem; }
+.flerval { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-bottom: 12px; }
+.flerval .pt-knapp { width: 100%; }
 .minne { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: .9rem; }
 .minne p { margin: 0; }
 .lankknapp { padding: 0 4px; }
@@ -79,7 +84,7 @@
 .fraga h2 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); }
 .raknare { white-space: nowrap; }
 .elev .pt-feedback { margin: 8px 0; min-height: 1.6em; }
-.elev .karta { max-width: max(390px, calc((100vh - 400px) * 1.209)); margin: 0 auto; }
+.elev .karta { max-width: max(390px, calc((100vh - 400px) * var(--kvot, 1.209))); margin: 0 auto; }
 .elev .kartruta { background: var(--surface2); }
 .elev .karta { background: var(--hav); }
 .elev #resultat { margin-bottom: 16px; }
@@ -88,7 +93,7 @@
 .prov { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--grans); }
 .pt-sidfot { flex-wrap: wrap; }
 .pt-sidfot #andra { margin-left: 16px; }
-@media (max-width: 480px) { .elev .pt-pill { padding: 6px 13px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 480px) { .flerval { grid-template-columns: 1fr 1fr; } .flerval .pt-knapp { padding: 10px 8px; } .elev .pt-pill { padding: 6px 13px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
 
 /* Flaggor */
 .flagga { height: 18px; width: auto; border: 1px solid var(--grans); }
@@ -126,6 +131,13 @@
   .bladrad:has(.flagglista) svg { width: 65%; }
   .bladrad .flagglista li { align-items: center; margin-bottom: 1.3mm; line-height: 1.1; }
   .bladrad .flagga { flex: none; height: 4.8mm; border: 1px solid #000; }
+  .blad .bergsyta.oken { fill: #f0f0f0; stroke-dasharray: 5 4; }
+  /* Världskartan är bred, så listan ligger under den i flera spalter */
+  .bred .bladrad { display: block; }
+  .bred .bladrad svg, .bred .bladrad:has(.flagglista) svg { display: block; width: 100%; max-height: 128mm; }
+  .bred .bladrad:has(.flagglista) svg { max-height: 122mm; }
+  .bred .bladrad ol, .bred .bladrad ol.lang { columns: 6; column-gap: 4mm; font-size: 8.5pt; line-height: 1.45; margin-top: 2mm; }
+  .bred .bladrad ol.flagglista { columns: 7; }
   .blad .markor { fill: #fff; stroke: #000; stroke-width: 1.5; }
   .blad .stad { fill: #000; }
   .blad line { stroke: #000; stroke-width: 1; }
