@@ -28,7 +28,7 @@ Eleven kan välja mellan lägena Lär, Klicka, Svår och Skriv (`karta/elev.js`)
 Den som kan läsa länken kan se vilka platser som ingår, så verktyget passar övning bättre än prov.
 
 `karta/europa.js` är färdig kartdata från Natural Earth (fri att använda). Den är gjord med `karta/skapa-karta.py`, som bara behövs om kartan ska ändras.
-Där står också namn, huvudstäder och grupper. Krim ritas som en del av Ukraina, till skillnad från i originaldatan.
+Där står också namn, huvudstäder och grupper. Krim ritas som en del av Ukraina och Golanhöjderna som en del av Syrien, till skillnad från i originaldatan.
 
 ## Fjärrstyrning
 

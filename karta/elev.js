@@ -60,7 +60,7 @@ function starta(u, ids) {
   $('resultat').hidden = true;
   $('skrivruta').hidden = lage !== 'skriv';
   $('larknappar').hidden = lage !== 'lar';
-  $('forklaring').hidden = lage === 'lar';
+  document.querySelectorAll('.fragor').forEach(e => { e.hidden = lage === 'lar'; });
   sagSvar('');
   visaMinne();
   if (lage === 'lar') startaLar(); else nasta();

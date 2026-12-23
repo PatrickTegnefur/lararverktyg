@@ -1,12 +1,13 @@
 /* Kartövningar: det som inte finns i PT Design 2.0 (pt.css) */
-:root { --hav: var(--bla-ljus); --land: var(--surface); --grannland: var(--gra-ljus); --grans: var(--gra); }
+:root { --hav: var(--bla-ljus); --land: var(--surface); --grannland: #DAD9E0; --grans: var(--gra); }
 :root[data-theme="dark"] { --hav: #1d2733; --land: #4a4a4a; --grannland: #333333; --grans: #8A869A; }
 
 /* Kartan */
 .kartruta { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--hav); }
 .karta { display: block; width: 100%; aspect-ratio: 1000 / 827; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .karta path { stroke: var(--grans); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.karta .ovrigt { fill: var(--grannland); stroke: none; }
+.karta .ovrigt { fill: var(--grannland); stroke: var(--grans); stroke-width: .75; }
+.prov.ej { background: var(--grannland); }
 .karta .sjo { fill: var(--hav); stroke: none; pointer-events: none; }
 .karta .land { fill: var(--land); }
 .karta .markor { fill: var(--land); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -91,8 +92,8 @@
   .blad .kalla { font-size: 7.5pt; margin: 2mm 0 0; }
   .blad path { stroke: #000; stroke-width: 1; stroke-linejoin: round; }
   .blad .land { fill: #fff; }
-  .blad .ovrigt { fill: #f4f4f4; stroke: none; }
-  .blad .hav, .blad .sjo { fill: #dcdcdc; stroke: none; }
+  .blad .ovrigt { fill: #c4c4c4; stroke: #777; stroke-width: .75; }
+  .blad .hav, .blad .sjo { fill: #ececec; stroke: none; }
   .blad .markor { fill: #fff; stroke: #000; stroke-width: 1.5; }
   .blad .stad { fill: #000; }
   .blad line { stroke: #000; stroke-width: 1; }

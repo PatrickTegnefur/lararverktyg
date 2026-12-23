@@ -130,10 +130,12 @@ def main(mapp):
     former = {kod: unary_union(delar) for kod, delar in former.items()}
 
     # Natural Earth ritar Krim som ryskt. Enligt folkrätten, FN och Sverige hör Krim till Ukraina.
-    krim = unary_union([make_valid(shape(f["geometry"])) for f in las(mapp, "omstridda")
-                        if f["properties"]["NAME"] == "Crimea"])
-    former["RUS"] = former["RUS"].difference(krim)
-    former["UKR"] = unary_union([former["UKR"], krim.buffer(0.001)])
+    # På samma sätt ritas Golanhöjderna som israeliska, men hör enligt FN till Syrien.
+    for omrade, fran, till in [("Crimea", "RUS", "UKR"), ("Golan Heights", "ISR", "SYR")]:
+        yta = unary_union([make_valid(shape(f["geometry"])) for f in las(mapp, "omstridda")
+                           if f["properties"]["NAME"] == omrade])
+        former[fran] = former[fran].difference(yta)
+        former[till] = unary_union([former[till], yta.buffer(0.001)])
 
     stader = {f["properties"]["ADM0_A3"]: f["geometry"]["coordinates"] for f in las(mapp, "orter")
               if f["properties"]["FEATURECLA"] == "Admin-0 capital"}
