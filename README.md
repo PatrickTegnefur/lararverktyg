@@ -12,7 +12,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 `app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar närvaron (`placering/?narvaro`).
 Närvaron gäller bara samma dag och sparas utan historik.
 
-Planerat: utskrift av klasslistor med kryssrutor.
+Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klasslistor med kryssrutor och bilder.
 
 ## Så hänger det ihop
 
@@ -27,7 +27,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=11`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=14`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

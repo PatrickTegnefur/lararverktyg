@@ -15,7 +15,7 @@ const Regler = (() => {
 
   const S = () => app.S();
   const elev = id => app.elever().find(e => e.id === id);
-  const lista = () => (S().regler[S().klass] ||= []);
+  const lista = () => (S().regler[S().rot] ||= []);
   const giltiga = () => lista().filter(r => elev(r.a) && (!ELEV[r.vad] || elev(r.b)));
   const forElev = id => giltiga().filter(r => r.a === id || (ELEV[r.vad] && r.b === id));
   function text(r, sedd = r.a) {
@@ -59,7 +59,7 @@ const Regler = (() => {
     });
     const parvis = Object.values(B.reduce((g, b, i) => { if (b.par) (g[b.par] ||= []).push(i); return g; }, {})).flatMap(g => g.flatMap((x, i) => g.slice(i + 1).map(y => [x, y])));
     const forut = app.grannarForut(), ihop = (a, b) => forut.has(app.parNamn(alla[a].id, alla[b].id));
-    const varva = S().varva[S().klass], fram = new Set([...lediga].sort((a, b) => B[a].rad - B[b].rad).slice(0, kvar.length)), nf = alla.length - kvar.length;
+    const varva = S().varva[S().rot], fram = new Set([...lediga].sort((a, b) => B[a].rad - B[b].rad).slice(0, kvar.length)), nf = alla.length - kvar.length;
     const kostnad = (vem, var_) => {
       let k = 0;
       for (const r of reg) if (r.ok ? !r.ok[var_[r.a]] : !r.m[var_[r.a]][var_[r.b]]) k += r.pris;
@@ -108,12 +108,12 @@ const Regler = (() => {
     el.addEventListener('change', e => { const f = e.target.dataset.r; if (!f) return; ny[f] = ['fran', 'till'].includes(f) ? +e.target.value : e.target.value; if (ny.till < ny.fran) ny[f === 'fran' ? 'till' : 'fran'] = ny[f]; efter(); el.querySelector(`[data-r="${f}"]`)?.focus(); });
     el.addEventListener('click', e => {
       const bort = e.target.closest('[data-bort]'), spara = e.target.closest('[data-r-spara]');
-      if (bort) { app.minns(); S().regler[S().klass] = lista().filter(r => r.id !== +bort.dataset.bort); efter(); }
+      if (bort) { app.minns(); S().regler[S().rot] = lista().filter(r => r.id !== +bort.dataset.bort); efter(); }
       if (spara) {
         const a = ny.a, r = { id: Date.now() * 100 + (++nr % 100), a, niva: +ny.niva, vad: ny.vad };
         if (ELEV[ny.vad]) r.b = ny.b; if (ny.vad === 'rad') { r.fran = ny.fran; r.till = ny.till; }
         const samma = q => q.vad === r.vad && (ELEV[r.vad] ? (q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a) : q.a === r.a);
-        app.minns(); S().regler[S().klass] = [...lista().filter(q => !samma(q)), r]; ny.b = ''; efter();   // en ny regel om samma sak ersätter den gamla
+        app.minns(); S().regler[S().rot] = [...lista().filter(q => !samma(q)), r]; ny.b = ''; efter();   // en ny regel om samma sak ersätter den gamla
       }
     });
   }
@@ -125,13 +125,13 @@ const Regler = (() => {
     const visa = filter === 'med' ? med : filter === 'kon' ? utanKon : alla;
     $('r-ny').innerHTML = byggare();
     $('r-filter').innerHTML = [['alla', `Alla ${alla.length}`], ['med', `Med regler ${med.length}`], ...(utanKon.length ? [['kon', `Utan flicka/pojke ${utanKon.length}`]] : [])].map(([v, t]) => `<button class="pt-pill" type="button" data-f="${v}" aria-pressed="${v === filter}">${t}</button>`).join('');
-    $('r-varva').checked = !!S().varva[S().klass];
+    $('r-varva').checked = !!S().varva[S().rot];
     $('r-lista').innerHTML = visa.map(e => `<li><button type="button" class="namnknapp" data-valj="${e.id}" title="Skriv en regel för ${esc(e.namn)}">${esc(e.namn)}</button><select class="falt" data-kon="${e.id}" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(KON).map(([v, t]) => val(v, t, e.kon || '')).join('')}</select><div class="brickor">${brickor(e.id)}</div></li>`).join('') || '<li class="pt-muted">Ingen elev har någon regel än.</li>';
   }
   function start(a) {
     app = a; koppla($('r-ny'), app.rita); koppla($('r-lista'), app.rita);
     $('r-filter').onclick = e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; rita(); } };
-    $('r-varva').onchange = e => { app.minns(); S().varva[S().klass] = e.target.checked; app.rita(); };
+    $('r-varva').onchange = e => { app.minns(); S().varva[S().rot] = e.target.checked; app.rita(); };
     $('r-lista').addEventListener('change', e => { const id = e.target.dataset.kon; if (elev(id)) { Klasser.andraElev(S().klass, id, { kon: e.target.value }); $('r-lista').querySelector(`[data-kon="${id}"]`)?.focus(); } });
     $('r-lista').addEventListener('click', e => { const b = e.target.closest('[data-valj]'); if (b) { ny.a = b.dataset.valj; rita(); $('r-ny').scrollIntoView({ block: 'center' }); $('r-ny').querySelector('[data-r="niva"]').focus({ preventScroll: true }); } });
   }

@@ -1,14 +1,15 @@
 /* Klasslistor som Excel-fil (.xlsx).
 
-   Excel.skapa(klasser)        ger en Excel-fil (Blob) med kolumnerna Klass, Namn och Flicka/pojke
-   await Excel.las(fil)        ger [{ namn, elever: [{ namn, kon }] }] från en fil som läraren har valt
+   Excel.skapa(klasser)        ger en Excel-fil (Blob) med kolumnerna Klass, Namn och Flicka/pojke.
+                                Har eleverna grupp och par kommer även Bordsgrupp och Bänkpar med
+   await Excel.las(fil)        ger [{ namn, elever: [{ namn, kon, grupp, par }] }] från en fil som läraren har valt
 
    En xlsx-fil är en zip-fil med XML-filer i. Allt packas och packas upp här i webbläsaren, inget skickas någonstans.
-   Bara kolumnerna för klass, namn och flicka/pojke används. Andra kolumner, till exempel personnummer, sparas aldrig. */
+   Bara kolumnerna för klass, namn, flicka/pojke, bordsgrupp och bänkpar används. Andra kolumner, till exempel personnummer, sparas aldrig. */
 const Excel = (() => {
-  const RUBRIK = ['Klass', 'Namn', 'Flicka/pojke'];
+  const RUBRIK = ['Klass', 'Namn', 'Flicka/pojke'], IHOP = ['Bordsgrupp', 'Bänkpar'];
   const HJALP = ['Så här fyller du i listan', '', '1. Skriv en elev per rad på bladet Klasslistor: klass och namn.', '2. Kolumnen Flicka/pojke är frivillig. Välj i listan eller lämna tomt.', '3. Spara filen på din dator och läs in den under Klasslistor i Lärarverktyg.', '',
-    'Har du redan en lista? Det går också bra med ett blad per klass, eller med kolumnerna Förnamn och Efternamn.', 'Skriv inte personnummer eller andra uppgifter här. De behövs inte och läses inte in.', 'Filen innehåller elevnamn. Förvara den säkert.'];
+    'Har du redan en lista? Det går också bra med ett blad per klass, eller med kolumnerna Förnamn och Efternamn.', 'Kolumnerna Bordsgrupp och Bänkpar är frivilliga. Elever med samma värde sitter ihop, till exempel grupp 1 och par 1a. De blir ett förslag som går att använda i vilken sal som helst.', 'Skriv inte personnummer eller andra uppgifter här. De behövs inte och läses inte in.', 'Filen innehåller elevnamn. Förvara den säkert.'];
 
   /* ---------- Skapa en fil ---------- */
   const xml = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -16,8 +17,9 @@ const Excel = (() => {
   const cell = (kol, rad, text, stil = 0) => text ? `<c r="${kol}${rad}" t="inlineStr" s="${stil}"><is><t xml:space="preserve">${xml(text)}</t></is></c>` : '';
 
   function skapa(klasser) {
-    const rader = klasser.flatMap(k => k.elever.map(e => [k.namn, e.namn, e.kon ? Klasser.KON[e.kon] : '']));
-    const sista = Math.max(rader.length + 1, 2), lista = [RUBRIK, ...rader].map((r, i) => `<row r="${i + 1}">${r.map((t, j) => cell('ABC'[j], i + 1, t, i ? 0 : 1)).join('')}</row>`).join('');
+    const ihop = klasser.some(k => k.elever.some(e => e.par)), slut = ihop ? 'E' : 'C';
+    const rader = klasser.flatMap(k => k.elever.map(e => [k.namn, e.namn, e.kon ? Klasser.KON[e.kon] : '', ...(ihop ? [e.grupp || '', e.par || ''] : [])]));
+    const sista = Math.max(rader.length + 1, 2), lista = [[...RUBRIK, ...(ihop ? IHOP : [])], ...rader].map((r, i) => `<row r="${i + 1}">${r.map((t, j) => cell('ABCDE'[j], i + 1, t, i ? 0 : 1)).join('')}</row>`).join('');
     const typ = (del, t) => `<Override PartName="/xl/${del}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${t}+xml"/>`;
     const lank = (nr, t, mal) => `<Relationship Id="rId${nr}" Type="${NS}officeDocument/2006/relationships/${t}" Target="${mal}"/>`;
     const lankar = l => `${HUVUD}<Relationships xmlns="${NS}package/2006/relationships">${l}</Relationships>`;
@@ -25,9 +27,9 @@ const Excel = (() => {
       '[Content_Types].xml': `${HUVUD}<Types xmlns="${NS}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${typ('workbook', 'sheet.main')}${typ('worksheets/sheet1', 'worksheet')}${typ('worksheets/sheet2', 'worksheet')}${typ('styles', 'styles')}</Types>`,
       '_rels/.rels': lankar(lank(1, 'officeDocument', 'xl/workbook.xml')),
       'xl/_rels/workbook.xml.rels': lankar(lank(1, 'worksheet', 'worksheets/sheet1.xml') + lank(2, 'worksheet', 'worksheets/sheet2.xml') + lank(3, 'styles', 'styles.xml')),
-      'xl/workbook.xml': `${HUVUD}<workbook ${M} xmlns:r="${NS}officeDocument/2006/relationships"><sheets><sheet name="Klasslistor" sheetId="1" r:id="rId1"/><sheet name="Så här gör du" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Klasslistor!$A$1:$C$${sista}</definedName></definedNames></workbook>`,
+      'xl/workbook.xml': `${HUVUD}<workbook ${M} xmlns:r="${NS}officeDocument/2006/relationships"><sheets><sheet name="Klasslistor" sheetId="1" r:id="rId1"/><sheet name="Så här gör du" sheetId="2" r:id="rId2"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Klasslistor!$A$1:$${slut}$${sista}</definedName></definedNames></workbook>`,
       'xl/styles.xml': `${HUVUD}<styleSheet ${M}><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF3D3A4B"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-      'xl/worksheets/sheet1.xml': `${HUVUD}<worksheet ${M}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="14" style="0" customWidth="1"/><col min="2" max="2" width="32" style="0" customWidth="1"/><col min="3" max="3" width="16" style="0" customWidth="1"/></cols><sheetData>${lista}</sheetData><autoFilter ref="A1:C${sista}"/><dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="C2:C2000"><formula1>"Flicka,Pojke,Annat"</formula1></dataValidation></dataValidations></worksheet>`,
+      'xl/worksheets/sheet1.xml': `${HUVUD}<worksheet ${M}><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="14" style="0" customWidth="1"/><col min="2" max="2" width="32" style="0" customWidth="1"/><col min="3" max="5" width="16" style="0" customWidth="1"/></cols><sheetData>${lista}</sheetData><autoFilter ref="A1:${slut}${sista}"/><dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="C2:C2000"><formula1>"Flicka,Pojke,Annat"</formula1></dataValidation></dataValidations></worksheet>`,
       'xl/worksheets/sheet2.xml': `${HUVUD}<worksheet ${M}><cols><col min="1" max="1" width="110" customWidth="1"/></cols><sheetData>${HJALP.map((t, i) => `<row r="${i + 1}">${cell('A', i + 1, t, i ? 0 : 1)}</row>`).join('')}</sheetData></worksheet>`
     });
   }
@@ -102,7 +104,8 @@ const Excel = (() => {
   /* Rubrikerna avgör vad kolumnerna betyder. Finns ingen kolumn för klass är bladets namn klassen. */
   const KOLUMN = {
     klass: /^(klass|klasser|grupp|undervisningsgrupp)$/i, namn: /^(namn|elev|elever|elevnamn|elevens namn|för- och efternamn)$/i,
-    fornamn: /^(förnamn|tilltalsnamn)$/i, efternamn: /^efternamn$/i, kon: /^(kön|flicka ?\/ ?pojke|flicka eller pojke|f\/p)$/i
+    fornamn: /^(förnamn|tilltalsnamn)$/i, efternamn: /^efternamn$/i, grupp: /^(bordsgrupp|samarbetsgrupp)$/i, par: /^(bänkpar|par)$/i,
+    kon: /^(kön|flicka ?\/ ?pojke|flicka eller pojke|f\/p)$/i
   };
   async function las(fil) {
     if (fil.size > MAX) throw fel('Excel-filen är för stor.');
@@ -118,7 +121,7 @@ const Excel = (() => {
         if (k.klass >= 0 && rad[k.klass]) klass = rad[k.klass];                    // tom klass betyder samma som raden ovanför
         if (!namn) continue;
         const nyckel = klass.toLowerCase(); if (!klasser.has(nyckel)) klasser.set(nyckel, { namn: klass.slice(0, 40), elever: [] });
-        klasser.get(nyckel).elever.push({ namn: namn.slice(0, 80), kon: Klasser.konAv(rad[k.kon]) });
+        klasser.get(nyckel).elever.push({ namn: namn.slice(0, 80), kon: Klasser.konAv(rad[k.kon]), grupp: rad[k.grupp] || '', par: rad[k.par] || '' });
       }
     }
     if (!rubriker) throw fel('Hittar ingen kolumn med rubriken Namn. Använd den tomma mallen, eller skriv Klass och Namn överst i kolumnerna.');

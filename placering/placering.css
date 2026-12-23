@@ -34,29 +34,18 @@
 .sal .radnr { fill: #5D5966; font-size: 14px; }
 .verktyg { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
 .beskedrad { display: flex; align-items: center; gap: 12px; min-height: 48px; } #besked { max-width: none; margin: 0; } #lyftval { display: flex; gap: 8px; } #lyftval .pt-knapp { padding: 6px 14px; }
-.salrad { display: grid; gap: 16px; } .salrad:has(#hylla:not([hidden])) { grid-template-columns: minmax(0, 1fr) 200px; }
+.salrad { display: grid; gap: 16px; } .salrad:has(#hylla:not([hidden])) { grid-template-columns: minmax(0, 1fr) 270px; }
 #hylla { padding: 12px; border: 2px dashed var(--border); border-radius: var(--radius-sm); } #hylla.mal { border-color: var(--accent); background: var(--surface2); }
 #hylla { max-height: var(--hojd, 80vh); overflow-y: auto; } #hylla h2 { margin: 0 0 8px; font-size: 1rem; } #hylla p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
-.lapp { display: block; width: 100%; min-height: 44px; margin-bottom: 8px; padding: 6px 8px; border: 2px solid #3D3A4B; border-radius: 8px; background: #fff; color: #100E28; font: 500 .95rem var(--font-body); overflow-wrap: anywhere; cursor: grab; touch-action: none; }
-.lapp.lyft { border-style: dashed; opacity: .4; }
-#hylla * + h2 { margin-top: 16px; } #hylla small { font-size: .8rem; font-weight: 300; }
-.lapp small { display: block; }
-.plats { display: flex; gap: 8px; align-items: baseline; width: 100%; min-height: 34px; padding: 5px 4px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text); font: 300 .95rem var(--font-body); text-align: left; cursor: grab; }
-.plats::before { content: "✓"; color: var(--muted); } .plats span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .plats small { color: var(--muted); } .plats:hover { background: var(--surface2); } .plats.lyft { opacity: .4; }
-.verktyg .pt-knapp { padding: 8px 14px; }
-.valrad { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.valrad > div { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; height: 52px; overflow-x: auto; white-space: nowrap; }
-.valrad .pt-knapp { flex: none; padding: 8px 14px; }
-.valrad span { margin-right: 8px; }
-.valrad label { display: flex; align-items: center; gap: 6px; } .valrad .falt { width: 70px; padding: 8px; } .valrad .falt.text { width: 96px; }
-.tvaspalt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-.elevlista { list-style: none; margin: 12px 0 0; padding: 0; max-height: 46vh; overflow-y: auto; }
-.elevlista button { width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 300 1rem var(--font-body); text-align: left; cursor: pointer; }
-.elevlista button:hover { background: var(--surface2); }
-.elevlista small { display: block; color: var(--muted); font-size: .85rem; }
-.elevlista .borta { text-decoration: line-through; color: var(--muted); }
-.rumsdel { min-width: 0; }
-@media (max-width: 860px) { .salrad:has(#hylla:not([hidden])) { grid-template-columns: minmax(0, 1fr); } #hylla { display: flex; flex-wrap: wrap; gap: 8px; } #hylla h2 { width: 100%; } .lapp, .plats { width: auto; margin: 0; } .plats { min-height: 44px; padding: 5px 10px; } }
+.namnrutor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 8px; grid-auto-rows: minmax(var(--rad), auto); } .namnrutor.lappar { grid-auto-rows: minmax(var(--lapp), auto); }
+.lapp, .plats { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 6px; color: var(--text); font: 300 .9rem/1.1 var(--font-body); text-align: left; cursor: grab; }
+.lapp { margin: 2px 0; justify-content: center; border: 2px solid #3D3A4B; border-radius: 8px; background: #fff; color: #100E28; font-weight: 500; touch-action: none; }
+.plats { border: 0; border-top: 1px solid var(--border); background: transparent; } .plats:hover { background: var(--surface2); }
+.plats::before { content: "✓"; color: var(--muted); font-size: .8rem; }
+#hylla button span { min-width: 0; overflow-wrap: anywhere; } #hylla small { font-size: .75rem; font-weight: 300; } .plats small { margin-left: auto; color: var(--muted); }
+#hylla button.lyft { opacity: .4; border-style: dashed; } #hylla * + h2 { margin-top: 12px; }
+@media (pointer: coarse) { #hylla { --rad: 44px !important; --lapp: 48px !important; } }
+@media (max-width: 860px) { .salrad:has(#hylla:not([hidden])) { grid-template-columns: minmax(0, 1fr); } #hylla { max-height: none; } }
 @media (max-width: 860px) { .rumsdel { order: -1; } .tva { grid-template-columns: minmax(0, 1fr) !important; } }
 /* Regler */
 .mening { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -103,7 +92,25 @@
 .sparade { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); } .sparade ul { list-style: none; margin: 0; padding: 0; }
 .sparade li { display: flex; align-items: center; } .sparade .namnknapp { flex: 1; } .sparade small { display: block; color: var(--muted); font-weight: 300; }
 .bort { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; } .bort:hover { background: var(--surface2); color: var(--text); }
-#papperstitel { display: none; }
+#papperstitel, #papperskod { display: none; }
+.kopiarad { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 15px; }
+/* Utskrift */
+.utval { margin-bottom: 12px; } .utval .pt-pill { min-height: 44px; } .utfalt { margin-top: 12px; }
+.bildval { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; } .bildval .pt-knapp { padding: 8px 6px; }
+.utskrift .sal { --vagg: #3D3A4B !important; }
+.salblad #papperskod { display: block; margin: 12px 0 0; color: #100E28; }
+/* Utan färg: allt blir vitt med svarta linjer, och väggarna tunnare för att spara bläck */
+.utanfarg #sal { --glas: #100E28; } .utanfarg #sal .skiva, .utanfarg #sal .stol, .utanfarg #sal [fill="#E0ECFA"] { fill: #fff !important; }
+.utanfarg #sal .stol { stroke: #100E28; stroke-width: 2; } .utanfarg #sal .tom .stol { opacity: 1; stroke: #8A869A; } .utanfarg #sal [stroke="var(--vagg)"] { stroke-width: 6; } .utanfarg #sal [stroke="#A9744F"] { stroke: #100E28; stroke-width: 4; }
+.utanfarg #sal .gruppyta rect { fill: none; stroke: #8A869A; stroke-width: 2; stroke-dasharray: 8 6; } .utanfarg #sal .gruppyta circle { fill: #fff; stroke: #100E28; stroke-width: 2; } .utanfarg #sal .gruppyta text { fill: #100E28 !important; }
+.symbol { fill: none; stroke: #100E28; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .symbolrad { fill: #fff; stroke: none; }
+.symbolval { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.symbolval button { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; border: 2px solid var(--border); border-radius: 10px; background: #fff; color: #100E28; font: inherit; font-size: 14px; cursor: pointer; }
+.symbolval button[aria-pressed="true"] { border-color: #3D3A4B; box-shadow: inset 0 0 0 1px #3D3A4B; } .symbolval button[aria-pressed="false"] { color: #5D5966; } .symbolval button[aria-pressed="false"] svg { opacity: .45; }
+.symbolval button:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; } .symbolval svg { width: 30px; height: 30px; }
+.ark { display: block; max-width: 100%; max-height: calc(100vh - 180px); min-height: 380px; margin: 0 auto 20px; background: #fff; box-shadow: 0 6px 20px rgba(16,14,40,.2); }
+.ark text { font-family: var(--font-body); font-weight: 400; } .ark text[font-weight="500"] { font-weight: 500; } .ark text[font-weight="700"] { font-family: var(--font-head); font-weight: 700; }
+.ark .mitt { text-anchor: middle; dominant-baseline: central; }
 
 /* Utskrift: bara salen, på ett liggande A4 */
 @page { size: A4 landscape; margin: 10mm; }
@@ -112,5 +119,9 @@
   body.pt, .pt-main { background: #fff !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
   #papperstitel { display: block; margin: 0 0 4mm; color: #100E28; font-size: 18pt; }
   .sal svg { max-height: 165mm; filter: none; } .sal { --vagg: #3D3A4B !important; }
+  .tva, body.pt { display: block !important; min-height: 0 !important; } .papper #papperstitel { display: none; }
+  .salblad #papperstitel { display: flex !important; justify-content: space-between; } .salblad #papperstitel::after { content: 'Datum ______________'; font: 400 12pt var(--font-body); }
+  .salblad #papperskod { margin: 2mm 0 0; font-size: 11pt; }
+  #papper .ark { width: var(--w); height: var(--h); max-width: none; max-height: calc(var(--h) - .5mm); min-height: 0; margin: 0; box-shadow: none; break-after: page; } #papper .ark:last-child { break-after: auto; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

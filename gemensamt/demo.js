@@ -20,7 +20,8 @@ const Demo = (() => {
       ['Elias', 2, 'rad', { fran: 3, till: 5 }], ['Elias', -2, 'fonster'], ['Ebba', 2, 'fram'], ['Melvin', -2, 'bredvid', 'Oskar'],
       ['Viktor', -2, 'grupp', 'Leo'], ['Nora', 1, 'bredvid', 'Klara'], ['Cornelia', -1, 'dorr'], ['Jonathan', 1, 'kateder']
     ].map(([a, niva, vad, x], i) => regel(a, niva, vad, x, i + 1));
-    minne.setItem('lv-klasser', JSON.stringify([k7, k8]));
+    const halva = (nr, fran, till) => ({ id: 'demo7-g' + nr, namn: '7A grupp ' + nr, av: 'demo7', idn: k7.elever.slice(fran, till).map(e => e.id) });
+    minne.setItem('lv-klasser', JSON.stringify([k7, k8, halva(1, 0, 13), halva(2, 13)]));
     minne.setItem('lv-placering', JSON.stringify({ regler: { demo7: regler }, varva: { demo7: true, demo8: true } }));
   }
 
