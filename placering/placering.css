@@ -13,9 +13,9 @@
 .golvval { display: flex; flex-wrap: wrap; gap: 8px; }
 .golvval button { width: 44px; height: 44px; border: 2px solid var(--border); border-radius: 8px; cursor: pointer; background-image: repeating-linear-gradient(transparent 0 9px, var(--p) 9px 11px) !important; }
 .golvval [aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.sal .tom .skiva { fill: #FFFDF8; stroke: #8A869A; }
+.sal .tom .skiva { stroke: #8A869A; }
 .sal .tom .stol { opacity: .4; }
-.sal .vald .skiva { fill: var(--mark-ljus); stroke: var(--mark); stroke-width: 5; }
+.sal .vald .skiva { stroke: var(--mark); stroke-width: 7; }
 .sal svg { overflow: visible; } .sal svg.lyfter, .sal svg.lyfter .grepp { cursor: grabbing; }
 .sal .lyftfran .skiva { fill: #FFFDF8; stroke: #8A869A; stroke-dasharray: 7 6; } .sal .lyftfran text { opacity: .35; }
 .sal .mal .skiva { fill: var(--mark-ljus); stroke: var(--mark); stroke-width: 6; } .sal .mal { opacity: 1 !important; }
@@ -81,7 +81,8 @@
 .palett button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 68px; padding: 6px 2px; border: 1.5px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: 300 .85rem/1.2 var(--font-body); cursor: pointer; }
 .palett button:hover { border-color: var(--accent); background: var(--surface2); }
 .palett svg { width: 40px; height: 26px; stroke: #100E28; stroke-width: 1.5; } :root[data-theme="dark"] .palett svg { stroke: #C9C6D3; }
-#panel details { border-top: 1px solid var(--border); }
+#panel details + details { border-top: 1px solid var(--border); }
+.golvval.slat button { background-image: none !important; }
 #panel summary { min-height: 48px; display: flex; align-items: center; font: 700 1rem var(--font-head); cursor: pointer; }
 #panel summary::after { content: "+"; margin-left: auto; font-size: 1.3rem; } #panel details[open] summary::after { content: "–"; }
 #panel details[open] { padding-bottom: 16px; }
