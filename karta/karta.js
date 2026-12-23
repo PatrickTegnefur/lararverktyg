@@ -5,11 +5,11 @@
 function lasLank() {
   const p = new URLSearchParams(location.hash.slice(1));
   const lage = p.has('uppgift') ? 'uppgift' : 'skapa';
-  const typ = p.get(lage) === 'stader' ? 'stader' : 'lander';
+  const typ = p.get(lage) in TYPER ? p.get(lage) : 'lander';
   const start = p.get('start') in LAGEN ? p.get('start') : 'klicka';
   const koder = new Set((p.get('urval') || '').match(/[A-Z]{2}/g) || []);
   const urval = mojliga(typ).filter(id => koder.has(id));
-  const titel = (p.get('titel') || '').slice(0, 60).trim() || STANDARDTITEL[typ];
+  const titel = (p.get('titel') || '').slice(0, 60).trim() || TYPER[typ].titel;
   if (lage === 'uppgift' && urval.length) return { lage, typ, start, urval, titel };
   return { lage: 'skapa', typ, start, urval: p.has('urval') ? urval : forval(typ), titel };
 }
@@ -43,7 +43,7 @@ function nyKarta() {
 function ritaGrupper() {
   const typ = utkast.typ, grupper = new Map();
   for (const id of mojliga(typ)) {
-    const g = LANDER.get(id).grupp;
+    const g = plats(typ, id).grupp;
     if (!grupper.has(g)) grupper.set(g, []);
     grupper.get(g).push(id);
   }
@@ -59,9 +59,10 @@ function ritaGrupper() {
     });
     rad.append(h, alla);
     const pillar = document.createElement('div'); pillar.className = 'pt-pillar';
-    for (const id of [...ids].sort((a, b) => namnPa(typ, a).localeCompare(namnPa(typ, b), 'sv'))) {
+    for (const id of iNamnordning(typ, ids)) {
       const k = document.createElement('button');
       k.type = 'button'; k.className = 'pt-pill'; k.dataset.id = id; k.textContent = namnPa(typ, id);
+      if (typ === 'flaggor') k.prepend(flaggbild(typ, id, true));
       k.addEventListener('click', () => vaxla(id));
       pillar.append(k);
     }
@@ -83,8 +84,7 @@ function uppdatera() {
   });
   document.querySelectorAll('[data-typ]').forEach(k => k.setAttribute('aria-pressed', k.dataset.typ === typ));
   document.querySelectorAll('[data-start]').forEach(k => k.setAttribute('aria-pressed', k.dataset.start === utkast.start));
-  const en = urval.length === 1;
-  $('antal').textContent = typ === 'lander' ? `${urval.length} ${en ? 'land valt' : 'länder valda'}` : `${urval.length} ${en ? 'huvudstad vald' : 'huvudstäder valda'}`;
+  $('antal').textContent = `${urval.length} ${TYPER[typ].antal[urval.length === 1 ? 0 : 1]}`;
   const tomt = !urval.length;
   for (const id of ['kopiera', 'prova', 'skriv-ut']) $(id).disabled = tomt;
   $('lank').value = tomt ? 'Välj minst en plats först' : location.href.split('#')[0] + gorHash('uppgift', utkast);
@@ -92,16 +92,22 @@ function uppdatera() {
   history.replaceState(null, '', gorHash('skapa', utkast));   // valen finns kvar om sidan laddas om
 }
 
+for (const [typ, t] of Object.entries(TYPER)) {
+  const k = document.createElement('button');
+  k.type = 'button'; k.className = 'pt-pill'; k.dataset.typ = typ; k.textContent = t.knapp;
+  $('typer').append(k);
+}
 document.querySelectorAll('[data-typ]').forEach(k => k.addEventListener('click', () => {
   const nyTyp = k.dataset.typ;
   if (nyTyp === utkast.typ) return;
-  if (utkast.titel === STANDARDTITEL[utkast.typ]) $('titel').value = utkast.titel = STANDARDTITEL[nyTyp];
+  if (utkast.titel === TYPER[utkast.typ].titel) $('titel').value = utkast.titel = TYPER[nyTyp].titel;
+  /* Land, huvudstad och flagga hör ihop, så samma urval behålls mellan dem */
+  utkast.urval = arNatur(nyTyp) || arNatur(utkast.typ) ? forval(nyTyp) : mojliga(nyTyp).filter(id => utkast.urval.includes(id));
   utkast.typ = nyTyp;
-  utkast.urval = mojliga(nyTyp).filter(id => utkast.urval.includes(id));
   nyKarta();
 }));
 document.querySelectorAll('[data-start]').forEach(k => k.addEventListener('click', () => { utkast.start = k.dataset.start; uppdatera(); }));
-$('titel').addEventListener('input', () => { utkast.titel = $('titel').value.trim() || STANDARDTITEL[utkast.typ]; uppdatera(); });
+$('titel').addEventListener('input', () => { utkast.titel = $('titel').value.trim() || TYPER[utkast.typ].titel; uppdatera(); });
 $('valj-alla').addEventListener('click', () => sattUrval(() => true));
 $('valj-inga').addEventListener('click', () => sattUrval(() => false));
 $('lank').addEventListener('focus', () => $('lank').select());
@@ -130,22 +136,22 @@ function placeraSiffror(platser) {
   });
 }
 function blad(u, facit) {
-  const ids = [...u.urval].sort((a, b) => namnPa(u.typ, a).localeCompare(namnPa(u.typ, b), 'sv'));
+  const { typ, titel } = u, flaggor = typ === 'flaggor';
+  /* Flaggorna blandas (men lika varje gång), annars avslöjar bokstavsordningen svaren */
+  const ids = flaggor ? [...u.urval].sort((a, b) => blandtal(a) - blandtal(b)) : iNamnordning(typ, u.urval);
   const div = document.createElement('section'); div.className = 'blad';
   const huvud = document.createElement('div'); huvud.className = 'bladhuvud';
-  const h = document.createElement('h2'); h.textContent = u.titel + (facit ? ' – facit' : '');
+  const h = document.createElement('h2'); h.textContent = titel + (facit ? ' – facit' : '');
   huvud.append(h);
   if (!facit) { const n = document.createElement('span'); n.textContent = 'Namn:'; huvud.append(n); }
-  const p = document.createElement('p');
-  p.textContent = u.typ === 'lander' ? 'Skriv landets nummer på rätt plats på kartan.' : 'Skriv huvudstadens nummer vid rätt prick på kartan.';
+  const p = document.createElement('p'); p.textContent = TYPER[typ].blad;
   const rad = document.createElement('div'); rad.className = 'bladrad';
   const svg = svgElement('svg', { viewBox: `0 0 ${EUROPA.bredd} ${EUROPA.hojd}` }, rad);
   svgElement('rect', { class: 'hav', width: EUROPA.bredd, height: EUROPA.hojd }, svg);
-  ritaGrund(svg);
+  ritaPlatser(svg, typ, u.urval, () => {});
   const platser = ids.map((id, i) => {
-    const l = LANDER.get(id), stad = u.typ === 'stader', prick = stad || arSmastat(id);
-    const x = stad ? l.sx : l.x, y = stad ? l.sy : l.y;
-    if (prick) svgElement('circle', { class: stad ? 'stad' : 'markor', cx: x, cy: y, r: 4 }, svg);
+    const { x, y, form, liten } = plats(typ, id), prick = form === 'prick' || !!liten;
+    if (prick) svgElement('circle', { class: form === 'prick' ? 'stad' : 'markor', cx: x, cy: y, r: 4 }, svg);
     return { nr: i + 1, x, y, prick };
   });
   if (facit) {
@@ -154,20 +160,29 @@ function blad(u, facit) {
     for (const s of satta) svgElement('text', { x: s.tx, y: s.ty }, svg).textContent = s.nr;
   }
   const lista = document.createElement('ol'); if (ids.length > 22) lista.className = 'lang';
+  if (flaggor) lista.classList.add('flagglista');
   ids.forEach((id, i) => {
     const li = document.createElement('li'), b = document.createElement('b'); b.textContent = i + 1;
-    li.append(b, namnPa(u.typ, id)); lista.append(li);
+    li.append(b);
+    if (flaggor) li.append(flaggbild(typ, id, facit));
+    if (!flaggor || facit) li.append(namnPa(typ, id));
+    lista.append(li);
   });
   rad.append(lista);
   const kalla = document.createElement('p'); kalla.className = 'kalla'; kalla.textContent = 'Kartdata: Natural Earth. Skapad av Patrick Tegnefur.';
   div.append(huvud, p, rad, kalla);
   return div;
 }
+const blandtal = id => (id.charCodeAt(0) * 37 + id.charCodeAt(1) * 101) % 211;
 function gorUtskrift() {
   const u = utkast && !$('larare').hidden ? utkast : lasLank();
   $('utskrift').replaceChildren(blad(u, false), ...($('med-facit').checked && !$('larare').hidden ? [blad(u, true)] : []));
 }
 window.addEventListener('beforeprint', gorUtskrift);
-$('skriv-ut').addEventListener('click', () => { gorUtskrift(); print(); });
+$('skriv-ut').addEventListener('click', async () => {
+  gorUtskrift();
+  await Promise.all([...$('utskrift').querySelectorAll('img')].map(b => b.decode().catch(() => {})));   // vänta in flaggorna
+  print();
+});
 
 visa();

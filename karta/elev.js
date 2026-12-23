@@ -7,11 +7,15 @@ const LAGEN = { lar: 'Lär', klicka: 'Klicka', svar: 'Svår', skriv: 'Skriv' };
 const KORT_PASS = 10;
 
 /* Andra namn som godkänns i Skriv. Rätt namn visas alltid efteråt. */
+const LANDNAMN = { BY: ['Vitryssland'], MD: ['Moldova'], NL: ['Holland'], MK: ['Makedonien'], BA: ['Bosnien', 'Bosnien-Hercegovina'], VA: ['Vatikanen'], GB: ['Förenade kungariket'] };
 const ANDRA_NAMN = {
-  lander: { BY: ['Vitryssland'], MD: ['Moldova'], NL: ['Holland'], MK: ['Makedonien'], BA: ['Bosnien', 'Bosnien-Hercegovina'], VA: ['Vatikanen'], GB: ['Förenade kungariket'] },
-  stader: { UA: ['Kiev', 'Kyiv'], CY: ['Nikosia'], AD: ['Andorra'] }
+  lander: LANDNAMN, flaggor: LANDNAMN,
+  stader: { UA: ['Kiev', 'Kyiv'], CY: ['Nikosia'], AD: ['Andorra'] },
+  hav: { AT: ['Atlantiska oceanen'], NS: ['Nordsjö'], BH: ['Barentshavet'], EK: ['Kanalen'], GI: ['Gibraltarsundet'], AZ: ['Azovska havet'], BV: ['Bottenviken', 'Bottenhavet'], KA: ['Kattegat'] },
+  floder: { WI: ['Weichsel', 'Vistula', 'Visla'], DP: ['Dnipro', 'Dnjepr'], DS: ['Dnjestr'], TA: ['Tejo'], DU: ['Douro'], DG: ['Düna'], TH: ['Thames'], TO: ['Torneälven', 'Torne'], KE: ['Kemi', 'Kemiälv'], GO: ['Götaälv'], TI: ['Theiss'], RH: ['Rhein'] },
+  berg: { SK: ['Skandinaviska fjällkedjan', 'Fjällen'], OL: ['Olympus'], GH: ['Galdhöpiggen'], ER: ['Malmbergen'], VE: ['Vesuv'], PI: ['Pindosbergen'] }
 };
-const enkel = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, ' ').trim();
+const enkel = s => s.toLowerCase().replace(/ø/g, 'o').replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, ' ').trim();
 
 /* Hur många bokstäver som skiljer två ord */
 function skillnad(a, b) {
@@ -61,6 +65,8 @@ function starta(u, ids) {
   $('skrivruta').hidden = lage !== 'skriv';
   $('larknappar').hidden = lage !== 'lar';
   document.querySelectorAll('.fragor').forEach(e => { e.hidden = lage === 'lar'; });
+  $('inte-med').hidden = arNatur(u.typ);
+  visaFlagga(null);
   sagSvar('');
   visaMinne();
   if (lage === 'lar') startaLar(); else nasta();
@@ -74,6 +80,12 @@ function visaMinne() {
   $('rensa').textContent = 'Rensa mina resultat';
 }
 
+/* Flaggan som frågan gäller. Filen heter som landskoden, så den visas utan namn. */
+function visaFlagga(id) {
+  $('flaggruta').hidden = !id;
+  $('flaggruta').replaceChildren(...(id ? [flaggbild('flaggor', id)] : []));
+}
+
 function sagSvar(text, ratt) {
   $('svar').textContent = text;
   $('svar').classList.toggle('ar-ratt', ratt === true);
@@ -82,8 +94,9 @@ function sagSvar(text, ratt) {
 
 /* ---------- Lär ---------- */
 function startaLar() {
-  ovning.ordning = [...ovning.u.urval].sort((a, b) => namnPa(ovning.u.typ, a).localeCompare(namnPa(ovning.u.typ, b), 'sv'));
-  if (ovning.u.typ === 'lander') mojliga('lander').filter(id => !ovning.u.urval.includes(id)).forEach(id => vy.klass(id, 'utanfor'));
+  const { typ, urval } = ovning.u;
+  ovning.ordning = iNamnordning(typ, urval);
+  if (arLand(typ)) mojliga(typ).filter(id => !urval.includes(id)).forEach(id => vy.klass(id, 'utanfor'));
   $('fraga').textContent = 'Klicka på kartan och läs namnen';
   raknaLar();
 }
@@ -92,13 +105,13 @@ function raknaLar() {
   $('framsteg').style.setProperty('--varde', 100 * ovning.klara.size / ovning.antal + '%');
 }
 function lar(id) {
-  const o = ovning, l = LANDER.get(id);
+  const o = ovning, typ = o.u.typ;
   if (!o.u.urval.includes(id)) return;
   if (o.nu) { vy.klass(o.nu, 'visa', false); vy.klass(o.nu, 'sedd'); }
   o.nu = id; o.klara.add(id);
-  vy.klass(id, 'visa'); vy.etikett(id, namnPa(o.u.typ, id)); vy.synlig(id);
-  $('fraga').textContent = namnPa(o.u.typ, id);
-  sagSvar(o.u.typ === 'stader' ? `Huvudstad i ${l.namn}` : l.stad ? `Huvudstad: ${l.stad}` : '');
+  vy.klass(id, 'visa'); vy.etikett(id, namnPa(typ, id)); vy.synlig(id);
+  $('fraga').textContent = namnPa(typ, id);
+  if (typ === 'flaggor') visaFlagga(id); else sagSvar(plats(typ, id).info || '');
   raknaLar();
 }
 $('nasta-plats').addEventListener('click', () => {
@@ -112,14 +125,16 @@ function nasta() {
   const o = ovning, typ = o.u.typ, mal = o.ko[0];
   $('framsteg').style.setProperty('--varde', 100 * o.klara.size / o.antal + '%');
   o.fel = 0;
+  const flaggor = typ === 'flaggor';
+  if (flaggor) visaFlagga(mal);
   if (!mal) return klar();
   $('raknare').textContent = `${o.klara.size + 1} av ${o.antal}`;
   if (o.lage === 'skriv') {
-    $('fraga').textContent = typ === 'lander' ? 'Vad heter landet?' : 'Vad heter huvudstaden?';
-    vy.klass(mal, 'visa'); vy.synlig(mal);
+    $('fraga').textContent = TYPER[typ].fraga;
+    if (!flaggor) { vy.klass(mal, 'visa'); vy.synlig(mal); }   // för flaggor vore det en ledtråd
     $('skriv').value = '';
     if (o.fragade.size) $('skriv').focus({ preventScroll: true });
-  } else $('fraga').textContent = 'Klicka på ' + namnPa(typ, mal);
+  } else $('fraga').textContent = flaggor ? 'Klicka på landet med den här flaggan' : 'Klicka på ' + namnPa(typ, mal);
 }
 
 /* Eleven har svarat rätt på den aktuella platsen */
@@ -144,6 +159,7 @@ function svara(id) {
   const o = ovning, mal = o.ko[0], typ = o.u.typ;
   if (!mal) return;
   if (id === mal) return hittad(`Rätt, det var ${namnPa(typ, id)}.`);
+  if (plats(typ, id).inom === mal) return hittad(`Rätt! Du klickade på ${namnPa(typ, id)}, som räknas till ${namnPa(typ, mal)}.`);
   if (o.lage !== 'svar' && o.klara.has(id)) return sagSvar(`Det där är ${namnPa(typ, id)}, som du redan har hittat.`);
   o.fel++;
   if (o.fel < 2) return sagSvar(`Det där är ${namnPa(typ, id)}. Prova igen!`, false);
@@ -161,12 +177,17 @@ $('skrivruta').addEventListener('submit', e => {
   $('skriv').select();
   const inte = menar ? `Det är inte ${namnPa(typ, menar)}. ` : 'Inte riktigt. ';
   if (o.fel < 2) sagSvar(`${inte}Ledtråd: namnet börjar på ${ratt[0]}.`, false);
-  else sagSvar(`${inte}Det är ${ratt}. Skriv namnet för att gå vidare.`, false);
+  else visaRatt(inte);
 });
+function visaRatt(inledning) {
+  const typ = ovning.u.typ, mal = ovning.ko[0];
+  vy.klass(mal, 'visa'); vy.synlig(mal);
+  sagSvar(`${inledning}Det är ${namnPa(typ, mal)}. Skriv namnet för att gå vidare.`, false);
+}
 $('vet-inte').addEventListener('click', () => {
   if (!ovning.ko.length) return;
   ovning.fel = 2;
-  sagSvar(`Det är ${namnPa(ovning.u.typ, ovning.ko[0])}. Skriv namnet för att gå vidare.`, false);
+  visaRatt('');
   $('skriv').value = ''; $('skriv').focus();
 });
 
@@ -190,7 +211,7 @@ function klar() {
   }
   $('basta').textContent = basta;
   $('missade').textContent = o.missade.size
-    ? 'Att öva mer på: ' + [...o.missade].map(id => namnPa(typ, id)).sort((a, b) => a.localeCompare(b, 'sv')).join(', ') + '. Öva gärna på dem igen i morgon.' : '';
+    ? 'Att öva mer på: ' + iNamnordning(typ, o.missade).map(id => namnPa(typ, id)).join(', ') + '. Öva gärna på dem igen i morgon.' : '';
   $('ova-missade').hidden = !o.missade.size;
   $('om').textContent = val.kort ? 'Nytt kort pass' : 'Gör om övningen';
   $('resultat').hidden = false;

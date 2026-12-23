@@ -40,9 +40,7 @@
       <section class="pt-kort">
         <div class="block">
           <h3 id="typ-rubrik">Eleverna ska hitta</h3>
-          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik">
-            <button class="pt-pill" type="button" data-typ="lander">Länder</button>
-            <button class="pt-pill" type="button" data-typ="stader">Huvudstäder</button>
+          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik" id="typer">
           </div>
         </div>
         <div class="block">
@@ -110,6 +108,7 @@
         <p class="pt-num raknare" id="raknare"></p>
       </div>
       <div class="pt-framsteg"><span id="framsteg"></span></div>
+      <div class="flaggruta" id="flaggruta" hidden></div>
       <p class="pt-feedback" id="svar" role="status"></p>
       <form class="svarsrad" id="skrivruta" hidden>
         <label class="pt-dold" for="skriv">Ditt svar</label>
@@ -133,7 +132,7 @@
       <ul class="forklaring">
         <li class="fragor"><span class="prov ratt"></span>Rätt på första försöket</li>
         <li class="fragor"><span class="prov trana"></span>Behöver övas mer</li>
-        <li><span class="prov ej"></span>Inte med i övningen</li>
+        <li id="inte-med"><span class="prov ej"></span>Inte med i övningen</li>
       </ul>
       <div class="minne" id="minne" hidden>
         <p id="sitter"></p>
@@ -151,6 +150,8 @@
   </footer>
 
   <script src="europa.js?v=15"></script>
+  <script src="natur.js?v=15"></script>
+  <script src="platser.js?v=15"></script>
   <script src="kartvy.js?v=15"></script>
   <script src="minne.js?v=15"></script>
   <script src="elev.js?v=15"></script>
