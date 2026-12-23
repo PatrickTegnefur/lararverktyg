@@ -17,6 +17,11 @@ Planerat: utskrift av klasslistor med kryssrutor.
 - Utseendet kommer från PT Design 2.0 (`https://patricktegnefur.github.io/brand/`).
 - `gemensamt/klasser.js` är det enda stället som läser och sparar klasser. Nya verktyg använder den i stället för att spara själva.
 
+## När du ändrar en fil
+
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=4`.
+Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
+
 ## Demoläge
 
 En länk som slutar på `?demo` visar verktygen med påhittade elever, till exempel `https://patricktegnefur.github.io/lararverktyg/?demo`.
