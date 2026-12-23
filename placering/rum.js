@@ -136,7 +136,8 @@ const Rum = (() => {
   const plats = () => S().plats[nyckel()] ||= {};       // bänkens id: elevens id
   const las = () => S().las[nyckel()] ||= {};           // elevens id: bänkens id
   const elev = id => app.elever().find(e => e.id === id);
-  const bygger = () => S().flik === 'klassrum', narvaro = () => S().flik === 'narvaro';
+  const bygger = () => S().flik === 'klassrum', narvaro = () => S().flik === 'narvaro', utskrift = () => S().flik === 'utskrift';
+  const ren = () => S().visning || utskrift();           // salen utan regler, lås och frånvaro
   const minns = () => { historik.push(JSON.stringify(S())); if (historik.length > 60) historik.shift(); };
 
   /* Samarbetsgrupper: bänkparet på rad 1 och paret bakom, rad 3 och paret bakom, och så vidare i varje kolumn.
@@ -264,7 +265,7 @@ const Rum = (() => {
     const r = rum(), b = box([...r.pts, ...r.inner.flatMap(w => [w.a, w.b])]), esc = app.esc, vand = !bygger() && S().vand;
     const svg = $('sal'), M = 40, d = p => p.map((q, i) => (i ? 'L' : 'M') + q.x + ' ' + q.y).join('');
     if (!drag) svg.setAttribute('viewBox', `${b.x1 - M} ${b.y1 - M} ${b.x2 - b.x1 + 2 * M} ${b.y2 - b.y1 + 2 * M}`);
-    const s = bygger() ? {} : sitter(), har = bygger() ? {} : narvarande(), vald = elev(lyftId()), marks = !bygger() && !S().visning, sal = platsInfo(r), { info } = sal, fel = bygger() || narvaro() || S().visning ? new Set() : brott(), G = GOLV[r.golv] || GOLV.ljust;
+    const s = bygger() ? {} : sitter(), har = bygger() ? {} : narvarande(), vald = elev(lyftId()), marks = !bygger() && !ren(), sal = platsInfo(r), { info } = sal, fel = bygger() || narvaro() || ren() ? new Set() : brott(), G = GOLV[r.golv] || GOLV.ljust;
     let brickor = '';
     let h = `<defs><pattern id="golv" width="160" height="40" patternUnits="userSpaceOnUse"><rect width="160" height="40" fill="${G.golv}"/>${G.planka ? `<path d="M0 0H160M0 20H160M40 0V20M120 20V40" stroke="${G.planka}" stroke-width="1.5"/>` : ''}</pattern></defs>`;
     h += `<g ${vand ? `transform="rotate(180 ${(b.x1 + b.x2) / 2} ${(b.y1 + b.y2) / 2})"` : ''}>`;
@@ -314,7 +315,7 @@ const Rum = (() => {
         ({ rader, st } = passaNamn(e.namn, BW - 8)); const tot = (k.rot + (vand ? 180 : 0)) % 360; tv = tot > 90 && tot <= 270 ? 180 : 0;
       }
       h += `<g data-k="${k.id}" class="${kl.join(' ')}" transform="translate(${k.x} ${k.y}) rotate(${k.rot})" style="--skiva:${farg(k)}"><rect class="stol" x="-19" y="${BH / 2 - 4}" width="38" height="17" rx="7"/><rect class="skiva" x="${-BW / 2 + 1}" y="${-BH / 2}" width="${BW - 2}" height="${BH}" rx="6"/>`;
-      if (e) h += `<g transform="rotate(${tv})">${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.1 - (marks && (!e.har || e.sen) ? 9 : 0)}" font-size="${st.toFixed(1)}">${esc(t)}</text>`).join('')}${marks && !e.har ? '<text y="19" font-size="14">borta</text>' : marks && e.sen ? `<text y="19" font-size="14">sen ${esc(e.sen)}</text>` : narvaro() ? '' : !S().visning && las()[e.id] === k.id ? '<text y="22" font-size="10">låst</text>' : fel.has(e.id) ? '<text y="22" font-size="10" style="fill:#B64900">! regel</text>' : ''}</g>`;
+      if (e) h += `<g transform="rotate(${tv})">${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.1 - (marks && (!e.har || e.sen) ? 9 : 0)}" font-size="${st.toFixed(1)}">${esc(t)}</text>`).join('')}${marks && !e.har ? '<text y="19" font-size="14">borta</text>' : marks && e.sen ? `<text y="19" font-size="14">sen ${esc(e.sen)}</text>` : narvaro() ? '' : !ren() && las()[e.id] === k.id ? '<text y="22" font-size="10">låst</text>' : fel.has(e.id) ? '<text y="22" font-size="10" style="fill:#B64900">! regel</text>' : ''}</g>`;
       h += '</g>';
     });
     if (vald) {                                // radnummer syns medan man sätter regler
@@ -390,12 +391,6 @@ const Rum = (() => {
     $('lyftval').innerHTML = !e ? '' : (bankId(e.id) ? knapp('las', las()[e.id] ? 'Lås upp platsen' : 'Lås platsen') : '') + knapp('regler', 'Regler');
   }
 
-  function skrivUt() {                         // salen med alla namn, utan regler
-    const s = S(), fore = s.visning; s.visning = s.skriver = true; slapp(); rita();
-    $('papperstitel').textContent = `${app.klassnamn()}, ${rum().namn}`;
-    window.print(); s.visning = fore; s.skriver = false; rita();
-  }
-
   function ritaValrad() {
     const r = rum(), b = r.bankar.filter(k => sel.has(k.id)), mob = r.saker.filter(k => sel.has(k.id) && MOBEL[k.typ]), hel = b.length + mob.length === sel.size;
     const knapp = (g, t) => `<button class="pt-knapp pt-knapp--sekundar" type="button" data-g="${g}">${t}</button>`;
@@ -442,10 +437,12 @@ const Rum = (() => {
       return;
     }
     if (narvaro()) return ritaNarvaro(p);
+    if (utskrift()) return Utskrift.panel(p);
     const a = avsteg(), ok = godkanda(), lika = S().varva[S().rot] ? Regler.likaPar(platsInfo(rum()), narvarande()) : 0;
     const igen = parNu().filter(x => app.grannarForut().has(x)).length;
     p.innerHTML = `${a.length || lika || igen ? `<div class="avsteg"><h2>Avsteg</h2><ul>${a.sort((x, y) => Math.abs(y.niva) - Math.abs(x.niva)).map(q => `<li class="${ok.includes(q.id) ? 'godkand' : ''}"><span><b>${esc(elev(q.a).namn)}</b> ${esc(Regler.text(q).replace(/^(Måste|Helst inte|Helst|Får inte)/, x => x.toLowerCase() + ' sitta'))}</span><button class="pt-knapp pt-knapp--sekundar pt-knapp--liten" type="button" data-ok="${q.id}">${ok.includes(q.id) ? 'Ångra' : 'Godkänn'}</button></li>`).join('')}${lika ? `<li><span>${lika} bänkpar är inte blandade.</span></li>` : ''}${igen ? `<li><span>${igen} bänkpar har suttit ihop förut.</span></li>` : ''}</ul></div>` : `<h2>Avsteg</h2><p class="pt-muted">${Object.keys(sitter()).length ? 'Alla regler stämmer.' : 'Här syns det om placeringen bryter mot någon regel.'}</p>`}
 ${forslag() || andraSalar().length ? `<div class="sparade"><h2>Använd här</h2><p class="pt-muted">Samma elever sitter ihop, men utplacerade i den här salen.</p><ul>${forslag() ? `<li><button type="button" class="namnknapp" data-som="excel">Förslag från Excel<small>Inläst ${esc(forslag().datum)}</small></button><button type="button" class="bort" data-glomforslag aria-label="Ta bort förslaget från Excel">✕</button></li>` : ''}${andraSalar().map((k, i) => `<li><button type="button" class="namnknapp" data-som="${i}">${esc(k.text[0].toUpperCase() + k.text.slice(1))}</button></li>`).join('')}</ul></div>` : ''}${sparade().length ? `<div class="sparade"><h2>Sparade placeringar</h2><ul>${sparade().map(q => { const sal = S().rum.find(x => x.id === q.rumId); return `<li><button type="button" class="namnknapp" data-visa="${q.id}" ${sal ? '' : 'disabled'}>${q.datum}<small>${esc(sal ? sal.namn : 'Salen är borttagen')}</small></button><button type="button" class="bort" data-glom="${q.id}" aria-label="Ta bort placeringen ${q.datum}">✕</button></li>`; }).join('')}</ul></div>` : ''}${Object.keys(sitter()).length ? '<div class="sparade"><h2>Dela med en kollega</h2><p class="pt-muted">En Excel-fil med klassen och vilka som sitter ihop. Reglerna följer inte med.</p><button class="pt-knapp pt-knapp--sekundar hel" type="button" id="delaexcel">Spara som Excel</button></div>' : ''}`;
+    const gammal = Klasser.kopiaGammal(); if (gammal) p.insertAdjacentHTML('beforeend', `<p class="pt-muted kopiarad">${gammal} <a href="../klasser/">Spara en kopia</a></p>`);
   }
 
   /* ---------- Närvaro ---------- */
@@ -466,9 +463,9 @@ ${forslag() || andraSalar().length ? `<div class="sparade"><h2>Använd här</h2>
     app.spara();
     const s = S(), visa = !bygger() && s.visning, tomt = !app.elever().length;
     document.documentElement.classList.toggle('visning', visa);
-    $('salval').hidden = !['klassrum', 'placering', 'narvaro'].includes(s.flik);
+    $('salval').hidden = !['klassrum', 'placering', 'narvaro', 'utskrift'].includes(s.flik);
     if ($('salval').hidden) return;
-    $('bygg').hidden = !bygger(); $('placera').hidden = bygger() || narvaro(); $('panel').hidden = visa;
+    $('bygg').hidden = !bygger(); $('placera').hidden = s.flik !== 'placering'; $('panel').hidden = visa;
     $('rumsyta').className = 'tva' + (visa ? ' stort' : '');
     $('rumval').innerHTML = s.rum.map(r => `<option value="${r.id}" ${r.id === s.rumId ? 'selected' : ''}>${app.esc(r.namn)}</option>`).join('');
     document.querySelectorAll('[data-angra]').forEach(b => b.disabled = !historik.length);
@@ -476,7 +473,7 @@ ${forslag() || andraSalar().length ? `<div class="sparade"><h2>Använd här</h2>
     $('grupper').setAttribute('aria-pressed', !!s.grupper);
     $('besked').textContent = visa ? '' : elev(elevVald) ? `Du flyttar ${elev(elevVald).namn}. ${Regler.forElev(elevVald).length ? 'Bleka bänkar bryter mot en regel.' : 'Klicka på en bänk eller i listan.'}` : besked || (tomt ? 'Lägg till elever under Klasslistor först.' : Object.keys(sitter()).length ? 'Dra en elev till en annan bänk, eller klicka på eleven och sedan på bänken.' : 'Tryck på Slumpa placering för att börja.');
     $('slumpa').disabled = tomt; $('sparaplats').disabled = $('skrivut').disabled = !Object.keys(plats()).length;
-    ritaValrad(); ritaPanel(); ritaLyftval(); passaHojd(); ritaHylla(); ritaSal();
+    Utskrift.rita(); ritaValrad(); ritaPanel(); ritaLyftval(); passaHojd(); ritaHylla(); ritaSal();
   }
 
   /* ---------- Händelser ---------- */
@@ -518,7 +515,7 @@ ${forslag() || andraSalar().length ? `<div class="sparade"><h2>Använd här</h2>
 
   const punkt = ev => { const g = $('sal').querySelector(':scope > g').getScreenCTM().inverse(); return new DOMPoint(ev.clientX, ev.clientY).matrixTransform(g); };
   function ner(ev) {
-    if (S().visning || ev.button) return;
+    if (ren() || ev.button) return;
     $('sal').parentNode.classList.add('mus');   // fokusring visas bara när man använder tangentbordet
     const k = ev.target.closest('[data-k]')?.dataset.k, p = punkt(ev), r = rum();
     ev.preventDefault(); $('sal').focus({ preventScroll: true }); $('sal').setPointerCapture(ev.pointerId);
@@ -659,8 +656,9 @@ ${forslag() || andraSalar().length ? `<div class="sparade"><h2>Använd här</h2>
       if (e.target.closest('[data-glomforslag]')) { minns(); delete S().forslag[S().klass]; besked = ''; rita(); }
       if (e.target.closest('#delaexcel')) delaExcel();
     });
-    $('sparaplats').onclick = sparaPlacering; $('skrivut').onclick = skrivUt;
+    $('sparaplats').onclick = sparaPlacering; $('skrivut').onclick = () => { slapp(); besked = ''; Utskrift.oppna(); S().flik = 'utskrift'; app.rita(); };
     document.fonts?.load('500 16px Lexend').then(() => rita());
   }
-  return { standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); slapp(); besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
+  const passaRad = (namn, bredd) => { matt.font = '500 100px Lexend, sans-serif'; return bredd / (matt.measureText(namn).width / 100); };   // största storleken på en rad
+  return { framat, passaNamn, passaRad, salnamn: () => rum().namn, harPlacering: () => Object.keys(sitter()).length > 0, standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); slapp(); besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
 })();

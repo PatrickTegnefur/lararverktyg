@@ -93,6 +93,14 @@
 .sparade li { display: flex; align-items: center; } .sparade .namnknapp { flex: 1; } .sparade small { display: block; color: var(--muted); font-weight: 300; }
 .bort { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; } .bort:hover { background: var(--surface2); color: var(--text); }
 #papperstitel { display: none; }
+.kopiarad { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 15px; }
+/* Utskrift */
+.utval { margin-bottom: 12px; } .utval .pt-pill { min-height: 44px; } .utfalt { margin-top: 12px; }
+.bildval { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; } .bildval .pt-knapp { padding: 8px 6px; }
+.utskrift .sal { --vagg: #3D3A4B !important; }
+.ark { display: block; max-width: 100%; max-height: calc(100vh - 180px); min-height: 380px; margin: 0 auto 20px; background: #fff; box-shadow: 0 6px 20px rgba(16,14,40,.2); }
+.ark text { font-family: var(--font-body); font-weight: 400; } .ark text[font-weight="500"] { font-weight: 500; } .ark text[font-weight="700"] { font-family: var(--font-head); font-weight: 700; }
+.ark .mitt { text-anchor: middle; dominant-baseline: central; }
 
 /* Utskrift: bara salen, på ett liggande A4 */
 @page { size: A4 landscape; margin: 10mm; }
@@ -101,5 +109,7 @@
   body.pt, .pt-main { background: #fff !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
   #papperstitel { display: block; margin: 0 0 4mm; color: #100E28; font-size: 18pt; }
   .sal svg { max-height: 165mm; filter: none; } .sal { --vagg: #3D3A4B !important; }
+  .tva, body.pt { display: block !important; min-height: 0 !important; } .papper #papperstitel { display: none; }
+  #papper .ark { width: var(--w); height: var(--h); max-width: none; max-height: calc(var(--h) - .5mm); min-height: 0; margin: 0; box-shadow: none; break-after: page; } #papper .ark:last-child { break-after: auto; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

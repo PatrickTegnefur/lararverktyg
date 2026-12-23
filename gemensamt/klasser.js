@@ -141,6 +141,10 @@ const Klasser = (() => {
   const kopia = () => ({ typ: 'lararverktyg-klasser', version: 2, skapad: new Date().toISOString(), klasser: ra(), placering: las(PLACERING, null) });
   const kopiaSparad = () => skriv(NYCKEL.kopia, idag());
   const senasteKopia = () => las(NYCKEL.kopia, null);
+  function kopiaGammal() {                     // påminnelse när det gått tre veckor sedan senaste säkerhetskopian
+    const s = senasteKopia(); if (Demo.pa || !alla().length || (s && Date.now() - new Date(s) < 21 * 864e5)) return '';
+    return s ? `Senaste säkerhetskopian är från ${s}.` : 'Ingen säkerhetskopia är sparad än. Allt finns bara i den här webbläsaren.';
+  }
   function granska(text) {                     // läser en fil och ger { klasser, placering }, eller null om filen inte är en kopia
     let d; try { d = JSON.parse(text); } catch { return null; }
     const textfalt = v => typeof v === 'string' && v.trim() !== '';
@@ -208,5 +212,5 @@ const Klasser = (() => {
   }
 
   window.addEventListener('storage', e => { if (e.storageArea !== MINNE) return; if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
-  return { KON, PLACERING, MINNE, alla, aktiv, valj, klassAv, ny, nyGrupp, delaKlass, sattIGrupp, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, sparaFil, filnamn, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  return { KON, PLACERING, MINNE, alla, aktiv, valj, klassAv, ny, nyGrupp, delaKlass, sattIGrupp, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, sparaFil, filnamn, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, kopiaGammal, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();
