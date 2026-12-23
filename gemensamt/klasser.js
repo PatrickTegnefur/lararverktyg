@@ -3,7 +3,7 @@
    Så används den:
      <script src="../gemensamt/demo.js"></script>
      <script src="../gemensamt/klasser.js"></script>
-     Klasser.alla()              alla klasser: [{ id, namn, elever: [{ id, namn, kon }] }]
+     Klasser.alla()              alla klasser: [{ id, namn, elever: [{ id, namn, kon }] }]. Grupper har även av, klassens id
      Klasser.aktiv()             klassen som är vald just nu (samma i alla verktyg)
      Klasser.vidAndring(rita)    kör funktionen rita när något ändras, även från en annan flik
 
@@ -24,30 +24,53 @@ const Klasser = (() => {
   const arId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
   const idag = () => new Date().toLocaleDateString('sv-SE');
 
-  const alla = () => las(NYCKEL.klasser, []);
+  /* En klass sparas som { id, namn, elever }. En grupp, till exempel en halvklass, sparas som { id, namn, av, idn }:
+     av är klassens id och idn är elevernas id. Eleverna finns bara i klassen, så ett ändrat namn slår igenom överallt.
+     Verktygen märker ingen skillnad: alla() ger grupper med egna elever, direkt efter sin klass. */
+  const ra = () => las(NYCKEL.klasser, []);
+  function alla() {
+    const lista = ra();
+    return lista.filter(k => !k.av).flatMap(k => [k, ...lista.filter(g => g.av === k.id).map(g => ({ id: g.id, namn: g.namn, av: k.id, elever: k.elever.filter(e => g.idn.includes(e.id)) }))]);
+  }
   const aktiv = () => { const k = alla(), id = las(NYCKEL.aktiv, null); return k.find(x => x.id === id) || k[0] || null; };
   const valj = id => skriv(NYCKEL.aktiv, id);
+  const klassAv = id => ra().find(k => k.id === id)?.av || id;     // gruppens klass, eller klassen själv
 
   /* Alla ändringar går genom den här funktionen */
   function andra(id, gor) {
-    const lista = alla(), klass = lista.find(k => k.id === id);
+    const lista = ra(), klass = lista.find(k => k.id === id);
     if (!klass) return;
-    gor(klass); sortera(klass.elever); skriv(NYCKEL.klasser, lista);
+    gor(klass, lista); if (klass.elever) sortera(klass.elever); skriv(NYCKEL.klasser, lista);
   }
 
   function ny(namn) {
     const klass = { id: nyttId(), namn, elever: [] };
-    skriv(NYCKEL.klasser, [...alla(), klass]); valj(klass.id);
+    skriv(NYCKEL.klasser, [...ra(), klass]); valj(klass.id);
     return klass;
   }
-  function taBort(id) {                        // tar även bort klassens regler och placeringar
-    const p = las(PLACERING, null);
-    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok', 'forslag']) for (const n of Object.keys(p[del] || {})) if (n === id || n.endsWith('|' + id)) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
-    skriv(NYCKEL.klasser, alla().filter(k => k.id !== id));
+  function nyGrupp(klassId, idn = []) {        // får namnet "7A grupp 1", "7A grupp 2" och så vidare
+    const klass = ra().find(k => k.id === klassId), upptagna = alla().map(k => k.namn); let nr = 1;
+    while (upptagna.includes(`${klass.namn} grupp ${nr}`)) nr++;
+    const grupp = { id: nyttId(), namn: `${klass.namn} grupp ${nr}`, av: klassId, idn };
+    skriv(NYCKEL.klasser, [...ra(), grupp]); return grupp;
+  }
+  function delaKlass(klassId) {                // två halvor i bokstavsordning
+    const idn = ra().find(k => k.id === klassId).elever.map(e => e.id), mitt = Math.ceil(idn.length / 2);
+    return [nyGrupp(klassId, idn.slice(0, mitt)), nyGrupp(klassId, idn.slice(mitt))];
+  }
+  const sattIGrupp = (id, elevId, med) => andra(id, g => { g.idn = g.idn.filter(x => x !== elevId); if (med) g.idn.push(elevId); });
+
+  function taBort(id) {                        // tar även bort klassens grupper, regler och placeringar
+    const bort = ra().filter(k => k.id === id || k.av === id).map(k => k.id), p = las(PLACERING, null);
+    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok', 'forslag']) for (const n of Object.keys(p[del] || {})) if (bort.includes(n.split('|').at(-1))) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
+    skriv(NYCKEL.klasser, ra().filter(k => !bort.includes(k.id)));
   }
   const bytNamn = (id, namn) => andra(id, k => k.namn = namn);
-  const andraElev = (id, elevId, nytt) => andra(id, k => Object.assign(k.elever.find(e => e.id === elevId) || {}, nytt));
-  const taBortElev = (id, elevId) => andra(id, k => k.elever = k.elever.filter(e => e.id !== elevId));
+  const andraElev = (id, elevId, nytt) => andra(klassAv(id), k => Object.assign(k.elever.find(e => e.id === elevId) || {}, nytt));
+  const taBortElev = (id, elevId) => andra(id, (k, lista) => {
+    if (k.av) k.idn = k.idn.filter(x => x !== elevId);
+    else { k.elever = k.elever.filter(e => e.id !== elevId); lista.forEach(g => { if (g.av === id) g.idn = g.idn.filter(x => x !== elevId); }); }
+  });
 
   /* Text från Excel: en elev per rad. En kolumn med flicka/pojke känns igen, övriga kolumner blir namnet. */
   const KONORD = { f: 'f', flicka: 'f', k: 'f', kvinna: 'f', p: 'p', pojke: 'p', m: 'p', man: 'p', annat: 'a' };
@@ -67,7 +90,7 @@ const Klasser = (() => {
   /* Klistrar man in samma lista igen läggs bara de nya till. Två elever med samma namn i listan blir två elever. */
   function laggTill(id, nya) {                 // nya: inklistrad text eller en lista [{ namn, kon }]
     if (typeof nya === 'string') nya = tolka(nya); let antal = 0, fanns = 0; const idn = [];
-    andra(id, k => {
+    andra(klassAv(id), k => {
       const kvar = [...k.elever];
       nya.forEach(n => {
         const i = kvar.findIndex(e => e.namn.toLowerCase() === n.namn.toLowerCase());
@@ -75,6 +98,7 @@ const Klasser = (() => {
         else { const e = { id: nyttId(), namn: n.namn, kon: n.kon }; k.elever.push(e); idn.push(e.id); antal++; }
       });
     });
+    if (klassAv(id) !== id) andra(id, g => g.idn = [...new Set([...g.idn, ...idn])]);
     return { antal, fanns, idn };            // idn: elevernas id i samma ordning som de kom
   }
 
@@ -114,16 +138,16 @@ const Klasser = (() => {
   const sattBorta = (elevId, arBorta) => sattNarvaro(elevId, arBorta ? 'borta' : 'har');
 
   /* ---------- Säkerhetskopia ---------- */
-  const kopia = () => ({ typ: 'lararverktyg-klasser', version: 2, skapad: new Date().toISOString(), klasser: alla(), placering: las(PLACERING, null) });
+  const kopia = () => ({ typ: 'lararverktyg-klasser', version: 2, skapad: new Date().toISOString(), klasser: ra(), placering: las(PLACERING, null) });
   const kopiaSparad = () => skriv(NYCKEL.kopia, idag());
   const senasteKopia = () => las(NYCKEL.kopia, null);
   function granska(text) {                     // läser en fil och ger { klasser, placering }, eller null om filen inte är en kopia
     let d; try { d = JSON.parse(text); } catch { return null; }
     const textfalt = v => typeof v === 'string' && v.trim() !== '';
     const ok = d?.typ === 'lararverktyg-klasser' && Array.isArray(d.klasser)
-      && d.klasser.every(k => arId(k?.id) && textfalt(k.namn) && Array.isArray(k.elever) && k.elever.every(e => arId(e?.id) && textfalt(e.namn)));
+      && d.klasser.every(k => arId(k?.id) && textfalt(k.namn) && (k.av ? arId(k.av) && Array.isArray(k.idn) && k.idn.every(arId) : Array.isArray(k.elever) && k.elever.every(e => arId(e?.id) && textfalt(e.namn))));
     if (!ok) return null;
-    const klasser = d.klasser.map(k => ({ id: k.id, namn: k.namn, elever: k.elever.map(e => ({ id: e.id, namn: e.namn, kon: e.kon in KON ? e.kon : '' })) }));
+    const klasser = d.klasser.filter(k => !k.av || d.klasser.some(x => x.id === k.av && !x.av)).map(k => k.av ? { id: k.id, namn: k.namn, av: k.av, idn: k.idn } : ({ id: k.id, namn: k.namn, elever: k.elever.map(e => ({ id: e.id, namn: e.namn, kon: e.kon in KON ? e.kon : '' })) }));
     return { klasser, placering: rensa(d.placering) };
   }
   function rensa(p) {                          // en skadad eller ändrad fil får inte förstöra placeringen
@@ -144,7 +168,7 @@ const Klasser = (() => {
     };
   }
   function lasIn(klasser, placering) {         // klasser i filen ersätter samma klass här, övriga klasser rörs inte
-    const lista = alla();
+    const lista = ra();
     klasser.forEach(k => { const i = lista.findIndex(x => x.id === k.id); i >= 0 ? lista[i] = k : lista.push(k); });
     if (placering) {
       const nu = las(PLACERING, {}), ihop = { ...nu };
@@ -176,7 +200,7 @@ const Klasser = (() => {
   const filnamn = (namn, typ) => `${namn.replace(/[^\p{L}\p{N}_-]+/gu, '-')}-${Demo.pa ? 'demo-' : ''}${idag()}.${typ}`;
 
   /* ---------- Ångra: spara ett läge och gå tillbaka till det ---------- */
-  const lage = () => JSON.stringify([alla(), MINNE.getItem(PLACERING)]);
+  const lage = () => JSON.stringify([ra(), MINNE.getItem(PLACERING)]);
   function aterstall(l) {
     const [klasser, placering] = JSON.parse(l);
     placering === null ? MINNE.removeItem(PLACERING) : MINNE.setItem(PLACERING, placering);
@@ -184,5 +208,5 @@ const Klasser = (() => {
   }
 
   window.addEventListener('storage', e => { if (e.storageArea !== MINNE) return; if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
-  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, sparaFil, filnamn, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  return { KON, PLACERING, MINNE, alla, aktiv, valj, klassAv, ny, nyGrupp, delaKlass, sattIGrupp, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, sparaFil, filnamn, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();

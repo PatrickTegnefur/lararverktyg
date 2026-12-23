@@ -11,12 +11,15 @@
   <link rel="manifest" href="../app.webmanifest">
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=12">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=13">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
   <style>
     .elevlista { list-style: none; margin: 16px 0 0; padding: 0; }
     .elevlista li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 140px 44px; gap: 8px; align-items: center; padding: 4px 0; }
     .elevlista li > span { color: var(--muted); font-size: .9rem; }
+    .grupprad { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .elevlista li.med { display: block; padding: 0; } .med label { display: flex; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .med input { width: 22px; height: 22px; accent-color: var(--accent); } .med small { margin-left: auto; color: var(--muted); }
     .bort { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
     .bort:hover { background: var(--surface2); color: var(--text); }
     .besked { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 48px; margin-bottom: 8px; }
@@ -80,9 +83,13 @@
       <section class="pt-kort">
         <div id="tom"><h2>Ingen klass än</h2><p>Tryck på Ny klass för att börja, eller läs in en Excel-fil med färdiga klasser.</p></div>
         <div id="klass">
-          <label class="pt-etikett" for="klassnamn">Klassens namn</label>
+          <label class="pt-etikett" for="klassnamn" id="namnetikett">Klassens namn</label>
           <input class="falt" id="klassnamn" maxlength="40" autocomplete="off">
           <p class="pt-muted" id="antal" style="margin:12px 0 0"></p>
+          <div class="grupprad" id="gruppval">
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="dela">Dela i halvklasser</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="nygrupp">Ny grupp</button>
+          </div>
           <ul class="elevlista" id="elever"></ul>
           <button class="pt-knapp pt-knapp--diskret" type="button" id="tabort" style="margin-top:16px">Ta bort klassen</button>
         </div>
@@ -93,9 +100,9 @@
   <footer class="pt-sidfot">
     <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
   </footer>
-<script src="../gemensamt/demo.js?v=12"></script>
-<script src="../gemensamt/klasser.js?v=12"></script>
-<script src="../gemensamt/excel.js?v=12"></script>
+<script src="../gemensamt/demo.js?v=13"></script>
+<script src="../gemensamt/klasser.js?v=13"></script>
+<script src="../gemensamt/excel.js?v=13"></script>
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -116,10 +123,13 @@
     $('klasser').innerHTML = alla.map(x => `<button class="pt-pill" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.namn)}</button>`).join('');
     $('hamta').hidden = !gamla.length;
     $('hamtatext').textContent = `Här finns ${gamla.map(x => x.namn).join(', ')} från de gamla verktygen. De ligger kvar där också.`;
-    $('lagg').hidden = $('klass').hidden = !k; $('tom').hidden = !!k; $('spara').disabled = $('excelut').disabled = !alla.length;
+    $('klass').hidden = !k; $('lagg').hidden = !k || !!k.av; $('tom').hidden = !!k; $('spara').disabled = $('excelut').disabled = !alla.length;
     const senast = Klasser.senasteKopia(); $('senast').textContent = senast ? `Senast sparad ${senast}.` : 'Ingen fil sparad än.';
     if (!k) return;
     if (document.activeElement !== $('klassnamn')) $('klassnamn').value = k.namn;
+    $('namnetikett').textContent = k.av ? 'Gruppens namn' : 'Klassens namn'; $('tabort').textContent = k.av ? 'Ta bort gruppen' : 'Ta bort klassen';
+    $('gruppval').hidden = !!k.av || k.elever.length < 2;
+    if (k.av) return ritaGrupp(alla, k);
     $('antal').textContent = elever(k.elever.length);
     $('elever').innerHTML = k.elever.map((e, i) => `<li data-id="${esc(e.id)}"><span>${i + 1}</span>
       <input class="falt" data-falt="namn" aria-label="Namn, elev ${i + 1}" value="${esc(e.namn)}" autocomplete="off">
@@ -127,16 +137,26 @@
       <button class="bort" type="button" aria-label="Ta bort ${esc(e.namn)}">✕</button></li>`).join('');
   }
 
+  function ritaGrupp(alla, g) {                // kryssa i vilka i klassen som är med
+    const klass = alla.find(k => k.id === g.av), med = new Set(g.elever.map(e => e.id)), andra = alla.filter(k => k.av === g.av && k.id !== g.id);
+    $('antal').textContent = `${med.size} av ${klass.elever.length} i ${klass.namn} är med. Namn ändras i ${klass.namn}.`;
+    $('elever').innerHTML = klass.elever.map(e => `<li class="med"><label><input type="checkbox" data-med="${esc(e.id)}" ${med.has(e.id) ? 'checked' : ''}> ${esc(e.namn)}<small>${esc(andra.filter(k => k.elever.some(x => x.id === e.id)).map(k => k.namn).join(', '))}</small></label></li>`).join('');
+  }
+  $('dela').onclick = () => { const k = Klasser.aktiv(); gor(() => Klasser.delaKlass(k.id), g => `${g[0].namn} och ${g[1].namn} är skapade. Klicka på en av dem för att byta elever.`); };
+  $('nygrupp').onclick = () => { const k = Klasser.aktiv(); gor(() => { const g = Klasser.nyGrupp(k.id); Klasser.valj(g.id); return g; }, g => `${g.namn} är skapad. Kryssa i vilka som är med.`); };
+
   $('klasser').onclick = e => { const b = e.target.closest('button'); if (b) { Klasser.valj(b.dataset.id); sag(''); } };
   $('ny').onclick = () => { gor(() => Klasser.ny('Ny klass'), 'Skriv klassens namn och klistra in eleverna.'); $('klassnamn').focus(); $('klassnamn').select(); };
   $('klassnamn').onchange = e => { const namn = e.target.value.trim(), k = Klasser.aktiv(); if (namn && namn !== k.namn) gor(() => Klasser.bytNamn(k.id, namn), `Klassen heter nu ${namn}.`); else e.target.value = k.namn; };
-  $('tabort').onclick = () => { const k = Klasser.aktiv(); gor(() => Klasser.taBort(k.id), `${k.namn} är borttagen.`); };
+  $('tabort').onclick = () => { const k = Klasser.aktiv(); gor(() => Klasser.taBort(k.id), k.av ? `${k.namn} är borttagen. Eleverna finns kvar i klassen.` : `${k.namn} är borttagen.`); };
   $('laggtill').onclick = () => {
     if (!$('klistra').value.trim()) return sag('Klistra in minst ett namn först.');
     gor(() => Klasser.laggTill(Klasser.aktiv().id, $('klistra').value), s => `${s.antal === 1 ? '1 elev tillagd' : `${s.antal} elever tillagda`}.${s.fanns ? ` ${s.fanns} fanns redan.` : ''}`);
     $('klistra').value = '';
   };
   $('elever').onchange = e => {
+    const med = e.target.dataset.med;
+    if (med) { const g = Klasser.aktiv(), ja = e.target.checked; gor(() => Klasser.sattIGrupp(g.id, med, ja), 'Gruppen är ändrad.'); return $('elever').querySelector(`[data-med="${med}"]`).focus(); }
     const id = e.target.closest('li').dataset.id, falt = e.target.dataset.falt, varde = e.target.value.trim(), k = Klasser.aktiv();
     if (falt === 'namn' && !varde) return rita();
     gor(() => Klasser.andraElev(k.id, id, { [falt]: varde }), 'Ändringen är sparad.');
@@ -149,7 +169,7 @@
   $('angra').onclick = () => { Klasser.aterstall(fore); sag('Ångrat.'); };
   $('hamtaknapp').onclick = () => { const n = Klasser.gamla().length; gor(Klasser.hamtaGamla, n === 1 ? '1 klass hämtad.' : `${n} klasser hämtade.`); };
 
-  $('excelut').onclick = () => { Klasser.sparaFil(Excel.skapa(Klasser.alla()), Klasser.filnamn('klasslistor', 'xlsx')); sag('Excel-filen hamnar bland dina hämtade filer. Den innehåller elevnamn, så förvara den säkert.'); };
+  $('excelut').onclick = () => { Klasser.sparaFil(Excel.skapa(Klasser.alla().filter(k => !k.av)), Klasser.filnamn('klasslistor', 'xlsx')); sag('Excel-filen hamnar bland dina hämtade filer. Den innehåller elevnamn, så förvara den säkert.'); };
   $('mall').onclick = () => { Klasser.sparaFil(Excel.skapa([]), 'klasslistor-mall.xlsx'); sag('Mallen hamnar bland dina hämtade filer. Den är tom, så den går bra att dela med kollegor.'); };
   $('excelin').onclick = () => $('excelfil').click();
   $('excelfil').onchange = async e => {

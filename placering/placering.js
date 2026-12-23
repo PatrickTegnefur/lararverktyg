@@ -24,7 +24,7 @@
   const grannarForut = () => new Set((S.sparade[S.klass] || []).slice(0, 4).flatMap(q => q.par));   // de fyra senaste sparade
 
   function rita() {
-    const k = Klasser.aktiv(); S.klass = k?.id || '';
+    const k = Klasser.aktiv(); S.klass = k?.id || ''; S.rot = k?.av || S.klass;   // en grupp använder klassens regler
     $('flikar').innerHTML = Object.entries(FLIKAR).map(([v, t]) => `<button class="pt-pill" type="button" data-v="${v}" aria-pressed="${v === S.flik}">${t}</button>`).join('');
     $('klass').innerHTML = Klasser.alla().map(x => `<option value="${esc(x.id)}" ${x.id === S.klass ? 'selected' : ''}>${esc(x.namn)}</option>`).join('') || '<option>Ingen klass än</option>';
     $('vy-regler').hidden = S.flik !== 'regler'; $('vy-rum').hidden = S.flik === 'regler';
@@ -42,7 +42,7 @@
   window.addEventListener('storage', e => { if (e.storageArea === Klasser.MINNE && e.key === Klasser.PLACERING) { Rum.glomHistorik(); hamta(); rita(); } });   // ändrat i en annan flik
 
   const app = { S: () => S, satt: x => S = x, elever, esc, rita, spara, parNamn, grannarForut, klassnamn: () => Klasser.aktiv()?.namn || '', minns: () => Rum.minns() };
-  hamta(); S.klass = Klasser.aktiv()?.id || '';
+  hamta(); S.klass = Klasser.aktiv()?.id || ''; S.rot = Klasser.klassAv(S.klass);
   if (new URLSearchParams(location.search).has('narvaro')) { S.flik = 'narvaro'; valjRum(S.klass); }   // länken som slutar på ?narvaro
   Regler.start(app); Rum.start(app); rita();
   if (Demo.pa && !Object.keys(S.plats[S.rumId + '|' + S.klass] || {}).length) { $('slumpa').click(); Rum.glomHistorik(); rita(); }
