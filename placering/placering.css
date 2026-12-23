@@ -33,7 +33,16 @@
 .sal .hjalp { stroke: #C7185A; stroke-width: 1.5; stroke-dasharray: 6 5; }
 .sal .radnr { fill: #5D5966; font-size: 14px; }
 .verktyg { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
-#besked { min-height: 1.6em; max-width: none; margin: 0 0 4px; }
+.beskedrad { display: flex; align-items: center; gap: 12px; min-height: 48px; } #besked { max-width: none; margin: 0; } #lyftval { display: flex; gap: 8px; } #lyftval .pt-knapp { padding: 6px 14px; }
+.salrad { display: grid; gap: 16px; } .salrad:has(#hylla:not([hidden])) { grid-template-columns: minmax(0, 1fr) 200px; }
+#hylla { padding: 12px; border: 2px dashed var(--border); border-radius: var(--radius-sm); } #hylla.mal { border-color: var(--accent); background: var(--surface2); }
+#hylla { max-height: var(--hojd, 80vh); overflow-y: auto; } #hylla h2 { margin: 0 0 8px; font-size: 1rem; } #hylla p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.lapp { display: block; width: 100%; min-height: 44px; margin-bottom: 8px; padding: 6px 8px; border: 2px solid #3D3A4B; border-radius: 8px; background: #fff; color: #100E28; font: 500 .95rem var(--font-body); overflow-wrap: anywhere; cursor: grab; touch-action: none; }
+.lapp.lyft { border-style: dashed; opacity: .4; }
+#hylla * + h2 { margin-top: 16px; } #hylla small { font-size: .8rem; font-weight: 300; }
+.lapp small { display: block; }
+.plats { display: flex; gap: 8px; align-items: baseline; width: 100%; min-height: 34px; padding: 5px 4px; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text); font: 300 .95rem var(--font-body); text-align: left; cursor: grab; }
+.plats::before { content: "✓"; color: var(--muted); } .plats span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .plats small { color: var(--muted); } .plats:hover { background: var(--surface2); } .plats.lyft { opacity: .4; }
 .verktyg .pt-knapp { padding: 8px 14px; }
 .valrad { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .valrad > div { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; height: 52px; overflow-x: auto; white-space: nowrap; }
@@ -47,11 +56,11 @@
 .elevlista small { display: block; color: var(--muted); font-size: .85rem; }
 .elevlista .borta { text-decoration: line-through; color: var(--muted); }
 .rumsdel { min-width: 0; }
+@media (max-width: 860px) { .salrad:has(#hylla:not([hidden])) { grid-template-columns: minmax(0, 1fr); } #hylla { display: flex; flex-wrap: wrap; gap: 8px; } #hylla h2 { width: 100%; } .lapp, .plats { width: auto; margin: 0; } .plats { min-height: 44px; padding: 5px 10px; } }
 @media (max-width: 860px) { .rumsdel { order: -1; } .tva { grid-template-columns: minmax(0, 1fr) !important; } }
 /* Regler */
 .mening { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .mening .falt { width: auto; max-width: 100%; } .mening .kort { width: 68px; }
-#panel .mening .falt:not(.kort) { width: 100%; } #panel .mening .pt-knapp { width: 100%; } #panel .mening span { display: none; }
 .kryss { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 .kryss input { width: 22px; height: 22px; accent-color: var(--accent); }
 .regellista { list-style: none; margin: 12px 0 0; padding: 0; }
@@ -63,6 +72,7 @@
 .bricka.stark { font-weight: 500; border-style: solid; }
 .bricka.ja { background: var(--bla-ljus); border-color: var(--bla-djup); color: #154E90; } .bricka.nej { background: var(--orange-ljus); border-color: var(--orange-djup); color: #8F3900; }
 .avsteg { border-bottom: 1px solid var(--border); margin-bottom: 20px; padding-bottom: 12px; }
+.avsteg:last-child { border: 0; margin: 0; padding: 0; }
 .avsteg ul { list-style: none; margin: 0; padding: 0; } .avsteg li { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 0; font-size: .95rem; line-height: 1.35; }
 .avsteg .pt-knapp { flex: none; min-height: 44px; padding: 6px 10px; } .avsteg .godkand span { color: var(--muted); }
 .sal .band { fill: none; stroke-width: 4; pointer-events: none; } .sal .band.ja { stroke: #1D68BF; } .sal .band.nej { stroke: #B64900; stroke-dasharray: 10 7; }
@@ -73,7 +83,7 @@
 .flikar .pt-pill { min-height: 44px; padding: 6px 20px; font-size: 1rem; }
 .flikar label { display: flex; align-items: center; gap: 8px; } .flikar label .falt { width: auto; font-weight: 500; }
 /* Salen får huvuddelen av sidan. Panelen är smal och salen stannar kvar när man skrollar i den. */
-.pt-main { max-width: 1500px; padding-top: 16px; }
+.pt-main { overflow-x: clip; max-width: 1500px; padding-top: 16px; }
 .tva { grid-template-columns: 300px minmax(0, 1fr); }
 #panel { padding: 16px; }
 @media (min-width: 861px) { .rumsdel { position: sticky; top: 76px; } }
@@ -98,7 +108,7 @@
 /* Utskrift: bara salen, på ett liggande A4 */
 @page { size: A4 landscape; margin: 10mm; }
 @media print {
-  .pt-banner, .pt-bubblor, .pt-sidfot, .flikar, #panel, #placera, #bygg, #vy-regler { display: none !important; }
+  .pt-banner, .pt-bubblor, .pt-sidfot, .flikar, #panel, #hylla, #placera, #bygg, #vy-regler { display: none !important; }
   body.pt, .pt-main { background: #fff !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
   #papperstitel { display: block; margin: 0 0 4mm; color: #100E28; font-size: 18pt; }
   .sal svg { max-height: 165mm; filter: none; } .sal { --vagg: #3D3A4B !important; }

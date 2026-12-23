@@ -92,25 +92,25 @@ const Regler = (() => {
 
   /* ---------- Visa ---------- */
   const val = (v, t, nu) => `<option value="${v}" ${String(v) === String(nu) ? 'selected' : ''}>${t}</option>`;
-  function byggare(fast) {                     // meningen man fyller i. fast = elevens id när eleven redan är vald
-    const esc = app.esc, namn = nu => `<option value="">Välj elev</option>` + app.elever().filter(e => e.id !== fast).map(e => val(e.id, esc(e.namn), nu)).join('');
+  function byggare() {                         // meningen man fyller i
+    const esc = app.esc, namn = nu => `<option value="">Välj elev</option>` + app.elever().map(e => val(e.id, esc(e.namn), nu)).join('');
     const rad = n => `<select class="falt kort" data-r="${n}" aria-label="${n === 'fran' ? 'Från rad' : 'Till rad'}">${[1, 2, 3, 4, 5, 6].map(i => val(i, i, ny[n])).join('')}</select>`;
-    const klar = (fast || ny.a) && (!ELEV[ny.vad] || (ny.b && ny.b !== (fast || ny.a)));
-    return `<div class="mening">${fast ? '' : `<select class="falt" data-r="a" aria-label="Elev">${namn(ny.a)}</select>`}
-      <select class="falt" data-r="niva" aria-label="Hur viktigt">${[-2, -1, 1, 2].map(v => val(v, fast ? NIVA[v] : NIVA[v].toLowerCase(), ny.niva)).join('')}</select><span>sitta</span>
+    const klar = ny.a && (!ELEV[ny.vad] || (ny.b && ny.b !== ny.a));
+    return `<div class="mening"><select class="falt" data-r="a" aria-label="Elev">${namn(ny.a)}</select>
+      <select class="falt" data-r="niva" aria-label="Hur viktigt">${[-2, -1, 1, 2].map(v => val(v, NIVA[v].toLowerCase(), ny.niva)).join('')}</select><span>sitta</span>
       <select class="falt" data-r="vad" aria-label="Var"><optgroup label="En annan elev">${Object.entries(ELEV).map(([v, t]) => val(v, t, ny.vad)).join('')}</optgroup><optgroup label="En plats i salen">${Object.entries(PLATS).map(([v, t]) => val(v, t, ny.vad)).join('')}</optgroup></select>
       ${ELEV[ny.vad] ? `<select class="falt" data-r="b" aria-label="Annan elev">${namn(ny.b)}</select>` : ny.vad === 'rad' ? `${rad('fran')}<span>till</span>${rad('till')}` : ''}
       <button class="pt-knapp" type="button" data-r-spara ${klar ? '' : 'disabled'}>Lägg till</button></div>`;
   }
   const brickor = id => forElev(id).map(r => `<button type="button" class="bricka ${r.niva > 0 ? 'ja' : 'nej'} ${Math.abs(r.niva) === 2 ? 'stark' : ''}" data-bort="${r.id}" aria-label="Ta bort regeln: ${app.esc(text(r, id))}">${app.esc(text(r, id))} <span aria-hidden="true">✕</span></button>`).join('');
 
-  function koppla(el, fast, efter) {           // samma händelser i fliken Regler och i elevens panel
+  function koppla(el, efter) {
     el.addEventListener('change', e => { const f = e.target.dataset.r; if (!f) return; ny[f] = ['fran', 'till'].includes(f) ? +e.target.value : e.target.value; if (ny.till < ny.fran) ny[f === 'fran' ? 'till' : 'fran'] = ny[f]; efter(); el.querySelector(`[data-r="${f}"]`)?.focus(); });
     el.addEventListener('click', e => {
       const bort = e.target.closest('[data-bort]'), spara = e.target.closest('[data-r-spara]');
       if (bort) { app.minns(); S().regler[S().klass] = lista().filter(r => r.id !== +bort.dataset.bort); efter(); }
       if (spara) {
-        const a = fast() || ny.a, r = { id: Date.now() * 100 + (++nr % 100), a, niva: +ny.niva, vad: ny.vad };
+        const a = ny.a, r = { id: Date.now() * 100 + (++nr % 100), a, niva: +ny.niva, vad: ny.vad };
         if (ELEV[ny.vad]) r.b = ny.b; if (ny.vad === 'rad') { r.fran = ny.fran; r.till = ny.till; }
         const samma = q => q.vad === r.vad && (ELEV[r.vad] ? (q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a) : q.a === r.a);
         app.minns(); S().regler[S().klass] = [...lista().filter(q => !samma(q)), r]; ny.b = ''; efter();   // en ny regel om samma sak ersätter den gamla
@@ -123,17 +123,17 @@ const Regler = (() => {
     const esc = app.esc, alla = app.elever(), med = alla.filter(e => forElev(e.id).length), utanKon = alla.filter(e => !e.kon);
     if (filter === 'kon' && !utanKon.length) filter = 'alla';
     const visa = filter === 'med' ? med : filter === 'kon' ? utanKon : alla;
-    $('r-ny').innerHTML = byggare(null);
+    $('r-ny').innerHTML = byggare();
     $('r-filter').innerHTML = [['alla', `Alla ${alla.length}`], ['med', `Med regler ${med.length}`], ...(utanKon.length ? [['kon', `Utan flicka/pojke ${utanKon.length}`]] : [])].map(([v, t]) => `<button class="pt-pill" type="button" data-f="${v}" aria-pressed="${v === filter}">${t}</button>`).join('');
     $('r-varva').checked = !!S().varva[S().klass];
     $('r-lista').innerHTML = visa.map(e => `<li><button type="button" class="namnknapp" data-valj="${e.id}" title="Skriv en regel för ${esc(e.namn)}">${esc(e.namn)}</button><select class="falt" data-kon="${e.id}" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(KON).map(([v, t]) => val(v, t, e.kon || '')).join('')}</select><div class="brickor">${brickor(e.id)}</div></li>`).join('') || '<li class="pt-muted">Ingen elev har någon regel än.</li>';
   }
   function start(a) {
-    app = a; koppla($('r-ny'), () => null, app.rita); koppla($('r-lista'), () => null, app.rita);
+    app = a; koppla($('r-ny'), app.rita); koppla($('r-lista'), app.rita);
     $('r-filter').onclick = e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; rita(); } };
     $('r-varva').onchange = e => { app.minns(); S().varva[S().klass] = e.target.checked; app.rita(); };
     $('r-lista').addEventListener('change', e => { const id = e.target.dataset.kon; if (elev(id)) { Klasser.andraElev(S().klass, id, { kon: e.target.value }); $('r-lista').querySelector(`[data-kon="${id}"]`)?.focus(); } });
     $('r-lista').addEventListener('click', e => { const b = e.target.closest('[data-valj]'); if (b) { ny.a = b.dataset.valj; rita(); $('r-ny').scrollIntoView({ block: 'center' }); $('r-ny').querySelector('[data-r="niva"]').focus({ preventScroll: true }); } });
   }
-  return { start, rita, byggare, brickor, koppla, text, forElev, avsteg, likaPar, provaBank, placera, arElev: r => !!ELEV[r.vad] };
+  return { start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, arElev: r => !!ELEV[r.vad] };
 })();
