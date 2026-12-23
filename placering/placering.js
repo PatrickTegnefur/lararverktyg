@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FLIKAR = { placering: 'Placering', narvaro: 'Närvaro', regler: 'Regler', klassrum: 'Klassrum' };
-  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, grupper: true };   // det som sparas
+  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, forslag: {}, grupper: true };   // det som sparas
   let S, sparat = '', lista = null;
 
   const attSpara = () => JSON.stringify(Object.fromEntries(Object.keys(TOM).map(k => [k, S[k]])));

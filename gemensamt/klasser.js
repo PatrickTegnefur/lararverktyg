@@ -42,7 +42,7 @@ const Klasser = (() => {
   }
   function taBort(id) {                        // tar även bort klassens regler och placeringar
     const p = las(PLACERING, null);
-    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) for (const n of Object.keys(p[del] || {})) if (n === id || n.endsWith('|' + id)) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
+    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok', 'forslag']) for (const n of Object.keys(p[del] || {})) if (n === id || n.endsWith('|' + id)) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
     skriv(NYCKEL.klasser, alla().filter(k => k.id !== id));
   }
   const bytNamn = (id, namn) => andra(id, k => k.namn = namn);
@@ -66,24 +66,36 @@ const Klasser = (() => {
 
   /* Klistrar man in samma lista igen läggs bara de nya till. Två elever med samma namn i listan blir två elever. */
   function laggTill(id, nya) {                 // nya: inklistrad text eller en lista [{ namn, kon }]
-    if (typeof nya === 'string') nya = tolka(nya); let antal = 0, fanns = 0;
+    if (typeof nya === 'string') nya = tolka(nya); let antal = 0, fanns = 0; const idn = [];
     andra(id, k => {
       const kvar = [...k.elever];
       nya.forEach(n => {
         const i = kvar.findIndex(e => e.namn.toLowerCase() === n.namn.toLowerCase());
-        if (i >= 0) { const e = kvar.splice(i, 1)[0]; if (n.kon) e.kon = n.kon; fanns++; }
-        else { k.elever.push({ id: nyttId(), ...n }); antal++; }
+        if (i >= 0) { const e = kvar.splice(i, 1)[0]; if (n.kon) e.kon = n.kon; idn.push(e.id); fanns++; }
+        else { const e = { id: nyttId(), namn: n.namn, kon: n.kon }; k.elever.push(e); idn.push(e.id); antal++; }
       });
     });
-    return { antal, fanns };
+    return { antal, fanns, idn };            // idn: elevernas id i samma ordning som de kom
   }
 
   /* Klasser från en Excel-fil. Finns klassen redan läggs bara nya elever till, ingen tas bort. */
   function laggTillKlasser(klasser) {
     return klasser.map(k => {
       const fanns = alla().find(x => x.namn.toLowerCase() === k.namn.toLowerCase()), id = (fanns || ny(k.namn)).id;
-      return { namn: k.namn, ny: !fanns, ...laggTill(id, k.elever) };
+      const svar = laggTill(id, k.elever), grupper = sittIhop(k.elever.map((e, i) => ({ ...e, id: svar.idn[i] })));
+      if (grupper.length) { const p = las(PLACERING, {}); p.forslag = { ...p.forslag, [id]: { datum: idag(), grupper } }; MINNE.setItem(PLACERING, JSON.stringify(p)); }
+      return { namn: k.namn, ny: !fanns, forslag: grupper.length > 0, ...svar };
     });
+  }
+  /* Vilka som sitter ihop, utan koppling till någon sal: [bordsgrupp: [bänkpar: [elevens id]]] */
+  function sittIhop(elever) {
+    const ordna = m => [...m].sort(([a], [b]) => a.localeCompare(b, 'sv', { numeric: true })).map(([, v]) => v), g = new Map();
+    elever.filter(e => e.par || e.grupp).forEach(e => {
+      const grupp = e.grupp || 'par ' + e.par, par = e.par || 'ensam ' + e.id;
+      if (!g.has(grupp)) g.set(grupp, new Map()); const p = g.get(grupp);
+      p.has(par) ? p.get(par).push(e.id) : p.set(par, [e.id]);
+    });
+    return ordna(g).map(ordna);
   }
 
   /* ---------- Närvaro i dag: här, borta eller sen. Töms av sig själv nästa dag, ingen historik sparas. ---------- */
@@ -127,6 +139,7 @@ const Klasser = (() => {
       rum, plats: varje(p.plats, idn), las: varje(p.las, idn), varva: varje(p.varva, Boolean), ok: varje(p.ok, v => lista(v).filter(Number.isFinite)),
       regler: varje(p.regler, v => lista(v).filter(r => tal(r?.id) && arId(r.a) && [2, 1, -1, -2].includes(r.niva)
         && (['bredvid', 'nara', 'grupp'].includes(r.vad) ? arId(r.b) : r.vad === 'rad' ? tal(r.fran, r.till) : ['fram', 'bak', 'kateder', 'fonster', 'dorr'].includes(r.vad)))),
+      forslag: Object.fromEntries(Object.entries(objekt(p.forslag)).filter(([, v]) => /^\d{4}-\d\d-\d\d$/.test(v?.datum)).map(([k, v]) => [k, { datum: v.datum, grupper: lista(v.grupper).map(g => lista(g).map(par => lista(par).filter(arId))) }])),
       sparade: varje(p.sparade, v => lista(v).filter(q => arId(q?.id) && /^\d{4}-\d\d-\d\d$/.test(q.datum) && arId(q.rumId)).map(q => ({ ...q, plats: idn(q.plats), las: idn(q.las), par: lista(q.par).filter(x => typeof x === 'string') })))
     };
   }
@@ -135,7 +148,7 @@ const Klasser = (() => {
     klasser.forEach(k => { const i = lista.findIndex(x => x.id === k.id); i >= 0 ? lista[i] = k : lista.push(k); });
     if (placering) {
       const nu = las(PLACERING, {}), ihop = { ...nu };
-      for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) ihop[del] = { ...nu[del], ...placering[del] };
+      for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok', 'forslag']) ihop[del] = { ...nu[del], ...placering[del] };
       ihop.rum = [...(nu.rum || []).filter(r => !placering.rum.some(x => x.id === r.id)), ...placering.rum];
       MINNE.setItem(PLACERING, JSON.stringify(ihop));
     }
@@ -156,6 +169,12 @@ const Klasser = (() => {
     }));
   }
 
+  function sparaFil(blob, namn) {              // filen skapas här i webbläsaren och hamnar bland hämtade filer
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = namn; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  const filnamn = (namn, typ) => `${namn.replace(/[^\p{L}\p{N}_-]+/gu, '-')}-${Demo.pa ? 'demo-' : ''}${idag()}.${typ}`;
+
   /* ---------- Ångra: spara ett läge och gå tillbaka till det ---------- */
   const lage = () => JSON.stringify([alla(), MINNE.getItem(PLACERING)]);
   function aterstall(l) {
@@ -165,5 +184,5 @@ const Klasser = (() => {
   }
 
   window.addEventListener('storage', e => { if (e.storageArea !== MINNE) return; if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
-  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, sparaFil, filnamn, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();
