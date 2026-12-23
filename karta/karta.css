@@ -16,8 +16,8 @@
 .karta .klickbar:focus { outline: none; }
 .karta .klickbar:focus-visible { stroke: var(--accent); stroke-width: 4; }
 /* Lägen. Klassen sitter på allt som hör till samma plats. */
-.karta .land.vald, .karta .markor.vald { fill: var(--lila); }
-.karta .stad.vald { fill: var(--lila-djup); }
+.karta .land.vald, .karta .markor.vald { fill: var(--teal); }
+.karta .stad.vald { fill: var(--teal-djup); }
 .karta .stad.ovald { fill: var(--gra); opacity: .55; }
 .karta .land.ratt, .karta .markor.ratt, .prov.ratt { fill: var(--gron); background: var(--gron); }
 .karta .land.trana, .karta .markor.trana, .prov.trana { fill: var(--orange); background: var(--orange); }

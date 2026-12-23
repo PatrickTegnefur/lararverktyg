@@ -23,7 +23,7 @@ const gorHash = (lage, u) => '#' + new URLSearchParams([[lage, u.typ], ['urval',
 let vy = null;
 function visa() {
   const u = lasLank(), elev = u.lage === 'uppgift';
-  document.documentElement.dataset.profil = elev ? 'ad' : 'pt-purple';
+  if (elev) $('logga').removeAttribute('href'); else $('logga').href = '../';   // eleven ska inte till lärarverktygen
   $('elev').hidden = !elev; $('larare').hidden = elev; $('andra').hidden = !elev;
   document.title = elev ? u.titel : 'Skapa kartövning';
   if (vy) vy.stang();

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="sv" data-profil="pt-purple" data-stil="platt">
+<html lang="sv" data-profil="ad" data-stil="platt">
 <head>
   <meta charset="UTF-8">
   <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' data: https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; connect-src 'none'; form-action 'none'; base-uri 'none'">
-  <!-- Läser tema och textstorlek innan sidan ritas. Eleven får profilen AD, läraren PT Purple. -->
-  <script>try{var d=document.documentElement,s=localStorage;if(location.hash.indexOf('#uppgift=')===0)d.dataset.profil='ad';d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <!-- Läser tema och textstorlek innan sidan ritas. -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kartövningar</title>
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
@@ -18,12 +18,9 @@
   <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
 
   <header class="pt-banner">
-    <span class="pt-banner__logo bara-ad">
+    <a class="pt-banner__logo" id="logga">
       <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
       <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
-    </span>
-    <a class="pt-banner__logo bara-purple" href="../">
-      <img class="pt-ikon" src="https://patricktegnefur.github.io/brand/logos/pt-logo-lila.png" alt=""> PT Verktyg
     </a>
     <span class="pt-banner__avdelare" aria-hidden="true"></span>
     <h1 class="pt-banner__titel">Kartövningar</h1>
