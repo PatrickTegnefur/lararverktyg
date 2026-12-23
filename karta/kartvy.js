@@ -1,15 +1,23 @@
-/* Ritar kartan och sköter klick, zoom och panorering.
+/* Gemensamt för hela verktyget, och kartan själv.
+   Ritar kartan och sköter klick, zoom och panorering.
    const vy = Kartvy(ruta, { typ, urval, klick })
      typ    "lander" eller "stader"
      urval  koder för platserna som ingår, t.ex. ["SE", "NO"]
      klick  funktion som får koden för platsen man klickar på
-   vy.klass(id, namn, pa)  sätter eller tar bort en klass på en plats */
+   vy.klass(id, namn, pa)  sätter eller tar bort en klass på en plats
+   vy.etikett(id, text)    skriver ett namn vid en plats
+   vy.synlig(id)           flyttar kartan om platsen är utanför bild */
+const $ = id => document.getElementById(id);
+const STANDARDTITEL = { lander: 'Länder i Europa', stader: 'Huvudstäder i Europa' };
 const LANDER = new Map(EUROPA.lander.map(l => [l.id, l]));
 
 /* Vatikanstaten har ingen egen huvudstad att pricka ut */
 const finnsSom = (typ, l) => typ === 'lander' || l.stad;
 const namnPa = (typ, id) => typ === 'lander' ? LANDER.get(id).namn : LANDER.get(id).stad;
 const arSmastat = id => LANDER.get(id).grupp === 'Småstater';
+
+const mojliga = typ => EUROPA.lander.filter(l => finnsSom(typ, l)).map(l => l.id);
+const forval = typ => mojliga(typ).filter(id => !arSmastat(id));
 
 function svgElement(namn, attribut, foralder) {
   const e = document.createElementNS('http://www.w3.org/2000/svg', namn);
@@ -60,6 +68,17 @@ function Kartvy(ruta, { typ, urval, klick }) {
     e.addEventListener('keydown', h => { if (h.key === 'Enter' || h.key === ' ') { h.preventDefault(); klick(id); } });
   });
 
+  /* ---------- Namnskylt (läget Lär) ---------- */
+  let skylt = null;
+  const mittpunkt = id => { const l = LANDER.get(id); return typ === 'lander' ? { x: l.x, y: l.y } : { x: l.sx, y: l.sy }; };
+  function placeraSkylt(enhet) {
+    const { e, id } = skylt, p = mittpunkt(id), storlek = 17 * enhet;
+    e.setAttribute('font-size', storlek); e.setAttribute('stroke-width', 5 * enhet);
+    const halva = e.getComputedTextLength() / 2 + 6 * enhet, prick = punkter.some(q => q.id === id);
+    e.setAttribute('x', Math.min(Math.max(p.x, v.x + halva), v.x + B / v.zoom - halva));
+    e.setAttribute('y', p.y + (prick ? -12 * enhet : storlek * 0.35));
+  }
+
   /* ---------- Zoom ---------- */
   let v = { x: 0, y: 0, zoom: 1 };
   const knappar = document.createElement('div');
@@ -82,6 +101,7 @@ function Kartvy(ruta, { typ, urval, klick }) {
     const enhet = enhetPerPixel();
     const px = svg.clientWidth < 500 ? 4.5 : 6;
     for (const p of punkter) p.c.setAttribute('r', px * enhet);
+    if (skylt) placeraSkylt(enhet);
     ut.disabled = v.zoom <= 1; inn.disabled = v.zoom >= MAX;
   }
   function enhetPerPixel() { const m = svg.getScreenCTM(); return m && m.a ? 1 / m.a : 1; }
@@ -146,6 +166,16 @@ function Kartvy(ruta, { typ, urval, klick }) {
   rita();
   return {
     klass(id, namn, pa = true) { (delar.get(id) || []).forEach(e => e.classList.toggle(namn, pa)); },
+    etikett(id, text) {
+      if (!skylt) skylt = { e: svgElement('text', { class: 'skylt', 'text-anchor': 'middle' }, svg) };
+      skylt.id = id; skylt.e.textContent = text;
+      placeraSkylt(enhetPerPixel());
+    },
+    synlig(id) {
+      const p = mittpunkt(id), b = B / v.zoom, h = H / v.zoom, m = 0.08;
+      if (p.x > v.x + b * m && p.x < v.x + b * (1 - m) && p.y > v.y + h * m && p.y < v.y + h * (1 - m)) return;
+      v.x = p.x - b / 2; v.y = p.y - h / 2; rita();
+    },
     stang() { vakt.disconnect(); }
   };
 }

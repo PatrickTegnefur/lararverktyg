@@ -1,24 +1,19 @@
-/* Kartövningar: läraren skapar, eleven övar, och samma urval går att skriva ut.
+/* Kartövningar: länken, lärarens sida och utskriften. Elevens del finns i elev.js.
    Hela övningen ligger i länken efter #, som aldrig skickas till någon server:
-     #uppgift=lander&urval=SENODK&titel=Norden   elevens övning
-     #skapa=lander&urval=SENODK&titel=Norden     samma övning, öppen för ändring
-   Inget om eleven sparas. */
-const $ = id => document.getElementById(id);
-const STANDARDTITEL = { lander: 'Länder i Europa', stader: 'Huvudstäder i Europa' };
-const mojliga = typ => EUROPA.lander.filter(l => finnsSom(typ, l)).map(l => l.id);
-const forval = typ => mojliga(typ).filter(id => !arSmastat(id));
-
+     #uppgift=lander&start=klicka&urval=SENODK&titel=Norden   elevens övning
+     #skapa=lander&start=klicka&urval=SENODK&titel=Norden     samma övning, öppen för ändring */
 function lasLank() {
   const p = new URLSearchParams(location.hash.slice(1));
   const lage = p.has('uppgift') ? 'uppgift' : 'skapa';
   const typ = p.get(lage) === 'stader' ? 'stader' : 'lander';
+  const start = p.get('start') in LAGEN ? p.get('start') : 'klicka';
   const koder = new Set((p.get('urval') || '').match(/[A-Z]{2}/g) || []);
   const urval = mojliga(typ).filter(id => koder.has(id));
   const titel = (p.get('titel') || '').slice(0, 60).trim() || STANDARDTITEL[typ];
-  if (lage === 'uppgift' && urval.length) return { lage, typ, urval, titel };
-  return { lage: 'skapa', typ, urval: p.has('urval') ? urval : forval(typ), titel };
+  if (lage === 'uppgift' && urval.length) return { lage, typ, start, urval, titel };
+  return { lage: 'skapa', typ, start, urval: p.has('urval') ? urval : forval(typ), titel };
 }
-const gorHash = (lage, u) => '#' + new URLSearchParams([[lage, u.typ], ['urval', u.urval.join('')], ['titel', u.titel]]);
+const gorHash = (lage, u) => '#' + new URLSearchParams([[lage, u.typ], ['start', u.start], ['urval', u.urval.join('')], ['titel', u.titel]]);
 
 let vy = null;
 function visa() {
@@ -27,7 +22,7 @@ function visa() {
   $('elev').hidden = !elev; $('larare').hidden = elev; $('andra').hidden = !elev;
   document.title = elev ? u.titel : 'Skapa kartövning';
   if (vy) vy.stang();
-  if (elev) { $('andra').href = gorHash('skapa', u); starta(u, u.urval); } else skapa(u);
+  if (elev) { $('andra').href = gorHash('skapa', u); oppnaOvning(u); } else skapa(u);
 }
 window.addEventListener('hashchange', () => { visa(); scrollTo(0, 0); });
 
@@ -87,6 +82,7 @@ function uppdatera() {
     k.setAttribute('aria-label', `${k.textContent}: ${k.previousSibling.textContent}`);
   });
   document.querySelectorAll('[data-typ]').forEach(k => k.setAttribute('aria-pressed', k.dataset.typ === typ));
+  document.querySelectorAll('[data-start]').forEach(k => k.setAttribute('aria-pressed', k.dataset.start === utkast.start));
   const en = urval.length === 1;
   $('antal').textContent = typ === 'lander' ? `${urval.length} ${en ? 'land valt' : 'länder valda'}` : `${urval.length} ${en ? 'huvudstad vald' : 'huvudstäder valda'}`;
   const tomt = !urval.length;
@@ -104,6 +100,7 @@ document.querySelectorAll('[data-typ]').forEach(k => k.addEventListener('click',
   utkast.urval = mojliga(nyTyp).filter(id => utkast.urval.includes(id));
   nyKarta();
 }));
+document.querySelectorAll('[data-start]').forEach(k => k.addEventListener('click', () => { utkast.start = k.dataset.start; uppdatera(); }));
 $('titel').addEventListener('input', () => { utkast.titel = $('titel').value.trim() || STANDARDTITEL[utkast.typ]; uppdatera(); });
 $('valj-alla').addEventListener('click', () => sattUrval(() => true));
 $('valj-inga').addEventListener('click', () => sattUrval(() => false));
@@ -116,67 +113,6 @@ $('kopiera').addEventListener('click', async () => {
   $('kopierat').classList.toggle('ar-ratt', gick);
   $('kopierat').textContent = gick ? 'Länken är kopierad.' : 'Markera länken och kopiera den själv.';
 });
-
-/* ---------- Eleven ---------- */
-let ovning = null;
-
-function blanda(lista) {
-  const a = [...lista];
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
-function starta(u, ids) {
-  if (vy) vy.stang();
-  ovning = { u, ko: blanda(ids), antal: ids.length, klara: new Set(), missade: [], fel: 0 };
-  vy = Kartvy($('elev-karta'), { typ: u.typ, urval: u.urval, klick: svara });
-  $('elev-titel').textContent = u.titel;
-  $('resultat').hidden = true;
-  sagSvar('');
-  nasta();
-}
-function sagSvar(text, ratt) {
-  $('svar').textContent = text;
-  $('svar').classList.toggle('ar-ratt', ratt === true);
-  $('svar').classList.toggle('ar-fel', ratt === false);
-}
-function nasta() {
-  const o = ovning, klara = o.klara.size;
-  $('framsteg').style.setProperty('--varde', 100 * klara / o.antal + '%');
-  o.fel = 0;
-  if (o.ko.length) {
-    $('fraga').textContent = 'Klicka på ' + namnPa(o.u.typ, o.ko[0]);
-    $('raknare').textContent = `${klara + 1} av ${o.antal}`;
-    return;
-  }
-  const ratt = o.antal - o.missade.length;
-  $('raknare').textContent = '';
-  $('fraga').textContent = `Du hittade ${ratt} av ${o.antal} på första försöket`;
-  sagSvar(o.missade.length ? 'Bra kämpat! Öva gärna en gång till.' : 'Alla rätt! Snyggt jobbat.', true);
-  $('missade').textContent = o.missade.length
-    ? 'Att öva mer på: ' + o.missade.map(id => namnPa(o.u.typ, id)).sort((a, b) => a.localeCompare(b, 'sv')).join(', ') + '.' : '';
-  $('ova-missade').hidden = !o.missade.length;
-  $('resultat').hidden = false;
-}
-function svara(id) {
-  const o = ovning, mal = o.ko[0];
-  if (!mal) return;
-  const typ = o.u.typ;
-  if (id === mal) {
-    vy.klass(id, 'visa', false);
-    vy.klass(id, o.fel ? 'trana' : 'ratt');
-    if (o.fel) o.missade.push(id);
-    o.klara.add(id); o.ko.shift();
-    sagSvar(`Rätt, det var ${namnPa(typ, id)}.`, true);
-    nasta();
-    return;
-  }
-  if (o.klara.has(id)) { sagSvar(`Det där är ${namnPa(typ, id)}, som du redan har hittat.`); return; }
-  o.fel++;
-  if (o.fel < 2) sagSvar(`Det där är ${namnPa(typ, id)}. Prova igen!`, false);
-  else { vy.klass(mal, 'visa'); sagSvar(`Det där är ${namnPa(typ, id)}. Klicka på den rosa markeringen, där ligger ${namnPa(typ, mal)}.`, false); }
-}
-$('ova-missade').addEventListener('click', () => starta(ovning.u, ovning.missade));
-$('om').addEventListener('click', () => starta(ovning.u, ovning.u.urval));
 
 /* ---------- Utskrift ---------- */
 /* Lägger facits siffror så att de inte täcker varandra. Först provas platsen själv, sedan allt längre ut. */
