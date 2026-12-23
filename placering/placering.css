@@ -99,6 +99,10 @@
 .bildval { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; } .bildval .pt-knapp { padding: 8px 6px; }
 .utskrift .sal { --vagg: #3D3A4B !important; }
 .salblad #papperskod { display: block; margin: 12px 0 0; color: #100E28; }
+/* Utan färg: allt blir vitt med svarta linjer, och väggarna tunnare för att spara bläck */
+.utanfarg #sal { --glas: #100E28; } .utanfarg #sal .skiva, .utanfarg #sal .stol, .utanfarg #sal [fill="#E0ECFA"] { fill: #fff !important; }
+.utanfarg #sal .stol { stroke: #100E28; stroke-width: 2; } .utanfarg #sal .tom .stol { opacity: 1; stroke: #8A869A; } .utanfarg #sal [stroke="var(--vagg)"] { stroke-width: 6; } .utanfarg #sal [stroke="#A9744F"] { stroke: #100E28; stroke-width: 4; }
+.utanfarg #sal .gruppyta rect { fill: none; stroke: #8A869A; stroke-width: 2; stroke-dasharray: 8 6; } .utanfarg #sal .gruppyta circle { fill: #fff; stroke: #100E28; stroke-width: 2; } .utanfarg #sal .gruppyta text { fill: #100E28 !important; }
 .symbol { fill: none; stroke: #100E28; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .symbolrad { fill: #fff; stroke: none; }
 .symbolval { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .symbolval button { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; border: 2px solid var(--border); border-radius: 10px; background: #fff; color: #100E28; font: inherit; font-size: 14px; cursor: pointer; }

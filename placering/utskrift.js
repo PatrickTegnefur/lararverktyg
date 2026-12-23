@@ -4,7 +4,7 @@
 const Utskrift = (() => {
   const $ = id => document.getElementById(id);
   const TYP = { placering: 'Placering', lektion: 'Lektionsblad', lista: 'Klasslista' };
-  const STANDARD = { typ: 'placering', antal: 1, fyll: 'samma', symboler: ['klocka', 'penna', 'bok', 'toalett'], kod: 'S = sen, M = saknar material, B = borta', kolumner: 6, rubriker: '', kommentar: true };
+  const STANDARD = { typ: 'placering', antal: 1, fyll: 'samma', utanfarg: false, symboler: ['klocka', 'penna', 'bok', 'toalett'], kod: 'S = sen, M = saknar material, B = borta', kolumner: 6, rubriker: '', kommentar: true };
   const BLACK = '#100E28', GRA = '#8A869A';
   /* Symbolerna är ritade i en ruta på 24 × 24. Lägg till en rad här för att få en ny symbol i panelen. */
   const SYMBOL = {
@@ -92,6 +92,7 @@ const Utskrift = (() => {
   const ark = () => U().typ === 'lektion' ? lektionsblad() : klasslista();
   const salblad = () => U().typ === 'lektion' && U().antal === 1;                 // lektionsblad med salen som den ser ut
   const arSal = () => U().typ === 'placering' || salblad();                       // då visas den vanliga salen, ritad av rum.js
+  const utanFarg = () => S().flik === 'utskrift' && arSal() && U().utanfarg;
   /* Raden med symboler vid stolen på en bänk i salen. Anropas av rum.js, som ritar i centimeter. */
   function vidBank(rot, bredd, y) {
     const s = S().flik === 'utskrift' && salblad() ? valda() : []; if (!s.length) return '';
@@ -103,6 +104,7 @@ const Utskrift = (() => {
   function rita() {
     const pa = S().flik === 'utskrift', papper = pa && !arSal(); document.documentElement.classList.toggle('utskrift', pa);
     document.documentElement.classList.toggle('papper', papper); if (pa) $('papperstitel').textContent = `${app.klassnamn()}, ${Rum.salnamn()}`;
+    document.documentElement.classList.toggle('utanfarg', utanFarg());
     document.documentElement.classList.toggle('salblad', pa && salblad()); $('papperskod').textContent = pa && salblad() ? U().kod : '';
     $('papper').hidden = !papper; $('sal').closest('.salrad').hidden = papper;
     if (!papper) return $('sidformat').textContent = '';
@@ -114,10 +116,10 @@ const Utskrift = (() => {
     const falt = (id, etikett, inne) => `<div class="utfalt"><label class="pt-etikett" for="u-${id}">${etikett}</label>${inne}</div>`;
     const kryss = (id, t) => `<label class="kryss"><input type="checkbox" data-u="${id}" ${u[id] ? 'checked' : ''}> ${t}</label>`;
     p.innerHTML = `<h2>Skriv ut</h2><div class="pt-pillar utval" role="group" aria-label="Vad ska skrivas ut">${Object.entries(TYP).map(([v, t]) => `<button class="pt-pill" type="button" data-typ="${v}" aria-pressed="${v === u.typ}">${t}</button>`).join('')}</div>`
-      + (u.typ === 'placering' ? `<p class="pt-muted">Hela salen på ett liggande A4, utan regler och frånvaro.</p>${vand}` : '')
+      + (u.typ === 'placering' ? `<p class="pt-muted">Hela salen på ett liggande A4, utan regler och frånvaro.</p>${vand}${kryss('utanfarg', 'Utan färg')}` : '')
       + (u.typ === 'lektion' ? `<p class="pt-muted">För anteckningar under lektionen. Ringa in en symbol eller skriv på bänken.</p>${falt('antal', 'Placeringar per A4', `<select class="falt" id="u-antal" data-u="antal">${val(1, '1, salen som den ser ut', u.antal)}${val(2, '2, med skrivrutor', u.antal)}${val(4, '4, med mindre skrivrutor', u.antal)}</select>`)}
         <div class="utfalt"><span class="pt-etikett">Symboler vid varje bänk</span><div class="symbolval">${Object.entries(SYMBOL).map(([id, [t, rit]]) => `<button type="button" data-sym="${id}" aria-pressed="${u.symboler.includes(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="symbol">${rit}</g></svg>${t}</button>`).join('')}</div></div>
-        ${u.antal === 1 ? '' : falt('fyll', 'Innehåll', `<select class="falt" id="u-fyll" data-u="fyll">${val('samma', 'Samma klass, flera lektioner', u.fyll)}${val('alla', 'En ruta för varje klass', u.fyll)}</select>`)}${falt('kod', 'Förklaring längst ner', `<input class="falt" id="u-kod" data-u="kod" maxlength="90" value="${esc(u.kod)}">`)}${vand}` : '')
+        ${u.antal === 1 ? '' : falt('fyll', 'Innehåll', `<select class="falt" id="u-fyll" data-u="fyll">${val('samma', 'Samma klass, flera lektioner', u.fyll)}${val('alla', 'En ruta för varje klass', u.fyll)}</select>`)}${falt('kod', 'Förklaring längst ner', `<input class="falt" id="u-kod" data-u="kod" maxlength="90" value="${esc(u.kod)}">`)}${vand}${u.antal === 1 ? kryss('utanfarg', 'Utan färg') : ''}` : '')
       + (u.typ === 'lista' ? `${falt('kolumner', 'Antal kryssrutor', `<select class="falt" id="u-kolumner" data-u="kolumner">${Array.from({ length: 13 }, (_, i) => val(i, i, u.kolumner)).join('')}</select>`)}${falt('rubriker', 'Rubriker, med komma emellan', `<input class="falt" id="u-rubriker" data-u="rubriker" maxlength="300" placeholder="Läxa v. 3, Bok" value="${esc(u.rubriker)}">`)}<p class="pt-muted">Lämna tomt för att skriva för hand.</p>${kryss('kommentar', 'Plats för kommentarer')}` : '')
       + `<button class="pt-knapp hel" type="button" data-gor="skriv" style="margin-top:16px" ${tomt ? 'disabled' : ''}>Skriv ut</button>
         <div class="bildval"><button class="pt-knapp pt-knapp--sekundar" type="button" data-gor="png" ${tomt ? 'disabled' : ''}>Spara PNG</button><button class="pt-knapp pt-knapp--sekundar" type="button" data-gor="jpeg" ${tomt ? 'disabled' : ''}>Spara JPEG</button></div>
@@ -174,5 +176,5 @@ const Utskrift = (() => {
       satt({ [f]: e.target.type === 'checkbox' ? e.target.checked : ['antal', 'kolumner'].includes(f) ? +e.target.value : e.target.value }); p.querySelector(`[data-u="${f}"]`)?.focus();
     });
   }
-  return { vidBank, start, rita, panel, oppna: () => { S().utskrift = { ...U(), typ: 'placering' }; } };
+  return { vidBank, utanFarg, start, rita, panel, oppna: () => { S().utskrift = { ...U(), typ: 'placering' }; } };
 })();

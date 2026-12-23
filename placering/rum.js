@@ -265,7 +265,7 @@ const Rum = (() => {
     const r = rum(), b = box([...r.pts, ...r.inner.flatMap(w => [w.a, w.b])]), esc = app.esc, vand = !bygger() && S().vand;
     const svg = $('sal'), M = 40, d = p => p.map((q, i) => (i ? 'L' : 'M') + q.x + ' ' + q.y).join('');
     if (!drag) svg.setAttribute('viewBox', `${b.x1 - M} ${b.y1 - M} ${b.x2 - b.x1 + 2 * M} ${b.y2 - b.y1 + 2 * M}`);
-    const s = bygger() ? {} : sitter(), har = bygger() ? {} : narvarande(), vald = elev(lyftId()), marks = !bygger() && !ren(), sal = platsInfo(r), { info } = sal, fel = bygger() || narvaro() || ren() ? new Set() : brott(), G = GOLV[r.golv] || GOLV.ljust;
+    const s = bygger() ? {} : sitter(), har = bygger() ? {} : narvarande(), vald = elev(lyftId()), marks = !bygger() && !ren(), sal = platsInfo(r), { info } = sal, fel = bygger() || narvaro() || ren() ? new Set() : brott(), G = Utskrift.utanFarg() ? { golv: '#fff' } : GOLV[r.golv] || GOLV.ljust;
     let brickor = '';
     let h = `<defs><pattern id="golv" width="160" height="40" patternUnits="userSpaceOnUse"><rect width="160" height="40" fill="${G.golv}"/>${G.planka ? `<path d="M0 0H160M0 20H160M40 0V20M120 20V40" stroke="${G.planka}" stroke-width="1.5"/>` : ''}</pattern></defs>`;
     h += `<g ${vand ? `transform="rotate(180 ${(b.x1 + b.x2) / 2} ${(b.y1 + b.y2) / 2})"` : ''}>`;
