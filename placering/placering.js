@@ -10,11 +10,11 @@
   const attSpara = () => JSON.stringify(Object.fromEntries(Object.keys(TOM).map(k => [k, S[k]])));
   function spara() {                           // anropas varje gång något ritas om, men skriver bara om något har ändrats
     const nu = attSpara(); if (nu === sparat) return;
-    try { localStorage.setItem(Klasser.PLACERING, nu); sparat = nu; } catch { alert('Det gick inte att spara. Webbläsarens utrymme kan vara fullt.'); }
+    try { Klasser.MINNE.setItem(Klasser.PLACERING, nu); sparat = nu; } catch { alert('Det gick inte att spara. Webbläsarens utrymme kan vara fullt.'); }
   }
   function hamta() {
     S = { flik: 'placering', vand: false, visning: false, skriver: false, ...S, ...structuredClone(TOM), ...Klasser.las(Klasser.PLACERING, {}) };
-    if (!S.rum.length) S.rum = [Rum.standardsal('Min sal')];
+    if (!S.rum.length) S.rum = Demo.pa ? [Rum.standardsal('Sal 214'), Rum.demosal()] : [Rum.standardsal('Min sal')];
     if (!S.rum.some(r => r.id === S.rumId)) S.rumId = S.rum[0].id;
     sparat = attSpara();
   }
@@ -35,9 +35,10 @@
   $('klass').onchange = e => { Rum.avmarkera(); Klasser.valj(e.target.value); };
   $('grupper').onclick = () => { S.grupper = !S.grupper; rita(); };
   Klasser.vidAndring(() => { lista = null; rita(); });
-  window.addEventListener('storage', e => { if (e.key === Klasser.PLACERING) { Rum.glomHistorik(); hamta(); rita(); } });   // ändrat i en annan flik
+  window.addEventListener('storage', e => { if (e.storageArea === Klasser.MINNE && e.key === Klasser.PLACERING) { Rum.glomHistorik(); hamta(); rita(); } });   // ändrat i en annan flik
 
   const app = { S: () => S, satt: x => S = x, elever, esc, rita, spara, parNamn, grannarForut, klassnamn: () => Klasser.aktiv()?.namn || '', minns: () => Rum.minns() };
   hamta(); S.klass = Klasser.aktiv()?.id || '';
   Regler.start(app); Rum.start(app); rita();
+  if (Demo.pa && !Object.keys(S.plats[S.rumId + '|' + S.klass] || {}).length) { $('slumpa').click(); Rum.glomHistorik(); rita(); }
 }

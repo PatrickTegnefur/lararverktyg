@@ -17,6 +17,11 @@ Planerat: utskrift av klasslistor med kryssrutor.
 - Utseendet kommer från PT Design 2.0 (`https://patricktegnefur.github.io/brand/`).
 - `gemensamt/klasser.js` är det enda stället som läser och sparar klasser. Nya verktyg använder den i stället för att spara själva.
 
+## Demoläge
+
+En länk som slutar på `?demo` visar verktygen med påhittade elever, till exempel `https://patricktegnefur.github.io/lararverktyg/?demo`.
+Demoläget har ett eget minne (sessionStorage) som töms när fliken stängs. Det läser och ändrar aldrig de riktiga klasserna.
+
 ## Grundprincip: elevuppgifter stannar på datorn
 
 Namn, regler och placeringar sparas bara i webbläsaren (localStorage) eller i en fil som läraren själv sparar. De skickas aldrig till någon server.

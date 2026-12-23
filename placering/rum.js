@@ -96,6 +96,18 @@ const Rum = (() => {
     return r;
   }
 
+  function demosal() {                         // visar att en sal kan ha skiljevägg och sneda hörn
+    const sak = (typ, x, y) => ({ id: nyttId('s'), typ, x, y, rot: 0 });
+    const r = { id: nyttId('r'), golv: 'bla', namn: 'Sal 108, skiljevägg', bankar: [], pts: [{ x: 0, y: 0 }, { x: 980, y: 0 }, { x: 980, y: 560 }, { x: 820, y: 760 }, { x: 0, y: 760 }],
+      inner: [{ id: nyttId('i'), a: { x: 490, y: 760 }, b: { x: 490, y: 400 } }],
+      saker: [sak('tavla', 490, 0), sak('rund', 800, 95), sak('yta', 655, 722), sak('hylla', 250, 735), sak('dorr', 980, 180), sak('fonster', 0, 230), sak('fonster', 0, 430)] };
+    [[160, 200], [370, 200], [600, 200], [160, 330], [370, 330], [160, 460], [370, 460], [160, 590], [370, 590], [620, 350], [620, 480], [620, 610], [850, 340, 30], [820, 490, 30]].forEach(([x, y, rot = 0]) => {
+      const par = nyttId('p'), d = vrid(BW / 2, 0, rot);
+      r.bankar.push({ id: nyttId('b'), x: x - d.x, y: y - d.y, rot, par }, { id: nyttId('b'), x: x + d.x, y: y + d.y, rot, par });
+    });
+    return r;
+  }
+
   /* ---------- Data för aktuell sal och klass ---------- */
   const S = () => app.S();
   const rum = () => S().rum.find(r => r.id === S().rumId);
@@ -495,5 +507,5 @@ const Rum = (() => {
     $('sparaplats').onclick = sparaPlacering; $('skrivut').onclick = skrivUt;
     document.fonts?.load('500 16px Lexend').then(() => rita());
   }
-  return { standardsal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); elevVald = null; besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
+  return { standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); elevVald = null; besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
 })();

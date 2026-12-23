@@ -1,6 +1,7 @@
 /* Klasslistor som alla verktyg delar.
 
    Så används den:
+     <script src="../gemensamt/demo.js"></script>
      <script src="../gemensamt/klasser.js"></script>
      Klasser.alla()              alla klasser: [{ id, namn, elever: [{ id, namn, kon }] }]
      Klasser.aktiv()             klassen som är vald just nu (samma i alla verktyg)
@@ -10,12 +11,13 @@
    Varje ändring läser först det som är sparat. Därför kan två öppna flikar inte skriva över varandra. */
 const Klasser = (() => {
   const NYCKEL = { klasser: 'lv-klasser', aktiv: 'lv-aktiv-klass', borta: 'lv-borta', kopia: 'lv-senaste-kopia' };
+  const MINNE = Demo.minne;                    // localStorage, eller demolägets eget minne
   const PLACERING = 'lv-placering';            // salar, regler och placeringar, se placering/placering.js
   const KON = { '': 'Ej angivet', f: 'Flicka', p: 'Pojke', a: 'Annat' };
   const lyssnare = [];
 
-  const las = (nyckel, annars) => { try { return JSON.parse(localStorage.getItem(nyckel)) ?? annars; } catch { return annars; } };
-  const skriv = (nyckel, varde) => { localStorage.setItem(nyckel, JSON.stringify(varde)); meddela(); };
+  const las = (nyckel, annars) => { try { return JSON.parse(MINNE.getItem(nyckel)) ?? annars; } catch { return annars; } };
+  const skriv = (nyckel, varde) => { MINNE.setItem(nyckel, JSON.stringify(varde)); meddela(); };
   const meddela = () => lyssnare.forEach(f => f());
   const nyttId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const sortera = elever => elever.sort((a, b) => a.namn.localeCompare(b.namn, 'sv'));
@@ -40,7 +42,7 @@ const Klasser = (() => {
   }
   function taBort(id) {                        // tar även bort klassens regler och placeringar
     const p = las(PLACERING, null);
-    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) for (const n of Object.keys(p[del] || {})) if (n === id || n.endsWith('|' + id)) delete p[del][n]; localStorage.setItem(PLACERING, JSON.stringify(p)); }
+    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) for (const n of Object.keys(p[del] || {})) if (n === id || n.endsWith('|' + id)) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
     skriv(NYCKEL.klasser, alla().filter(k => k.id !== id));
   }
   const bytNamn = (id, namn) => andra(id, k => k.namn = namn);
@@ -118,13 +120,14 @@ const Klasser = (() => {
       const nu = las(PLACERING, {}), ihop = { ...nu };
       for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) ihop[del] = { ...nu[del], ...placering[del] };
       ihop.rum = [...(nu.rum || []).filter(r => !placering.rum.some(x => x.id === r.id)), ...placering.rum];
-      localStorage.setItem(PLACERING, JSON.stringify(ihop));
+      MINNE.setItem(PLACERING, JSON.stringify(ihop));
     }
     skriv(NYCKEL.klasser, lista);
   }
 
   /* Listor från Namnplockaren och Klassrumsplacering i PP Tools, som ännu inte har hämtats hit */
   function gamla() {
+    if (Demo.pa) return [];
     const har = new Set(alla().map(k => k.id)), g = las('pt-klasslistor', []);
     return (Array.isArray(g) ? g : []).filter(k => k?.id && k.namn && Array.isArray(k.elever) && !har.has(k.id));
   }
@@ -137,13 +140,13 @@ const Klasser = (() => {
   }
 
   /* ---------- Ångra: spara ett läge och gå tillbaka till det ---------- */
-  const lage = () => JSON.stringify([alla(), localStorage.getItem(PLACERING)]);
+  const lage = () => JSON.stringify([alla(), MINNE.getItem(PLACERING)]);
   function aterstall(l) {
     const [klasser, placering] = JSON.parse(l);
-    placering === null ? localStorage.removeItem(PLACERING) : localStorage.setItem(PLACERING, placering);
+    placering === null ? MINNE.removeItem(PLACERING) : MINNE.setItem(PLACERING, placering);
     skriv(NYCKEL.klasser, klasser);
   }
 
-  window.addEventListener('storage', e => { if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
-  return { KON, PLACERING, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sattBorta, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  window.addEventListener('storage', e => { if (e.storageArea !== MINNE) return; if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
+  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sattBorta, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();

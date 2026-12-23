@@ -84,6 +84,7 @@
   <footer class="pt-sidfot">
     <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
   </footer>
+<script src="../gemensamt/demo.js"></script>
 <script src="../gemensamt/klasser.js"></script>
 <script>
   const $ = id => document.getElementById(id);
@@ -141,7 +142,7 @@
   $('spara').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(Klasser.kopia(), null, 2)], { type: 'application/json' }));
-    a.download = `klasser-kopia-${new Date().toLocaleDateString('sv-SE')}.json`; a.click();
+    a.download = `klasser-kopia-${Demo.pa ? 'demo-' : ''}${new Date().toLocaleDateString('sv-SE')}.json`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     Klasser.kopiaSparad(); sag('Filen hamnar bland dina hämtade filer. Den innehåller elevnamn och regler, så förvara den säkert.');
   };
@@ -154,7 +155,7 @@
     gor(() => Klasser.lasIn(nya, kopia.placering), `Inläst: ${nya.map(k => k.namn).join(', ')}.${ersatta.length ? ` ${ersatta.join(', ')} fanns redan och ersattes.` : ''}`);
   };
 
-  window.addEventListener('storage', e => { if (e.key === 'lv-klasser') sag('Klasserna ändrades i en annan flik.'); });   // då går det inte längre att ångra här
+  window.addEventListener('storage', e => { if (e.storageArea === Klasser.MINNE && e.key === 'lv-klasser') sag('Klasserna ändrades i en annan flik.'); });   // då går det inte längre att ångra här
   Klasser.vidAndring(rita);
   rita();
 </script>
