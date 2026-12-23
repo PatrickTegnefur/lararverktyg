@@ -16,6 +16,14 @@
 .sal .tom .skiva { fill: #FFFDF8; stroke: #8A869A; }
 .sal .tom .stol { opacity: .4; }
 .sal .vald .skiva { fill: var(--mark-ljus); stroke: var(--mark); stroke-width: 5; }
+.sal svg { overflow: visible; } .sal svg.lyfter, .sal svg.lyfter .grepp { cursor: grabbing; }
+.sal .lyftfran .skiva { fill: #FFFDF8; stroke: #8A869A; stroke-dasharray: 7 6; } .sal .lyftfran text { opacity: .35; }
+.sal .mal .skiva { fill: var(--mark-ljus); stroke: var(--mark); stroke-width: 6; } .sal .mal { opacity: 1 !important; }
+#lyft { pointer-events: none; filter: drop-shadow(0 8px 8px rgba(16,14,40,.35)); }
+#lyft rect { fill: #fff; stroke: var(--mark); stroke-width: 3.5; }
+.sal .borta .skiva { fill: #E3E1E8; stroke: #8A869A; stroke-dasharray: 5 5; } .sal .borta .stol { opacity: .35; } .sal .borta text { fill: #5D5966; } .sal .borta text:not(:last-child) { text-decoration: line-through; }
+.sal .sen .skiva { fill: #FDD785; }
+#panel h3 { margin: 20px 0 0; font-size: 1rem; } .elevlista.fri { margin-top: 4px; max-height: none; } .antal b { font: 700 1.8rem var(--font-head); }
 .sal .passar .skiva { fill: var(--mark-ljus); }
 .sal .passarej { opacity: .4; }
 .sal .grepp { cursor: grab; }

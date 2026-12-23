@@ -38,7 +38,7 @@ const Rum = (() => {
   const mobelText = k => k.text ?? MOBEL[k.typ].text ?? MOBEL[k.typ].namn;
   let app;
   let sel = new Set();                         // markerat: "b12" bänk, "s3" sak, "i2" innervägg, "h0" hörn
-  let vaggar = false, elevVald = null, besked = '', historik = [], drag = null, linjer = [], ram = null;
+  let vaggar = false, elevVald = null, lyftP = null, besked = '', historik = [], drag = null, linjer = [], ram = null;
   const oppna = { mobl: false, sal: false };   // vilka delar av panelen som är utfällda
   const mall = { typ: 'par', kol: 3, rader: 5 };
   const nyttId = b => b + Math.random().toString(36).slice(2, 10);
@@ -125,7 +125,7 @@ const Rum = (() => {
   const plats = () => S().plats[nyckel()] ||= {};       // bänkens id: elevens id
   const las = () => S().las[nyckel()] ||= {};           // elevens id: bänkens id
   const elev = id => app.elever().find(e => e.id === id);
-  const bygger = () => S().flik === 'klassrum';
+  const bygger = () => S().flik === 'klassrum', narvaro = () => S().flik === 'narvaro';
   const minns = () => { historik.push(JSON.stringify(S())); if (historik.length > 60) historik.shift(); };
 
   /* Samarbetsgrupper: bänkparet på rad 1 och paret bakom, rad 3 och paret bakom, och så vidare i varje kolumn.
@@ -157,13 +157,14 @@ const Rum = (() => {
     grupper(r, f, info);
     return { info, rader: rad, finns, bankar: r.bankar.map(b => ({ ...b, ...info[b.id] })) };
   }
-  function sitter() {                          // bara bänkar och elever som finns kvar. På utskriften är även de som är borta i dag med.
+  function sitter() {                          // bara bänkar och elever som finns kvar. Den som är borta i dag behåller sin plats.
     const p = plats(), ut = {};
-    rum().bankar.forEach(b => { const e = elev(p[b.id]); if (e && (e.har || S().skriver)) ut[b.id] = e; });
+    rum().bankar.forEach(b => { const e = elev(p[b.id]); if (e) ut[b.id] = e; });
     return ut;
   }
+  const narvarande = () => Object.fromEntries(Object.entries(sitter()).filter(([, e]) => e.har));   // reglerna räknas bara på dem som är här
   const godkanda = () => S().ok[nyckel()] ||= [];         // avsteg som läraren har godkänt i den här placeringen
-  const avsteg = () => Regler.avsteg(platsInfo(rum()), sitter());
+  const avsteg = () => Regler.avsteg(platsInfo(rum()), narvarande());
   const kvarstar = () => avsteg().filter(q => !godkanda().includes(q.id));
   function brott() { const ut = new Set(); kvarstar().forEach(q => { ut.add(q.a); if (Regler.arElev(q)) ut.add(q.b); }); return ut; }
   function slumpa() {
@@ -208,7 +209,7 @@ const Rum = (() => {
     const r = rum(), b = box([...r.pts, ...r.inner.flatMap(w => [w.a, w.b])]), esc = app.esc, vand = !bygger() && S().vand;
     const svg = $('sal'), M = 40, d = p => p.map((q, i) => (i ? 'L' : 'M') + q.x + ' ' + q.y).join('');
     if (!drag) svg.setAttribute('viewBox', `${b.x1 - M} ${b.y1 - M} ${b.x2 - b.x1 + 2 * M} ${b.y2 - b.y1 + 2 * M}`);
-    const s = bygger() ? {} : sitter(), vald = !bygger() && !S().visning && elev(elevVald), sal = platsInfo(r), { info } = sal, fel = bygger() || S().visning ? new Set() : brott(), G = GOLV[r.golv] || GOLV.ljust;
+    const s = bygger() ? {} : sitter(), har = bygger() ? {} : narvarande(), vald = elev(lyftId()), marks = !bygger() && !S().visning, sal = platsInfo(r), { info } = sal, fel = bygger() || narvaro() || S().visning ? new Set() : brott(), G = GOLV[r.golv] || GOLV.ljust;
     let brickor = '';
     let h = `<defs><pattern id="golv" width="160" height="40" patternUnits="userSpaceOnUse"><rect width="160" height="40" fill="${G.golv}"/>${G.planka ? `<path d="M0 0H160M0 20H160M40 0V20M120 20V40" stroke="${G.planka}" stroke-width="1.5"/>` : ''}</pattern></defs>`;
     h += `<g ${vand ? `transform="rotate(180 ${(b.x1 + b.x2) / 2} ${(b.y1 + b.y2) / 2})"` : ''}>`;
@@ -248,8 +249,9 @@ const Rum = (() => {
     }
     r.bankar.forEach((k, i) => {
       const e = s[k.id], rad = k.rot * Math.PI / 180, kl = ['grepp'];
-      if (sel.has(k.id) || (vald && e === vald)) kl.push('vald');
-      else if (vald) kl.push(['passar', 'nastan', 'passarej'][Regler.provaBank(vald, sal.bankar[i], sal, s)]);
+      if (sel.has(k.id) || (vald && e === vald)) kl.push(e && vald ? 'lyftfran' : 'vald');
+      else if (vald) kl.push(['passar', 'nastan', 'passarej'][Regler.provaBank(vald, sal.bankar[i], sal, har)]);
+      if (e && marks && !e.har) kl.push('borta'); else if (e?.sen && marks) kl.push('sen');
       if (!e && !bygger()) kl.push('tom');
       const brett = Math.min(BW / Math.max(.01, Math.abs(Math.cos(rad))), BH / Math.max(.01, Math.abs(Math.sin(rad)))) - 8;
       let { rader, st } = e ? passaNamn(e.namn, brett) : {}, tv = -k.rot - (vand ? 180 : 0);
@@ -257,7 +259,7 @@ const Rum = (() => {
         ({ rader, st } = passaNamn(e.namn, BW - 8)); const tot = (k.rot + (vand ? 180 : 0)) % 360; tv = tot > 90 && tot <= 270 ? 180 : 0;
       }
       h += `<g data-k="${k.id}" class="${kl.join(' ')}" transform="translate(${k.x} ${k.y}) rotate(${k.rot})"><rect class="stol" x="-19" y="${BH / 2 - 4}" width="38" height="17" rx="7"/><rect class="skiva" x="${-BW / 2 + 1}" y="${-BH / 2}" width="${BW - 2}" height="${BH}" rx="6"/>`;
-      if (e) h += `<g transform="rotate(${tv})">${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.1}" font-size="${st.toFixed(1)}">${esc(t)}</text>`).join('')}${!S().visning && las()[e.id] === k.id ? '<text y="22" font-size="10">låst</text>' : fel.has(e.id) ? '<text y="22" font-size="10" style="fill:#B64900">! regel</text>' : ''}</g>`;
+      if (e) h += `<g transform="rotate(${tv})">${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.1 - (marks && (!e.har || e.sen) ? 9 : 0)}" font-size="${st.toFixed(1)}">${esc(t)}</text>`).join('')}${marks && !e.har ? '<text y="19" font-size="14">borta</text>' : marks && e.sen ? `<text y="19" font-size="14">sen ${esc(e.sen)}</text>` : narvaro() ? '' : !S().visning && las()[e.id] === k.id ? '<text y="22" font-size="10">låst</text>' : fel.has(e.id) ? '<text y="22" font-size="10" style="fill:#B64900">! regel</text>' : ''}</g>`;
       h += '</g>';
     });
     if (vald) {                                // radnummer syns medan man sätter regler
@@ -277,11 +279,38 @@ const Rum = (() => {
     h += brickor;
     linjer.forEach(l => h += `<path class="hjalp" d="M${l.join(' ')}"/>`);
     if (ram) h += `<rect x="${Math.min(ram.x, ram.x2)}" y="${Math.min(ram.y, ram.y2)}" width="${Math.abs(ram.x2 - ram.x)}" height="${Math.abs(ram.y2 - ram.y)}" fill="rgba(93,89,102,.12)" stroke="var(--mark)" stroke-dasharray="6 5"/>`;
-    svg.innerHTML = h + '</g>';
+    svg.innerHTML = h + '</g>'; ritaLyft();
   }
 
+  /* ---------- Eleven som flyttas ----------
+     En namnlapp följer med pekaren, antingen medan man drar eller efter att man har klickat på eleven. */
+  const lyftId = () => S().flik !== 'placering' || S().visning ? null : drag?.typ === 'elev' && drag.rord ? plats()[drag.k] : elevVald;
+  const bankId = id => rum().bankar.find(b => plats()[b.id] === id)?.id;
+  function malbank(p) {                        // bänken under pekaren
+    const b = p && rum().bankar.map(b => ({ id: b.id, l: avst(b, p) })).sort((a, b) => a.l - b.l)[0];
+    return b?.l < 65 ? b.id : null;
+  }
+  function ritaLyft() {
+    const svg = $('sal'), e = elev(lyftId()); svg.querySelector('#lyft')?.remove();
+    svg.classList.toggle('lyfter', !!e); svg.querySelectorAll('.mal').forEach(g => g.classList.remove('mal'));
+    if (!e) return;
+    const hemma = bankId(e.id), p = lyftP || rum().bankar.find(b => b.id === hemma), mal = malbank(lyftP); if (!p) return;
+    if (mal && mal !== hemma) svg.querySelector(`[data-k="${mal}"]`).classList.add('mal');
+    const { rader, st } = passaNamn(e.namn, 100), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.id = 'lyft';
+    g.setAttribute('transform', `translate(${p.x} ${p.y})${S().vand ? ' rotate(180)' : ''} translate(0 -52) rotate(-3) scale(1.25)`);
+    g.innerHTML = `<rect x="-59" y="-25" width="118" height="50" rx="8"/>${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.2}" font-size="${(st * 1.1).toFixed(1)}">${app.esc(t)}</text>`).join('')}`;
+    svg.querySelector(':scope > g').append(g);
+  }
+  function flyttaElev(id, till) {              // sitter någon redan där byter de plats med varandra
+    minns(); const a = plats(), fran = bankId(id), annan = elev(a[till]);
+    Object.keys(a).forEach(k => { if (a[k] === id) delete a[k]; }); a[till] = id; delete las()[id];
+    if (annan) { delete las()[annan.id]; if (fran) a[fran] = annan.id; }
+    besked = !annan ? `${elev(id).namn} har fått en ny plats.` : fran ? `${elev(id).namn} och ${annan.namn} bytte plats.` : `${elev(id).namn} fick platsen. ${annan.namn} har ingen plats nu.`;
+  }
+  const slapp = () => { elevVald = null; lyftP = null; };
+
   function skrivUt() {                         // salen med alla namn, utan regler
-    const s = S(), fore = s.visning; s.visning = s.skriver = true; elevVald = null; rita();
+    const s = S(), fore = s.visning; s.visning = s.skriver = true; slapp(); rita();
     $('papperstitel').textContent = `${app.klassnamn()}, ${rum().namn}`;
     window.print(); s.visning = fore; s.skriver = false; rita();
   }
@@ -326,18 +355,19 @@ const Rum = (() => {
       $('m-namn').onchange = e => { if (e.target.value.trim()) { minns(); rum().namn = e.target.value.trim(); rita(); } };
       return;
     }
+    if (narvaro()) return ritaNarvaro(p);
     const e = elev(elevVald), s = sitter();
     if (!e) {
-      const sittande = new Set(Object.values(s).map(x => x.id)), topp = p.querySelector('.elevlista')?.scrollTop || 0, a = avsteg(), ok = godkanda(), lika = S().varva[S().klass] ? Regler.likaPar(platsInfo(rum()), s) : 0;
+      const sittande = new Set(Object.values(s).map(x => x.id)), topp = p.querySelector('.elevlista')?.scrollTop || 0, a = avsteg(), ok = godkanda(), lika = S().varva[S().klass] ? Regler.likaPar(platsInfo(rum()), narvarande()) : 0;
       const igen = parNu().filter(x => app.grannarForut().has(x)).length;
       p.innerHTML = `${a.length || lika || igen ? `<div class="avsteg"><h2>Avsteg</h2><ul>${a.sort((x, y) => Math.abs(y.niva) - Math.abs(x.niva)).map(q => `<li class="${ok.includes(q.id) ? 'godkand' : ''}"><span><b>${esc(elev(q.a).namn)}</b> ${esc(Regler.text(q).replace(/^(Måste|Helst inte|Helst|Får inte)/, x => x.toLowerCase() + ' sitta'))}</span><button class="pt-knapp pt-knapp--sekundar pt-knapp--liten" type="button" data-ok="${q.id}">${ok.includes(q.id) ? 'Ångra' : 'Godkänn'}</button></li>`).join('')}${lika ? `<li><span>${lika} bänkpar är inte blandade.</span></li>` : ''}${igen ? `<li><span>${igen} bänkpar har suttit ihop förut.</span></li>` : ''}</ul></div>` : ''}
-        <h2>${esc(app.klassnamn())}</h2><p>Klicka på en elev för att se var den passar.</p><ul class="elevlista">${app.elever().map(x => { const antal = Regler.forElev(x.id).length; return `<li><button type="button" data-e="${x.id}"><span class="${x.har ? '' : 'borta'}">${esc(x.namn)}</span>${antal || las()[x.id] ? `<small>${[las()[x.id] && 'Låst plats', antal && `${antal} ${antal === 1 ? 'regel' : 'regler'}`].filter(Boolean).join(', ')}</small>` : ''}${!x.har ? '<small>Borta i dag</small>' : sittande.has(x.id) ? '' : '<small>Har ingen plats</small>'}</button></li>`; }).join('')}</ul>${sparade().length ? `<div class="sparade"><h2>Sparade placeringar</h2><ul>${sparade().map(q => { const sal = S().rum.find(x => x.id === q.rumId); return `<li><button type="button" class="namnknapp" data-visa="${q.id}" ${sal ? '' : 'disabled'}>${q.datum}<small>${esc(sal ? sal.namn : 'Salen är borttagen')}</small></button><button type="button" class="bort" data-glom="${q.id}" aria-label="Ta bort placeringen ${q.datum}">✕</button></li>`; }).join('')}</ul></div>` : ''}`;
+        <h2>${esc(app.klassnamn())}</h2><p>Klicka på en elev för att flytta den eller skriva regler.</p><ul class="elevlista">${app.elever().map(x => { const antal = Regler.forElev(x.id).length; return `<li><button type="button" data-e="${x.id}"><span class="${x.har ? '' : 'borta'}">${esc(x.namn)}</span>${antal || las()[x.id] ? `<small>${[las()[x.id] && 'Låst plats', antal && `${antal} ${antal === 1 ? 'regel' : 'regler'}`].filter(Boolean).join(', ')}</small>` : ''}${!x.har ? '<small>Borta i dag</small>' : ''}${x.sen ? `<small>Kom sent, ${esc(x.sen)}</small>` : ''}${sittande.has(x.id) ? '' : '<small>Har ingen plats</small>'}</button></li>`; }).join('')}</ul>${sparade().length ? `<div class="sparade"><h2>Sparade placeringar</h2><ul>${sparade().map(q => { const sal = S().rum.find(x => x.id === q.rumId); return `<li><button type="button" class="namnknapp" data-visa="${q.id}" ${sal ? '' : 'disabled'}>${q.datum}<small>${esc(sal ? sal.namn : 'Salen är borttagen')}</small></button><button type="button" class="bort" data-glom="${q.id}" aria-label="Ta bort placeringen ${q.datum}">✕</button></li>`; }).join('')}</ul></div>` : ''}`;
       p.querySelector('.elevlista').scrollTop = topp;
       p.querySelector('.elevlista').onclick = v => { const b = v.target.closest('button'); if (b) { elevVald = b.dataset.e; rita(); $('r-klar').focus(); } };
       return;
     }
     const bank = Object.keys(s).find(k => s[k] === e), last = las()[e.id], b = Regler.brickor(e.id);
-    p.innerHTML = `<h2>${esc(e.namn)}</h2><p>Färgade bänkar följer alla regler, som de andra sitter nu. Du kan ändå sätta eleven var du vill.</p>
+    p.innerHTML = `<h2>${esc(e.namn)}</h2><p>Klicka på bänken där eleven ska sitta. Färgade bänkar följer alla regler, men du kan välja vilken du vill.</p>
       ${b ? `<div class="brickor block">${b}</div>` : ''}
       <div class="block"><span class="pt-etikett">Ny regel</span>${Regler.byggare(e.id)}</div>
       <div class="block pt-stapel"><button class="pt-knapp pt-knapp--sekundar" type="button" id="r-las" style="width:100%" ${bank || last ? '' : 'disabled'}>${last ? 'Lås upp platsen' : 'Lås på den här platsen'}</button>
@@ -346,22 +376,36 @@ const Rum = (() => {
     const andra = f => { minns(); f(); besked = ''; rita(); };
     $('r-las').onclick = () => andra(() => { if (last) delete las()[e.id]; else las()[e.id] = bank; });
     $('r-har').onclick = () => Klasser.sattBorta(e.id, e.har);
-    $('r-klar').onclick = () => { elevVald = null; rita(); };
+    $('r-klar').onclick = () => { slapp(); rita(); };
   }
+
+  /* ---------- Närvaro ---------- */
+  function ritaNarvaro(p) {
+    const esc = app.esc, alla = app.elever(), s = new Set(Object.values(sitter()).map(e => e.id)), borta = alla.filter(e => !e.har), sena = alla.filter(e => e.sen);
+    const del = (rubrik, lista, info) => lista.length ? `<h3>${rubrik}</h3><ul class="elevlista fri">${lista.map(e => `<li><button type="button" data-n="${e.id}">${esc(e.namn)}${info(e) ? `<small>${esc(info(e))}</small>` : ''}</button></li>`).join('')}</ul>` : '';
+    p.innerHTML = `<h2>${esc(app.klassnamn())}</h2><p class="antal"><b>${alla.length - borta.length}</b> av ${alla.length} är här</p>
+      <p class="pt-muted">Klicka på en bänk: en gång för borta, en gång till för sen, en tredje gång för här.</p>
+      ${del('Borta', borta, () => '')}${del('Sena', sena, e => 'Kom ' + e.sen)}${del('Utan plats i salen', alla.filter(e => !s.has(e.id) && e.har && !e.sen), () => '')}
+      <button class="pt-knapp pt-knapp--sekundar" type="button" id="n-ny" style="width:100%;margin-top:20px" ${borta.length || sena.length ? '' : 'disabled'}>Ny lektion, alla är här</button>
+      <p class="pt-muted" style="margin:12px 0 0">Gäller bara i dag och sparas bara på den här datorn.</p>`;
+    $('n-ny').onclick = () => Klasser.sattNarvaro(alla.map(e => e.id), 'har');
+    p.querySelectorAll('[data-n]').forEach(b => b.onclick = () => nastaLage(elev(b.dataset.n)));
+  }
+  const nastaLage = e => Klasser.sattNarvaro(e.id, !e.har ? 'sen' : e.sen ? 'har' : 'borta');
 
   function rita() {
     app.spara();
     const s = S(), visa = !bygger() && s.visning, tomt = !app.elever().length;
     document.documentElement.classList.toggle('visning', visa);
-    $('salval').hidden = !['klassrum', 'placering'].includes(s.flik);
+    $('salval').hidden = !['klassrum', 'placering', 'narvaro'].includes(s.flik);
     if ($('salval').hidden) return;
-    $('bygg').hidden = !bygger(); $('placera').hidden = bygger(); $('panel').hidden = visa;
+    $('bygg').hidden = !bygger(); $('placera').hidden = bygger() || narvaro(); $('panel').hidden = visa;
     $('rumsyta').className = 'tva' + (visa ? ' stort' : '');
     $('rumval').innerHTML = s.rum.map(r => `<option value="${r.id}" ${r.id === s.rumId ? 'selected' : ''}>${app.esc(r.namn)}</option>`).join('');
     document.querySelectorAll('[data-angra]').forEach(b => b.disabled = !historik.length);
     $('vand').textContent = s.vand ? 'Elevernas vy' : 'Lärarens vy'; $('visa').textContent = visa ? 'Tillbaka' : 'Visa för klassen';
     $('grupper').setAttribute('aria-pressed', !!s.grupper);
-    $('besked').textContent = visa ? '' : besked || (tomt ? 'Lägg till elever under Klasslistor först.' : Object.keys(sitter()).length ? 'Dra en elev till en annan bänk för att byta plats.' : 'Tryck på Slumpa placering för att börja.');
+    $('besked').textContent = visa ? '' : elev(elevVald) ? `Du flyttar ${elev(elevVald).namn}. Klicka på en bänk, eller bredvid för att lägga tillbaka.` : besked || (tomt ? 'Lägg till elever under Klasslistor först.' : Object.keys(sitter()).length ? 'Dra en elev till en annan bänk, eller klicka på eleven och sedan på bänken.' : 'Tryck på Slumpa placering för att börja.');
     $('slumpa').disabled = tomt; $('sparaplats').disabled = $('skrivut').disabled = !Object.keys(plats()).length;
     ritaValrad(); ritaPanel(); passaHojd(); ritaSal();
   }
@@ -409,7 +453,12 @@ const Rum = (() => {
     $('sal').parentNode.classList.add('mus');   // fokusring visas bara när man använder tangentbordet
     const k = ev.target.closest('[data-k]')?.dataset.k, p = punkt(ev), r = rum();
     ev.preventDefault(); $('sal').focus({ preventScroll: true }); $('sal').setPointerCapture(ev.pointerId);
-    if (!bygger()) { if (k?.[0] === 'b') drag = { typ: 'elev', k, p }; return; }
+    if (narvaro()) { const e = k?.[0] === 'b' && sitter()[k]; if (e) nastaLage(e); return; }
+    if (!bygger()) {
+      if (elev(elevVald)) drag = { typ: 'slapp' };
+      else if (k?.[0] === 'b' && sitter()[k]) drag = { typ: 'elev', k, p };
+      return;
+    }
     const fore = JSON.stringify(S());
     if (!k) { if (!ev.shiftKey) sel.clear(); drag = { typ: 'ram', fore }; ram = { x: p.x, y: p.y, x2: p.x, y2: p.y }; return rita(); }
     if (k[0] === 'n') { minns(); const i = +k.slice(1), q = r.pts[(i + 1) % r.pts.length], a = r.pts[i]; r.pts.splice(i + 1, 0, { x: (a.x + q.x) / 2, y: (a.y + q.y) / 2 }); sel = new Set(['h' + (i + 1)]); drag = { typ: 'horn', i: i + 1, fore: null }; return rita(); }
@@ -424,9 +473,14 @@ const Rum = (() => {
   }
   const jamn = v => Math.round(v / 10) * 10;
   function flytta(ev) {
+    if (elevVald && !bygger() && drag?.typ !== 'elev') { lyftP = punkt(ev); return ritaLyft(); }
     if (!drag) return; const p = punkt(ev), r = rum(); linjer = [];
     if (drag.typ === 'ram') { ram.x2 = p.x; ram.y2 = p.y; return ritaSal(); }
-    if (drag.typ === 'elev') { if (avst(p, drag.p) > 8 && sitter()[drag.k]) { drag.rord = true; const g = $('sal').querySelector(`[data-k="${drag.k}"]`), b = r.bankar.find(q => q.id === drag.k); g.parentNode.append(g); g.style.pointerEvents = 'none'; g.setAttribute('transform', `translate(${b.x + p.x - drag.p.x} ${b.y + p.y - drag.p.y}) rotate(${b.rot})`); } return; }
+    if (drag.typ === 'elev') {
+      lyftP = p; if (drag.rord) return ritaLyft();
+      if (avst(p, drag.p) > 8) { drag.rord = true; ritaSal(); }
+      return;
+    }
     drag.rord = true;
     if (drag.typ === 'horn' || drag.typ === 'ande') {
       const m = drag.typ === 'horn' ? r.pts[drag.i] : drag.w[drag.x]; m.x = jamn(p.x); m.y = jamn(p.y);
@@ -463,17 +517,11 @@ const Rum = (() => {
   }
   function upp(ev) {
     if (!drag) return; const d = drag, r = rum(); drag = null; linjer = [];
-    if (d.typ === 'elev') {
-      const p = punkt(ev), s = sitter();
-      if (d.rord) {
-        const mal = r.bankar.map(b => ({ b, l: avst(b, p) })).sort((a, b) => a.l - b.l)[0];
-        if (mal.l < 65 && mal.b.id !== d.k) { minns(); const a = plats(), x = s[d.k].id, y = s[mal.b.id]?.id; a[mal.b.id] = x; if (y) a[d.k] = y; else delete a[d.k]; [x, y].forEach(i => i && delete las()[i]); besked = ''; }
-      } else {
-        const e = s[d.k];
-        if (e) elevVald = elevVald === e.id ? null : e.id;
-        else if (elev(elevVald)?.har) { minns(); const a = plats(); Object.keys(a).forEach(k => { if (a[k] === elevVald) delete a[k]; }); a[d.k] = elevVald; delete las()[elevVald]; besked = ''; }
-      }
-      return rita();
+    if (d.typ === 'elev' || d.typ === 'slapp') {
+      const p = punkt(ev), id = d.typ === 'elev' ? plats()[d.k] : elevVald, mal = malbank(p);
+      if (d.typ === 'elev' && !d.rord) { elevVald = id; lyftP = p; besked = ''; return rita(); }   // ett klick lyfter eleven
+      besked = ''; if (mal && mal !== bankId(id)) flyttaElev(id, mal);
+      slapp(); return rita();
     }
     if (d.typ === 'ram') { const q = { x1: Math.min(ram.x, ram.x2), x2: Math.max(ram.x, ram.x2), y1: Math.min(ram.y, ram.y2), y2: Math.max(ram.y, ram.y2) }; r.bankar.forEach(b => { if (b.x > q.x1 && b.x < q.x2 && b.y > q.y1 && b.y < q.y2) sel.add(b.id); }); r.saker.forEach(b => { if (MOBEL[b.typ] && b.x > q.x1 && b.x < q.x2 && b.y > q.y1 && b.y < q.y2) sel.add(b.id); }); ram = null; return rita(); }
     if (d.rord && d.fore) historik.push(d.fore);
@@ -482,7 +530,7 @@ const Rum = (() => {
   }
   function tangent(ev) {
     $('sal').parentNode.classList.remove('mus');
-    if (!bygger()) { if (ev.key === 'Escape' && (elevVald || S().visning)) { elevVald = null; S().visning = false; app.rita(); } return; }
+    if (!bygger()) { if (ev.key === 'Escape' && (elevVald || S().visning)) { slapp(); S().visning = false; app.rita(); } return; }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); return angra(); }
     if (!sel.size) return;
     const r = rum(), pil = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[ev.key];
@@ -498,7 +546,9 @@ const Rum = (() => {
   function start(a) {
     app = a; const s = $('sal');
     s.addEventListener('pointerdown', ner); s.addEventListener('pointermove', flytta); s.addEventListener('pointerup', upp);
-    s.addEventListener('pointercancel', () => { drag = null; ram = null; linjer = []; rita(); }); s.addEventListener('keydown', tangent);
+    s.addEventListener('pointerleave', () => { if (elevVald && !drag) { lyftP = null; ritaLyft(); } });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && elevVald) { slapp(); rita(); } });
+    s.addEventListener('pointercancel', () => { drag = null; lyftP = null; ram = null; linjer = []; rita(); }); s.addEventListener('keydown', tangent);
     $('valrad').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { gor(b.dataset.g); s.focus({ preventScroll: true }); } };
     $('valrad').onchange = e => {
       const f = e.target.dataset.m, k = rum().saker.find(q => sel.has(q.id)); if (!f || !k) return; minns();
@@ -508,11 +558,11 @@ const Rum = (() => {
     $('panel').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { lagg(b.dataset.l); s.focus({ preventScroll: true }); } });
     $('panel').addEventListener('toggle', e => { if (e.target.dataset.del) oppna[e.target.dataset.del] = e.target.open; }, true);
     window.addEventListener('resize', passaHojd); window.addEventListener('load', passaHojd);
-    $('rumval').onchange = e => { S().rumId = e.target.value; sel.clear(); elevVald = null; besked = ''; rita(); };
+    $('rumval').onchange = e => { S().rumId = e.target.value; sel.clear(); slapp(); besked = ''; rita(); };
     document.querySelectorAll('[data-angra]').forEach(b => b.onclick = angra);
-    $('slumpa').onclick = () => { elevVald = null; besked = slumpa(); rita(); };
+    $('slumpa').onclick = () => { slapp(); besked = slumpa(); rita(); };
     $('vand').onclick = () => { S().vand = !S().vand; rita(); };
-    $('visa').onclick = () => { S().visning = !S().visning; elevVald = null; rita(); };
+    $('visa').onclick = () => { S().visning = !S().visning; slapp(); rita(); };
     Regler.koppla($('panel'), () => elevVald, () => { besked = ''; rita(); });
     $('panel').addEventListener('click', e => { const b = e.target.closest('[data-ok]'); if (!b) return; minns(); const i = +b.dataset.ok, g = godkanda(); S().ok[nyckel()] = g.includes(i) ? g.filter(x => x !== i) : [...g, i]; rita(); });
     $('panel').addEventListener('click', e => {
@@ -524,5 +574,5 @@ const Rum = (() => {
     $('sparaplats').onclick = sparaPlacering; $('skrivut').onclick = skrivUt;
     document.fonts?.load('500 16px Lexend').then(() => rita());
   }
-  return { standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); elevVald = null; besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
+  return { standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); slapp(); besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
 })();

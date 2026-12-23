@@ -77,12 +77,20 @@ const Klasser = (() => {
     return { antal, fanns };
   }
 
-  /* ---------- Borta i dag. Töms av sig själv nästa dag. ---------- */
-  const borta = () => { const b = las(NYCKEL.borta, {}); return new Set(b.datum === idag() ? b.elever : []); };
-  function sattBorta(elevId, arBorta) {
-    const b = borta(); arBorta ? b.add(elevId) : b.delete(elevId);
-    skriv(NYCKEL.borta, { datum: idag(), elever: [...b] });
+  /* ---------- Närvaro i dag: här, borta eller sen. Töms av sig själv nästa dag, ingen historik sparas. ---------- */
+  const narvaro = () => { const b = las(NYCKEL.borta, {}); return b.datum === idag() ? { elever: b.elever || [], sena: b.sena || {} } : { elever: [], sena: {} }; };
+  const borta = () => new Set(narvaro().elever);
+  const sena = () => narvaro().sena;           // elevens id: klockslag, till exempel "10:07"
+  function sattNarvaro(elevIdn, lage) {        // lage: 'har', 'borta' eller 'sen'. elevIdn: ett id eller en lista med id.
+    const n = narvaro(), b = new Set(n.elever);
+    [elevIdn].flat().forEach(id => {
+      b.delete(id); delete n.sena[id];
+      if (lage === 'borta') b.add(id);
+      if (lage === 'sen') n.sena[id] = new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+    });
+    skriv(NYCKEL.borta, { datum: idag(), elever: [...b], sena: n.sena });
   }
+  const sattBorta = (elevId, arBorta) => sattNarvaro(elevId, arBorta ? 'borta' : 'har');
 
   /* ---------- Säkerhetskopia ---------- */
   const kopia = () => ({ typ: 'lararverktyg-klasser', version: 2, skapad: new Date().toISOString(), klasser: alla(), placering: las(PLACERING, null) });
@@ -148,5 +156,5 @@ const Klasser = (() => {
   }
 
   window.addEventListener('storage', e => { if (e.storageArea !== MINNE) return; if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
-  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sattBorta, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();
