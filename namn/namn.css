@@ -29,7 +29,7 @@
 kbd { display: inline-block; min-width: 30px; padding: 2px 8px; border: 1.5px solid var(--border); border-bottom-width: 3px; border-radius: 6px; background: var(--surface2); color: var(--text); font: 500 .9rem var(--font-body); text-align: center; }
 
 /* Det lilla fönstret */
-body.liten { display: flex; flex-direction: column; height: 100vh; min-height: 0; margin: 0; padding: 10px 12px; gap: 8px; box-sizing: border-box; overflow: hidden; background: var(--surface); }
+body.liten { display: flex; flex-direction: column; height: 100vh; min-height: 0; margin: 0; padding: 10px 12px; gap: 8px; box-sizing: border-box; overflow: hidden; background: var(--surface); border-top: 6px solid; border-image: var(--banner-line) 1; }
 .liten .namnet { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; }
 .liten .rad { display: flex; gap: 8px; align-items: center; }
 .liten .rad .pt-knapp { min-height: 44px; padding: 8px 14px; white-space: nowrap; }
