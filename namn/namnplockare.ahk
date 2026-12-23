@@ -60,30 +60,41 @@ Skicka(tangent) {
     }
 }
 
-; Det lilla fönstret ligger alltid överst. Finns det inte används fliken Namnplockare, om den är framme i sitt fönster.
+; Tangenterna går till det lilla fönstret. Finns det inte används fliken Namnplockare, om den är framme i sitt fönster.
 HittaFonster() {
-    overst := 0, vanligt := 0
+    if fonster := LitetFonster()
+        return fonster
+    for id in Webblasarfonster()
+        if InStr(WinGetTitle("ahk_id " id), "Namnplockare")
+            return id
+    return 0
+}
+
+; Det lilla fönstret heter bara "Namnplockare". Vanliga fönster har webbläsarens namn efter, till exempel "Namnplockare - Google Chrome".
+; Som reserv duger ett litet webbläsarfönster som heter något med Namnplockare eller ligger överst.
+LitetFonster() {
+    reserv := 0
     for id in Webblasarfonster() {
-        heter := InStr(WinGetTitle("ahk_id " id), "Namnplockare")
-        if LiggerOverst(id) {
-            if heter
-                return id
-            overst := id
-        } else if heter
-            vanligt := id
+        titel := WinGetTitle("ahk_id " id)
+        if (Trim(titel) = "Namnplockare")
+            return id
+        WinGetPos(, , &b, &h, "ahk_id " id)
+        if ((LiggerOverst(id) || InStr(titel, "Namnplockare")) && b < A_ScreenWidth / 2 && h < A_ScreenHeight / 2)
+            reserv := id
     }
-    return overst ? overst : vanligt
+    return reserv
 }
 
 ; Klipper bort allt utom själva sidan. Ramen finns kvar men syns inte, och kommer tillbaka när man trycker igen.
 ; Vill du ändra storlek: visa ramen, dra i kanten och dölj den igen.
 VaxlaRam() {
     static dolda := Map()
-    fonster := HittaFonster()
-    if (!fonster || !LiggerOverst(fonster)) {   ; klipp aldrig i ett vanligt webbläsarfönster
-        Tips("Hittar inte det lilla fönstret. Öppna det först.")
+    fonster := LitetFonster()       ; klipp aldrig i ett vanligt webbläsarfönster
+    if !fonster {
+        Felsok()
         return
     }
+    WinSetAlwaysOnTop(true, "ahk_id " fonster)  ; PowerToys kan ha tagit bort det
     if dolda.Has(fonster) {
         WinSetRegion(, "ahk_id " fonster)
         dolda.Delete(fonster)
@@ -102,7 +113,7 @@ VaxlaRam() {
 
 MusenArOverFonstret() {
     MouseGetPos(, , &under)
-    return under && under = HittaFonster() && LiggerOverst(under)
+    return under && under = LitetFonster()
 }
 
 FlyttaMedMusen() {
@@ -120,21 +131,26 @@ FlyttaMedMusen() {
 Webblasarfonster() {
     lista := []
     for id in WinGetList("ahk_class Chrome_WidgetWin_1") {
-        program := WinGetProcessName("ahk_id " id)
-        if (program = "msedge.exe" || program = "chrome.exe")
-            lista.Push(id)
+        try {
+            if InStr("|msedge.exe|chrome.exe|brave.exe|vivaldi.exe|opera.exe|", "|" WinGetProcessName("ahk_id " id) "|")
+                lista.Push(id)
+        }
     }
     return lista
 }
 
 LiggerOverst(id) => WinGetExStyle("ahk_id " id) & 0x8
 
+; Visar inte vad andra flikar heter, så att rutan går bra att skicka vidare.
 Felsok() {
     text := ""
-    for id in Webblasarfonster()
-        text .= (LiggerOverst(id) ? "[överst] " : "[vanligt] ") WinGetTitle("ahk_id " id) "`n"
-    vald := HittaFonster()
-    MsgBox("Webbläsarfönster:`n" (text ? text : "inga`n") "`nTangenterna skickas till:`n" (vald ? WinGetTitle("ahk_id " vald) : "inget"), "Namnplockaren")
+    for id in Webblasarfonster() {
+        titel := WinGetTitle("ahk_id " id)
+        WinGetPos(, , &b, &h, "ahk_id " id)
+        text .= WinGetProcessName("ahk_id " id) ", " b " x " h ", " (LiggerOverst(id) ? "överst, " : "") (InStr(titel, "Namnplockare") ? titel : "annan sida") "`n"
+    }
+    MsgBox("Det lilla fönstret: " (LitetFonster() ? "hittat" : "hittas inte. Tryck på Öppna litet fönster på sidan, i Edge eller Chrome.")
+        . "`n`nWebbläsarfönster:`n" (text ? text : "inga"), "Namnplockaren")
 }
 
 Tips(text) {
