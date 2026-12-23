@@ -11,7 +11,7 @@
   <link rel="manifest" href="../app.webmanifest">
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=9">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=10">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
   <style>
     .elevlista { list-style: none; margin: 16px 0 0; padding: 0; }
@@ -60,8 +60,16 @@
           <button class="pt-knapp hel" type="button" id="laggtill" style="margin-top:12px">Lägg till</button>
         </div>
         <div class="block">
-          <h2>Säkerhetskopia</h2>
-          <p>Klasser, salar, regler och placeringar finns bara i den här webbläsaren. Spara en fil ibland, eller för att flytta dem till en annan dator.</p>
+          <h2>Klasslistor i Excel</h2>
+          <p>Filen har klass, namn och flicka/pojke, inget annat. Den går att ändra i Excel och läsa in igen.</p>
+          <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="excelin">Läs in från Excel</button>
+          <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="excelut" style="margin-top:8px">Spara som Excel</button>
+          <button class="pt-knapp pt-knapp--diskret hel" type="button" id="mall" style="margin-top:8px">Hämta en tom mall</button>
+          <input type="file" id="excelfil" accept=".xlsx" hidden>
+        </div>
+        <div class="block">
+          <h2>Säkerhetskopia av allt</h2>
+          <p>Klasser, salar, regler och placeringar finns bara i den här webbläsaren. Spara en fil ibland, eller för att flytta allt till en annan dator.</p>
           <p class="pt-muted" id="senast"></p>
           <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="spara">Spara till fil</button>
           <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="oppna" style="margin-top:8px">Läs in från fil</button>
@@ -70,7 +78,7 @@
       </aside>
 
       <section class="pt-kort">
-        <div id="tom"><h2>Ingen klass än</h2><p>Tryck på Ny klass för att börja.</p></div>
+        <div id="tom"><h2>Ingen klass än</h2><p>Tryck på Ny klass för att börja, eller läs in en Excel-fil med färdiga klasser.</p></div>
         <div id="klass">
           <label class="pt-etikett" for="klassnamn">Klassens namn</label>
           <input class="falt" id="klassnamn" maxlength="40" autocomplete="off">
@@ -85,8 +93,9 @@
   <footer class="pt-sidfot">
     <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
   </footer>
-<script src="../gemensamt/demo.js?v=9"></script>
-<script src="../gemensamt/klasser.js?v=9"></script>
+<script src="../gemensamt/demo.js?v=10"></script>
+<script src="../gemensamt/klasser.js?v=10"></script>
+<script src="../gemensamt/excel.js?v=10"></script>
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -107,7 +116,7 @@
     $('klasser').innerHTML = alla.map(x => `<button class="pt-pill" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.namn)}</button>`).join('');
     $('hamta').hidden = !gamla.length;
     $('hamtatext').textContent = `Här finns ${gamla.map(x => x.namn).join(', ')} från de gamla verktygen. De ligger kvar där också.`;
-    $('lagg').hidden = $('klass').hidden = !k; $('tom').hidden = !!k; $('spara').disabled = !alla.length;
+    $('lagg').hidden = $('klass').hidden = !k; $('tom').hidden = !!k; $('spara').disabled = $('excelut').disabled = !alla.length;
     const senast = Klasser.senasteKopia(); $('senast').textContent = senast ? `Senast sparad ${senast}.` : 'Ingen fil sparad än.';
     if (!k) return;
     if (document.activeElement !== $('klassnamn')) $('klassnamn').value = k.namn;
@@ -140,11 +149,23 @@
   $('angra').onclick = () => { Klasser.aterstall(fore); sag('Ångrat.'); };
   $('hamtaknapp').onclick = () => { const n = Klasser.gamla().length; gor(Klasser.hamtaGamla, n === 1 ? '1 klass hämtad.' : `${n} klasser hämtade.`); };
 
-  $('spara').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(Klasser.kopia(), null, 2)], { type: 'application/json' }));
-    a.download = `klasser-kopia-${Demo.pa ? 'demo-' : ''}${new Date().toLocaleDateString('sv-SE')}.json`; a.click();
+  function sparaFil(blob, namn) {              // filen skapas här i webbläsaren och hamnar bland hämtade filer
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = namn; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+  const datum = () => (Demo.pa ? 'demo-' : '') + new Date().toLocaleDateString('sv-SE');
+
+  $('excelut').onclick = () => { sparaFil(Excel.skapa(Klasser.alla()), `klasslistor-${datum()}.xlsx`); sag('Excel-filen hamnar bland dina hämtade filer. Den innehåller elevnamn, så förvara den säkert.'); };
+  $('mall').onclick = () => { sparaFil(Excel.skapa([]), 'klasslistor-mall.xlsx'); sag('Mallen hamnar bland dina hämtade filer. Den är tom, så den går bra att dela med kollegor.'); };
+  $('excelin').onclick = () => $('excelfil').click();
+  $('excelfil').onchange = async e => {
+    const fil = e.target.files[0]; e.target.value = ''; if (!fil) return;
+    let klasser; try { klasser = await Excel.las(fil); } catch (x) { return sag(x.visa ? x.message : 'Det gick inte att läsa Excel-filen. Inget har ändrats.'); }
+    gor(() => Klasser.laggTillKlasser(klasser), svar => 'Inläst: ' + svar.map(k => `${k.namn} (${k.antal} nya${k.fanns ? `, ${k.fanns} fanns redan` : ''})`).join(', ') + '.');
+  };
+
+  $('spara').onclick = () => {
+    sparaFil(new Blob([JSON.stringify(Klasser.kopia(), null, 2)], { type: 'application/json' }), `lararverktyg-kopia-${datum()}.json`);
     Klasser.kopiaSparad(); sag('Filen hamnar bland dina hämtade filer. Den innehåller elevnamn och regler, så förvara den säkert.');
   };
   $('oppna').onclick = () => $('fil').click();

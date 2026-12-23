@@ -4,7 +4,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 
 | Mapp | Innehåll |
 |---|---|
-| `klasser/` | Klasslistor: klistra in från Excel, redigera, säkerhetskopiera |
+| `klasser/` | Klasslistor: klistra in eller läs in från Excel, redigera, spara som Excel, säkerhetskopiera |
 | `namn/` | Namnplockare, även som litet fönster ovanpå andra program |
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
@@ -27,7 +27,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=9`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=10`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

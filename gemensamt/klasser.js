@@ -50,22 +50,23 @@ const Klasser = (() => {
   const taBortElev = (id, elevId) => andra(id, k => k.elever = k.elever.filter(e => e.id !== elevId));
 
   /* Text från Excel: en elev per rad. En kolumn med flicka/pojke känns igen, övriga kolumner blir namnet. */
+  const KONORD = { f: 'f', flicka: 'f', k: 'f', kvinna: 'f', p: 'p', pojke: 'p', m: 'p', man: 'p', annat: 'a' };
+  const konAv = ord => KONORD[String(ord || '').trim().toLowerCase()] || '';
   function tolka(text) {
-    const kon = { f: 'f', flicka: 'f', k: 'f', kvinna: 'f', p: 'p', pojke: 'p', m: 'p', man: 'p', annat: 'a' };
     const ut = [];
     text.split(/\r?\n/).forEach((rad, i) => {
       const celler = rad.split('\t').map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      const k = celler.length > 1 ? celler.findIndex(c => kon[c.toLowerCase()]) : -1;
+      const k = celler.length > 1 ? celler.findIndex(konAv) : -1;
       const namn = celler.filter((_, j) => j !== k).join(' ');
       if (!namn || (i === 0 && /^(namn|elev|elever|förnamn|efternamn)( |$)/i.test(namn))) return;   // hoppa över rubrikraden
-      ut.push({ namn, kon: k < 0 ? '' : kon[celler[k].toLowerCase()] });
+      ut.push({ namn, kon: k < 0 ? '' : konAv(celler[k]) });
     });
     return ut;
   }
 
   /* Klistrar man in samma lista igen läggs bara de nya till. Två elever med samma namn i listan blir två elever. */
-  function laggTill(id, text) {
-    const nya = tolka(text); let antal = 0, fanns = 0;
+  function laggTill(id, nya) {                 // nya: inklistrad text eller en lista [{ namn, kon }]
+    if (typeof nya === 'string') nya = tolka(nya); let antal = 0, fanns = 0;
     andra(id, k => {
       const kvar = [...k.elever];
       nya.forEach(n => {
@@ -75,6 +76,14 @@ const Klasser = (() => {
       });
     });
     return { antal, fanns };
+  }
+
+  /* Klasser från en Excel-fil. Finns klassen redan läggs bara nya elever till, ingen tas bort. */
+  function laggTillKlasser(klasser) {
+    return klasser.map(k => {
+      const fanns = alla().find(x => x.namn.toLowerCase() === k.namn.toLowerCase()), id = (fanns || ny(k.namn)).id;
+      return { namn: k.namn, ny: !fanns, ...laggTill(id, k.elever) };
+    });
   }
 
   /* ---------- Närvaro i dag: här, borta eller sen. Töms av sig själv nästa dag, ingen historik sparas. ---------- */
@@ -156,5 +165,5 @@ const Klasser = (() => {
   }
 
   window.addEventListener('storage', e => { if (e.storageArea !== MINNE) return; if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
-  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  return { KON, PLACERING, MINNE, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, laggTillKlasser, konAv, borta, sena, sattBorta, sattNarvaro, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();
