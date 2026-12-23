@@ -25,7 +25,8 @@ function dra() {
   const elev = lista[Math.floor(Math.random() * lista.length)];
   drar = true; dragen = null; rita();
   $('burk').classList.add('skakar');
-  setTimeout(() => {
+  // Det lilla fönstret har en egen klocka. Sidans klocka går långsamt när fliken ligger i bakgrunden.
+  (liten || window).setTimeout(() => {
     $('burk').classList.remove('skakar');
     drar = false;
     if (Klasser.aktiv()?.id !== klass.id) return rita();      // klassen byttes under tiden
@@ -98,7 +99,8 @@ async function oppnaLiten() {
   liten = w;
   const om = () => liten && ritaLiten(lage());
   w.addEventListener('resize', om);
-  w.addEventListener('pagehide', () => { liten = null; $('popup').textContent = 'Öppna litet fönster'; });
+  d.addEventListener('keydown', tangent);
+  w.addEventListener('pagehide', () => { liten = null; if (drar) { drar = false; $('burk').classList.remove('skakar'); rita(); } $('popup').textContent = 'Öppna litet fönster'; });
   d.querySelectorAll('link').forEach(s => s.addEventListener('load', om)); d.fonts?.addEventListener('loadingdone', om);
   $('popup').textContent = 'Stäng litet fönster';
   om(); d.getElementById('dra').focus();
@@ -110,7 +112,19 @@ function ritaLiten(l) {
   skrivNamn(id('namnet'), l, Math.min(120, liten.innerHeight * .4));
 }
 
+/* ---------- Snabbtangenter ----------
+   Bokstäverna fungerar när namnplockaren är aktiv. F13 till F15 finns inte på vanliga tangentbord och
+   krockar därför inte med något. Dem skickar AutoHotkey-skriptet (namnplockare.ahk) när PowerPoint är framme. */
+const TANGENTER = { d: dra, b: arBorta, o: borjaOm, l: () => $('popup').click(), F13: dra, F14: arBorta, F15: borjaOm };
+
+function tangent(e) {
+  const namn = e.key.length === 1 ? e.key.toLowerCase() : e.key, gor = TANGENTER[namn];
+  if (!gor || e.repeat || (namn.length === 1 && (e.ctrlKey || e.altKey || e.metaKey))) return;
+  e.preventDefault(); gor();
+}
+
 /* ---------- Händelser ---------- */
+document.addEventListener('keydown', tangent);
 $('klasser').onclick = e => { const b = e.target.closest('button'); if (b) { dragen = null; Klasser.valj(b.dataset.id); } };
 $('elever').onclick = e => { const b = e.target.closest('button'); if (b) Klasser.sattBorta(b.dataset.id, b.getAttribute('aria-pressed') === 'true'); };
 $('dra').onclick = dra; $('arborta').onclick = arBorta; $('omstart').onclick = borjaOm; $('igen').onchange = rita;
