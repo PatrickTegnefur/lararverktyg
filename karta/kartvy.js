@@ -164,8 +164,8 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     const p = tillKarta(e.clientX, e.clientY), enhet = enhetPerPixel();
     const yta = e.target.closest('[data-id]');
     /* Prickar är små: ta den närmaste inom räckhåll i stället för att kräva en perfekt träff */
-    /* När markörerna är många (hela världen) ska de inte ta klick från grannländerna */
-    const iAnnatLand = punkter.length > 60 && arLand(typ) && yta && yta.matches('.land');
+    /* Utanför Europa ligger markörerna tätt intill små länder (Palestina och Jordanien), så där räknas bara träff på själva markören */
+    const iAnnatLand = KARTA.kod !== 'eu' && arLand(typ) && yta && yta.matches('.land');
     const racka = iAnnatLand ? 0 : { stader: 24, hav: 12 }[typ] || 8;
     let narmast = null, bast = racka * enhet;
     for (const { c, id } of punkter) {
