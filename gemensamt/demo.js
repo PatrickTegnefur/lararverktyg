@@ -5,8 +5,9 @@
    De riktiga klasserna ligger i localStorage och läses aldrig i demoläget.
    Filen måste laddas före klasser.js. Alla namn är påhittade. */
 const Demo = (() => {
+  const ROT = document.currentScript.src.replace(/gemensamt\/demo\.js.*/, '');   // mappen med alla verktyg
   const FLAGGA = 'lv-demo', minne = sessionStorage;
-  if (new URLSearchParams(location.search).has('demo') && !minne.getItem(FLAGGA)) { fyll(); minne.setItem(FLAGGA, '1'); }
+  if (new URLSearchParams(location.search).has('demo') && !(minne.getItem(FLAGGA) && minne.getItem('lv-klasser'))) { fyll(); minne.setItem(FLAGGA, '1'); }
   const pa = minne.getItem(FLAGGA) === '1';
 
   function fyll() {
@@ -33,6 +34,8 @@ const Demo = (() => {
     rad.innerHTML = '<p><b>Demoläge.</b> Alla elever är påhittade och allt försvinner när fliken stängs.</p><button class="pt-knapp pt-knapp--sekundar" type="button">Avsluta demo</button>';
     rad.querySelector('button').onclick = avsluta;
     document.querySelector('.pt-banner').after(rad);
+    // Länkarna mellan verktygen behåller ?demo, så att demot fungerar även om en länk öppnas i en ny flik
+    document.querySelectorAll('a[href]').forEach(a => { const u = new URL(a.href); if (u.origin === location.origin && u.pathname.startsWith(new URL(ROT).pathname)) { u.search = '?demo'; a.href = u.href; } });
   });
   return { pa, minne: pa ? minne : localStorage };
 })();
