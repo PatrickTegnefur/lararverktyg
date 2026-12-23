@@ -1,0 +1,89 @@
+/* Kartövningar: det som inte finns i PT Design 2.0 (pt.css) */
+:root { --hav: var(--bla-ljus); --land: var(--surface); --grannland: var(--gra-ljus); --grans: var(--gra); }
+:root[data-theme="dark"] { --hav: #1d2733; --land: #4a4a4a; --grannland: #333333; --grans: #8A869A; }
+
+/* Kartan */
+.kartruta { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--hav); }
+.karta { display: block; width: 100%; aspect-ratio: 1000 / 827; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.karta path { stroke: var(--grans); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.karta .ovrigt { fill: var(--grannland); stroke: none; }
+.karta .sjo { fill: var(--hav); stroke: none; pointer-events: none; }
+.karta .land { fill: var(--land); }
+.karta .markor { fill: var(--land); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.karta .stad { fill: var(--text); stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.karta .klickbar { cursor: pointer; }
+.karta .land.klickbar:hover { fill: var(--surface2); }
+.karta .klickbar:focus { outline: none; }
+.karta .klickbar:focus-visible { stroke: var(--accent); stroke-width: 4; }
+/* Lägen. Klassen sitter på allt som hör till samma plats. */
+.karta .land.vald, .karta .markor.vald { fill: var(--teal); }
+.karta .stad.vald { fill: var(--teal-djup); }
+.karta .stad.ovald { fill: var(--gra); opacity: .55; }
+.karta .land.ratt, .karta .markor.ratt, .prov.ratt { fill: var(--gron); background: var(--gron); }
+.karta .land.trana, .karta .markor.trana, .prov.trana { fill: var(--orange); background: var(--orange); }
+.karta .stad.ratt { fill: var(--gron-djup); }
+.karta .stad.trana { fill: var(--orange); stroke: var(--orange-djup); }
+.karta .land.visa, .karta .markor.visa { fill: var(--rosa); stroke: var(--rosa-djup); stroke-width: 3; }
+.karta .stad.visa { fill: var(--rosa); stroke: var(--rosa-djup); stroke-width: 4; }
+.zoom { display: flex; justify-content: flex-end; gap: 8px; padding: 6px; background: var(--surface); border-top: 1.5px solid var(--border); }
+.zoom button { width: 44px; height: 44px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 500 1.3rem/1 var(--font-body); cursor: pointer; }
+.zoom button[disabled] { opacity: .45; cursor: default; }
+
+/* Läraren */
+.urvalsrad h3 { margin: 0 auto 0 0; }
+.grupp { margin-top: 20px; }
+.grupp .pt-rad { justify-content: space-between; margin-bottom: 8px; }
+.grupp h4 { margin: 0; }
+.grupp .alla { min-height: 44px; border: 0; background: none; color: var(--accent-ink); font: 500 .9rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pt .under-karta { margin: 12px 0 0; font-size: .9rem; }
+.kryss { margin: 16px 0 0; }
+.kryss label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
+.kryss input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Eleven */
+.elev { padding-top: var(--space-3); }
+.fraga { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
+.fraga p { margin: 0; }
+.fraga h2 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); }
+.raknare { white-space: nowrap; }
+.elev .pt-feedback { margin: 8px 0; min-height: 1.6em; }
+.elev .karta { max-width: max(390px, calc((100vh - 350px) * 1.209)); margin: 0 auto; }
+.elev .kartruta { background: var(--surface2); }
+.elev .karta { background: var(--hav); }
+.elev #resultat { margin-bottom: 16px; }
+.forklaring { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; font-size: .9rem; color: var(--muted); }
+.forklaring li { display: flex; align-items: center; gap: 8px; }
+.prov { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--grans); }
+.pt-sidfot { flex-wrap: wrap; }
+.pt-sidfot #andra { margin-left: 16px; }
+@media (max-width: 480px) { .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
+
+/* Utskrift: svartvit, liggande A4 */
+.utskrift { display: none; }
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+  html { font-size: 16px !important; }
+  main { display: none !important; }
+  .utskrift { display: block; color: #000; font: 300 11pt/1.35 var(--font-body); }
+  .blad { break-inside: avoid; }
+  .blad + .blad { break-before: page; }
+  .blad h2 { margin: 0; font-size: 17pt; color: #000; }
+  .bladhuvud { display: flex; justify-content: space-between; align-items: end; gap: 10mm; }
+  .bladhuvud span { flex: 0 0 85mm; border-bottom: 1px solid #000; }
+  .blad p { margin: 1mm 0 3mm; max-width: none; }
+  .bladrad { display: flex; gap: 6mm; align-items: flex-start; }
+  .bladrad svg { flex: 0 0 auto; width: 72%; max-height: 166mm; border: 1px solid #000; }
+  .bladrad ol { flex: 1; margin: 0; padding: 0; list-style: none; font-size: 11pt; line-height: 1.55; }
+  .bladrad ol.lang { columns: 2; column-gap: 3mm; font-size: 8.5pt; line-height: 1.6; }
+  .bladrad li { display: flex; gap: 2mm; break-inside: avoid; }
+  .bladrad li b { flex: 0 0 1.5em; text-align: right; }
+  .blad .kalla { font-size: 7.5pt; margin: 2mm 0 0; }
+  .blad path { stroke: #000; stroke-width: 1; stroke-linejoin: round; }
+  .blad .land { fill: #fff; }
+  .blad .ovrigt { fill: #f4f4f4; stroke: none; }
+  .blad .hav, .blad .sjo { fill: #dcdcdc; stroke: none; }
+  .blad .markor { fill: #fff; stroke: #000; stroke-width: 1.5; }
+  .blad .stad { fill: #000; }
+  .blad line { stroke: #000; stroke-width: 1; }
+  .blad text { font: 500 15px var(--font-body); fill: #000; stroke: #fff; stroke-width: 4px; paint-order: stroke; text-anchor: middle; dominant-baseline: central; }
+}

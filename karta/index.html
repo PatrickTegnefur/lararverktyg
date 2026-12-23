@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' data: https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser tema och textstorlek innan sidan ritas. -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kartövningar</title>
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=14">
+  <link rel="stylesheet" href="karta.css?v=14">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+</head>
+<body class="pt">
+  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="pt-banner">
+    <a class="pt-banner__logo" id="logga">
+      <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
+      <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Kartövningar</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <!-- Läraren skapar uppgiften -->
+  <main class="pt-main" id="larare" hidden>
+    <div class="pt-sidhuvud">
+      <h2>Skapa en kartövning</h2>
+      <p>Välj vad eleverna ska hitta. Du får en länk att dela och ett blad att skriva ut.</p>
+    </div>
+    <div class="pt-delad">
+      <section class="pt-kort">
+        <div class="block">
+          <h3 id="typ-rubrik">Eleverna ska hitta</h3>
+          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik">
+            <button class="pt-pill" type="button" data-typ="lander">Länder</button>
+            <button class="pt-pill" type="button" data-typ="stader">Huvudstäder</button>
+          </div>
+        </div>
+        <div class="block">
+          <label class="pt-etikett" for="titel">Rubrik på övningen</label>
+          <input class="falt" id="titel" maxlength="60" autocomplete="off">
+        </div>
+        <div class="block">
+          <div class="pt-rad urvalsrad">
+            <h3 id="antal"></h3>
+            <button class="pt-knapp pt-knapp--diskret pt-knapp--liten" type="button" id="valj-alla">Välj alla</button>
+            <button class="pt-knapp pt-knapp--diskret pt-knapp--liten" type="button" id="valj-inga">Rensa</button>
+          </div>
+          <div id="grupper"></div>
+        </div>
+      </section>
+      <section class="pt-stapel fast">
+        <div class="pt-kort">
+          <div class="kartruta" id="larar-karta"></div>
+          <p class="pt-muted under-karta">Klicka på kartan för att lägga till eller ta bort.</p>
+        </div>
+        <div class="pt-kort">
+          <h3>Dela eller skriv ut</h3>
+          <label class="pt-etikett" for="lank">Länk till eleverna</label>
+          <input class="falt" id="lank" readonly>
+          <div class="pt-knapprad">
+            <button class="pt-knapp" type="button" id="kopiera">Kopiera länken</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="prova">Prova som elev</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="skriv-ut">Skriv ut</button>
+          </div>
+          <p class="kryss"><label><input type="checkbox" id="med-facit" checked> Skriv ut facit på en egen sida</label></p>
+          <p class="pt-feedback" id="kopierat" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Eleven övar -->
+  <main class="pt-main elev" id="elev" hidden>
+    <section class="pt-kort">
+      <div class="fraga">
+        <div>
+          <p class="pt-muted" id="elev-titel"></p>
+          <h2 id="fraga" aria-live="polite"></h2>
+        </div>
+        <p class="pt-num raknare" id="raknare"></p>
+      </div>
+      <div class="pt-framsteg"><span id="framsteg"></span></div>
+      <p class="pt-feedback" id="svar" role="status"></p>
+      <div id="resultat" hidden>
+        <p id="missade"></p>
+        <div class="pt-knapprad">
+          <button class="pt-knapp" type="button" id="ova-missade">Öva på de du missade</button>
+          <button class="pt-knapp pt-knapp--sekundar" type="button" id="om">Gör om hela övningen</button>
+        </div>
+      </div>
+      <div class="kartruta" id="elev-karta"></div>
+      <ul class="forklaring">
+        <li><span class="prov ratt"></span>Rätt på första försöket</li>
+        <li><span class="prov trana"></span>Behöver övas mer</li>
+      </ul>
+    </section>
+  </main>
+
+  <div id="utskrift" class="utskrift"></div>
+
+  <footer class="pt-sidfot">
+    <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
+    <a id="andra" hidden>Ändra eller skriv ut övningen</a>
+  </footer>
+
+  <script src="europa.js?v=14"></script>
+  <script src="kartvy.js?v=14"></script>
+  <script src="karta.js?v=14"></script>
+</body>
+</html>
