@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html lang="sv" data-profil="ad" data-stil="platt">
 <head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
   <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
-  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lärarverktyg</title>
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
@@ -35,6 +37,7 @@
   <main class="pt-main">
     <div class="verktyg">
       <a class="pt-kort" href="klasser/"><h2>Klasslistor</h2><p>Klistra in klassen från Excel en gång och använd den i alla verktyg.</p></a>
+      <a class="pt-kort" href="placering/"><h2>Placering</h2><p>Bygg salen, skriv regler och slumpa fram en placering.</p></a>
       <a class="pt-kort" href="namn/"><h2>Namnplockare</h2><p>Dra ett namn i taget. Kan ligga i ett litet fönster ovanpå PowerPoint.</p></a>
     </div>
     <p class="pt-muted" style="margin-top:24px">Elevnamn sparas bara i den här webbläsaren.</p>

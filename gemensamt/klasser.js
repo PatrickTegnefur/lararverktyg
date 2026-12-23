@@ -10,6 +10,7 @@
    Varje ändring läser först det som är sparat. Därför kan två öppna flikar inte skriva över varandra. */
 const Klasser = (() => {
   const NYCKEL = { klasser: 'lv-klasser', aktiv: 'lv-aktiv-klass', borta: 'lv-borta', kopia: 'lv-senaste-kopia' };
+  const PLACERING = 'lv-placering';            // salar, regler och placeringar, se placering/placering.js
   const KON = { '': 'Ej angivet', f: 'Flicka', p: 'Pojke', a: 'Annat' };
   const lyssnare = [];
 
@@ -18,6 +19,7 @@ const Klasser = (() => {
   const meddela = () => lyssnare.forEach(f => f());
   const nyttId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const sortera = elever => elever.sort((a, b) => a.namn.localeCompare(b.namn, 'sv'));
+  const arId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
   const idag = () => new Date().toLocaleDateString('sv-SE');
 
   const alla = () => las(NYCKEL.klasser, []);
@@ -36,7 +38,11 @@ const Klasser = (() => {
     skriv(NYCKEL.klasser, [...alla(), klass]); valj(klass.id);
     return klass;
   }
-  const taBort = id => skriv(NYCKEL.klasser, alla().filter(k => k.id !== id));
+  function taBort(id) {                        // tar även bort klassens regler och placeringar
+    const p = las(PLACERING, null);
+    if (p) { for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) for (const n of Object.keys(p[del] || {})) if (n === id || n.endsWith('|' + id)) delete p[del][n]; localStorage.setItem(PLACERING, JSON.stringify(p)); }
+    skriv(NYCKEL.klasser, alla().filter(k => k.id !== id));
+  }
   const bytNamn = (id, namn) => andra(id, k => k.namn = namn);
   const andraElev = (id, elevId, nytt) => andra(id, k => Object.assign(k.elever.find(e => e.id === elevId) || {}, nytt));
   const taBortElev = (id, elevId) => andra(id, k => k.elever = k.elever.filter(e => e.id !== elevId));
@@ -77,19 +83,43 @@ const Klasser = (() => {
   }
 
   /* ---------- Säkerhetskopia ---------- */
-  const kopia = () => ({ typ: 'lararverktyg-klasser', version: 1, skapad: new Date().toISOString(), klasser: alla() });
+  const kopia = () => ({ typ: 'lararverktyg-klasser', version: 2, skapad: new Date().toISOString(), klasser: alla(), placering: las(PLACERING, null) });
   const kopiaSparad = () => skriv(NYCKEL.kopia, idag());
   const senasteKopia = () => las(NYCKEL.kopia, null);
-  function granska(text) {                     // läser en fil och ger klasserna, eller null om filen inte är en kopia
+  function granska(text) {                     // läser en fil och ger { klasser, placering }, eller null om filen inte är en kopia
     let d; try { d = JSON.parse(text); } catch { return null; }
     const textfalt = v => typeof v === 'string' && v.trim() !== '';
     const ok = d?.typ === 'lararverktyg-klasser' && Array.isArray(d.klasser)
-      && d.klasser.every(k => textfalt(k?.id) && textfalt(k.namn) && Array.isArray(k.elever) && k.elever.every(e => textfalt(e?.id) && textfalt(e.namn)));
-    return ok ? d.klasser.map(k => ({ id: k.id, namn: k.namn, elever: k.elever.map(e => ({ id: e.id, namn: e.namn, kon: e.kon in KON ? e.kon : '' })) })) : null;
+      && d.klasser.every(k => arId(k?.id) && textfalt(k.namn) && Array.isArray(k.elever) && k.elever.every(e => arId(e?.id) && textfalt(e.namn)));
+    if (!ok) return null;
+    const klasser = d.klasser.map(k => ({ id: k.id, namn: k.namn, elever: k.elever.map(e => ({ id: e.id, namn: e.namn, kon: e.kon in KON ? e.kon : '' })) }));
+    return { klasser, placering: rensa(d.placering) };
   }
-  function lasIn(klasser) {                    // klasser i filen ersätter samma klass här, övriga klasser rörs inte
+  function rensa(p) {                          // en skadad eller ändrad fil får inte förstöra placeringen
+    if (!p || typeof p !== 'object') return null;
+    const tal = (...v) => v.every(Number.isFinite), objekt = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, lista = v => Array.isArray(v) ? v : [];
+    const rum = lista(p.rum).filter(r => arId(r?.id) && typeof r.namn === 'string' && lista(r.pts).length > 2 && r.pts.every(q => tal(q?.x, q?.y))
+      && Array.isArray(r.bankar) && r.bankar.every(b => arId(b?.id) && tal(b.x, b.y, b.rot) && (b.par == null || arId(b.par)))
+      && Array.isArray(r.saker) && r.saker.every(s => arId(s?.id) && arId(s.typ) && tal(s.x, s.y, s.rot, s.w ?? 0, s.h ?? 0))
+      && Array.isArray(r.inner) && r.inner.every(w => arId(w?.id) && tal(w.a?.x, w.a?.y, w.b?.x, w.b?.y)));
+    const varje = (o, f) => Object.fromEntries(Object.entries(objekt(o)).map(([n, v]) => [n, f(v)]));
+    const idn = v => Object.fromEntries(Object.entries(objekt(v)).filter(([a, b]) => arId(a) && arId(b)));
+    return {
+      rum, plats: varje(p.plats, idn), las: varje(p.las, idn), varva: varje(p.varva, Boolean), ok: varje(p.ok, v => lista(v).filter(Number.isFinite)),
+      regler: varje(p.regler, v => lista(v).filter(r => tal(r?.id) && arId(r.a) && [2, 1, -1, -2].includes(r.niva)
+        && (['bredvid', 'nara', 'grupp'].includes(r.vad) ? arId(r.b) : r.vad === 'rad' ? tal(r.fran, r.till) : ['fram', 'bak', 'kateder', 'fonster', 'dorr'].includes(r.vad)))),
+      sparade: varje(p.sparade, v => lista(v).filter(q => arId(q?.id) && /^\d{4}-\d\d-\d\d$/.test(q.datum) && arId(q.rumId)).map(q => ({ ...q, plats: idn(q.plats), las: idn(q.las), par: lista(q.par).filter(x => typeof x === 'string') })))
+    };
+  }
+  function lasIn(klasser, placering) {         // klasser i filen ersätter samma klass här, övriga klasser rörs inte
     const lista = alla();
     klasser.forEach(k => { const i = lista.findIndex(x => x.id === k.id); i >= 0 ? lista[i] = k : lista.push(k); });
+    if (placering) {
+      const nu = las(PLACERING, {}), ihop = { ...nu };
+      for (const del of ['regler', 'varva', 'sparade', 'plats', 'las', 'ok']) ihop[del] = { ...nu[del], ...placering[del] };
+      ihop.rum = [...(nu.rum || []).filter(r => !placering.rum.some(x => x.id === r.id)), ...placering.rum];
+      localStorage.setItem(PLACERING, JSON.stringify(ihop));
+    }
     skriv(NYCKEL.klasser, lista);
   }
 
@@ -107,9 +137,13 @@ const Klasser = (() => {
   }
 
   /* ---------- Ångra: spara ett läge och gå tillbaka till det ---------- */
-  const lage = () => JSON.stringify(alla());
-  const aterstall = l => skriv(NYCKEL.klasser, JSON.parse(l));
+  const lage = () => JSON.stringify([alla(), localStorage.getItem(PLACERING)]);
+  function aterstall(l) {
+    const [klasser, placering] = JSON.parse(l);
+    placering === null ? localStorage.removeItem(PLACERING) : localStorage.setItem(PLACERING, placering);
+    skriv(NYCKEL.klasser, klasser);
+  }
 
-  window.addEventListener('storage', e => { if (!e.key || e.key.startsWith('lv-')) meddela(); });
-  return { KON, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sattBorta, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
+  window.addEventListener('storage', e => { if (!e.key || (e.key.startsWith('lv-') && e.key !== PLACERING)) meddela(); });
+  return { KON, PLACERING, alla, aktiv, valj, ny, taBort, bytNamn, andraElev, taBortElev, laggTill, borta, sattBorta, kopia, kopiaSparad, senasteKopia, granska, lasIn, gamla, hamtaGamla, lage, aterstall, vidAndring: f => lyssnare.push(f), las, skriv };
 })();

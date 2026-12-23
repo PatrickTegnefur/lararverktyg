@@ -1,0 +1,43 @@
+/* Håller ihop sidan: flikar, val av klass och att allt sparas.
+   rum.js ritar salen, regler.js sköter reglerna, ../gemensamt/klasser.js har eleverna. */
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const FLIKAR = { placering: 'Placering', regler: 'Regler', klassrum: 'Klassrum' };
+  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, grupper: true };   // det som sparas
+  let S, sparat = '', lista = null;
+
+  const attSpara = () => JSON.stringify(Object.fromEntries(Object.keys(TOM).map(k => [k, S[k]])));
+  function spara() {                           // anropas varje gång något ritas om, men skriver bara om något har ändrats
+    const nu = attSpara(); if (nu === sparat) return;
+    try { localStorage.setItem(Klasser.PLACERING, nu); sparat = nu; } catch { alert('Det gick inte att spara. Webbläsarens utrymme kan vara fullt.'); }
+  }
+  function hamta() {
+    S = { flik: 'placering', vand: false, visning: false, skriver: false, ...S, ...structuredClone(TOM), ...Klasser.las(Klasser.PLACERING, {}) };
+    if (!S.rum.length) S.rum = [Rum.standardsal('Min sal')];
+    if (!S.rum.some(r => r.id === S.rumId)) S.rumId = S.rum[0].id;
+    sparat = attSpara();
+  }
+
+  const elever = () => { const b = Klasser.borta(); return lista ||= (Klasser.aktiv()?.elever || []).map(e => ({ ...e, har: !b.has(e.id) })); };
+  const parNamn = (a, b) => [a, b].sort().join('|');
+  const grannarForut = () => new Set((S.sparade[S.klass] || []).slice(0, 4).flatMap(q => q.par));   // de fyra senaste sparade
+
+  function rita() {
+    const k = Klasser.aktiv(); S.klass = k?.id || '';
+    $('flikar').innerHTML = Object.entries(FLIKAR).map(([v, t]) => `<button class="pt-pill" type="button" data-v="${v}" aria-pressed="${v === S.flik}">${t}</button>`).join('');
+    $('klass').innerHTML = Klasser.alla().map(x => `<option value="${esc(x.id)}" ${x.id === S.klass ? 'selected' : ''}>${esc(x.namn)}</option>`).join('') || '<option>Ingen klass än</option>';
+    $('vy-regler').hidden = S.flik !== 'regler'; $('vy-rum').hidden = S.flik === 'regler';
+    Regler.rita(); Rum.rita();
+  }
+
+  $('flikar').onclick = e => { const b = e.target.closest('button'); if (b) { S.flik = b.dataset.v; S.visning = false; Rum.avmarkera(); rita(); } };
+  $('klass').onchange = e => { Rum.avmarkera(); Klasser.valj(e.target.value); };
+  $('grupper').onclick = () => { S.grupper = !S.grupper; rita(); };
+  Klasser.vidAndring(() => { lista = null; rita(); });
+  window.addEventListener('storage', e => { if (e.key === Klasser.PLACERING) { Rum.glomHistorik(); hamta(); rita(); } });   // ändrat i en annan flik
+
+  const app = { S: () => S, satt: x => S = x, elever, esc, rita, spara, parNamn, grannarForut, klassnamn: () => Klasser.aktiv()?.namn || '', minns: () => Rum.minns() };
+  hamta(); S.klass = Klasser.aktiv()?.id || '';
+  Regler.start(app); Rum.start(app); rita();
+}
