@@ -7,4 +7,8 @@ textarea.falt { min-height: 130px; line-height: 1.5; resize: vertical; }
 .block:not([hidden]) ~ .block { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
 .hel { width: 100%; }
 @media (max-width: 860px) { .tva { grid-template-columns: minmax(0, 1fr); } }
+.demorad { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: center; padding: 8px 24px; background: var(--gul-ljus); border-bottom: 2px solid var(--gul-djup); }
+.demorad p { max-width: none; margin: 0; color: #100E28; }
+.visning .demorad { display: none; }
+@media print { .demorad { display: none; } }
 [hidden] { display: none !important; }
