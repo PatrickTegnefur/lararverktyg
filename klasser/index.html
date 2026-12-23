@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klasslistor</title>
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <style>
+    .elevlista { list-style: none; margin: 16px 0 0; padding: 0; }
+    .elevlista li { display: grid; grid-template-columns: 28px minmax(0, 1fr) 140px 44px; gap: 8px; align-items: center; padding: 4px 0; }
+    .elevlista li > span { color: var(--muted); font-size: .9rem; }
+    .bort { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+    .bort:hover { background: var(--surface2); color: var(--text); }
+    .besked { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 48px; margin-bottom: 8px; }
+    .besked p { margin: 0; }
+    @media (max-width: 520px) { .elevlista li { grid-template-columns: minmax(0, 1fr) 112px 44px; } .elevlista li > span { display: none; } }
+  </style>
+</head>
+<body class="pt">
+  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Till alla lärarverktyg">
+      <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Till alla lärarverktyg">
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Klasslistor</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <div class="klassrad"><div class="pt-pillar" id="klasser" role="group" aria-label="Välj klass"></div>
+      <button class="pt-knapp pt-knapp--sekundar" type="button" id="ny">Ny klass</button></div>
+    <div class="besked" role="status"><p id="besked"></p><button class="pt-knapp pt-knapp--sekundar" type="button" id="angra" hidden>Ångra</button></div>
+
+    <div class="tva">
+      <aside class="pt-kort">
+        <div class="block" id="hamta" hidden>
+          <h2>Listor från PP Tools</h2>
+          <p id="hamtatext"></p>
+          <button class="pt-knapp hel" type="button" id="hamtaknapp">Hämta hit</button>
+        </div>
+        <div class="block" id="lagg">
+          <h2>Lägg till elever</h2>
+          <p>Kopiera i Excel och klistra in här, en elev per rad. En kolumn med flicka eller pojke följer med om den finns.</p>
+          <label class="pt-etikett" for="klistra">Elever</label>
+          <textarea class="falt" id="klistra"></textarea>
+          <button class="pt-knapp hel" type="button" id="laggtill" style="margin-top:12px">Lägg till</button>
+        </div>
+        <div class="block">
+          <h2>Säkerhetskopia</h2>
+          <p>Listorna finns bara i den här webbläsaren. Spara en fil ibland, eller för att flytta dem till en annan dator.</p>
+          <p class="pt-muted" id="senast"></p>
+          <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="spara">Spara till fil</button>
+          <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="oppna" style="margin-top:8px">Läs in från fil</button>
+          <input type="file" id="fil" accept=".json,application/json" hidden>
+        </div>
+      </aside>
+
+      <section class="pt-kort">
+        <div id="tom"><h2>Ingen klass än</h2><p>Tryck på Ny klass för att börja.</p></div>
+        <div id="klass">
+          <label class="pt-etikett" for="klassnamn">Klassens namn</label>
+          <input class="falt" id="klassnamn" maxlength="40" autocomplete="off">
+          <p class="pt-muted" id="antal" style="margin:12px 0 0"></p>
+          <ul class="elevlista" id="elever"></ul>
+          <button class="pt-knapp pt-knapp--diskret" type="button" id="tabort" style="margin-top:16px">Ta bort klassen</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pt-sidfot">
+    <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
+  </footer>
+<script src="../gemensamt/klasser.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  let fore = null;                             // läget före senaste ändringen, för Ångra
+
+  /* Gör en ändring som går att ångra, och berätta vad som hände */
+  function gor(andring, text) {
+    fore = Klasser.lage();
+    const svar = andring();
+    $('besked').textContent = typeof text === 'function' ? text(svar) : text;
+    $('angra').hidden = false;
+  }
+  const sag = text => { $('besked').textContent = text; $('angra').hidden = true; };
+  const elever = n => n === 1 ? '1 elev' : `${n} elever`;
+
+  function rita() {
+    const alla = Klasser.alla(), k = Klasser.aktiv(), gamla = Klasser.gamla();
+    $('klasser').innerHTML = alla.map(x => `<button class="pt-pill" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.namn)}</button>`).join('');
+    $('hamta').hidden = !gamla.length;
+    $('hamtatext').textContent = `Här finns ${gamla.map(x => x.namn).join(', ')} från de gamla verktygen. De ligger kvar där också.`;
+    $('lagg').hidden = $('klass').hidden = !k; $('tom').hidden = !!k; $('spara').disabled = !alla.length;
+    const senast = Klasser.senasteKopia(); $('senast').textContent = senast ? `Senast sparad ${senast}.` : 'Ingen fil sparad än.';
+    if (!k) return;
+    if (document.activeElement !== $('klassnamn')) $('klassnamn').value = k.namn;
+    $('antal').textContent = elever(k.elever.length);
+    $('elever').innerHTML = k.elever.map((e, i) => `<li data-id="${esc(e.id)}"><span>${i + 1}</span>
+      <input class="falt" data-falt="namn" aria-label="Namn, elev ${i + 1}" value="${esc(e.namn)}" autocomplete="off">
+      <select class="falt" data-falt="kon" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(Klasser.KON).map(([v, t]) => `<option value="${v}" ${v === (e.kon || '') ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <button class="bort" type="button" aria-label="Ta bort ${esc(e.namn)}">✕</button></li>`).join('');
+  }
+
+  $('klasser').onclick = e => { const b = e.target.closest('button'); if (b) { Klasser.valj(b.dataset.id); sag(''); } };
+  $('ny').onclick = () => { gor(() => Klasser.ny('Ny klass'), 'Skriv klassens namn och klistra in eleverna.'); $('klassnamn').focus(); $('klassnamn').select(); };
+  $('klassnamn').onchange = e => { const namn = e.target.value.trim(), k = Klasser.aktiv(); if (namn && namn !== k.namn) gor(() => Klasser.bytNamn(k.id, namn), `Klassen heter nu ${namn}.`); else e.target.value = k.namn; };
+  $('tabort').onclick = () => { const k = Klasser.aktiv(); gor(() => Klasser.taBort(k.id), `${k.namn} är borttagen.`); };
+  $('laggtill').onclick = () => {
+    if (!$('klistra').value.trim()) return sag('Klistra in minst ett namn först.');
+    gor(() => Klasser.laggTill(Klasser.aktiv().id, $('klistra').value), s => `${s.antal === 1 ? '1 elev tillagd' : `${s.antal} elever tillagda`}.${s.fanns ? ` ${s.fanns} fanns redan.` : ''}`);
+    $('klistra').value = '';
+  };
+  $('elever').onchange = e => {
+    const id = e.target.closest('li').dataset.id, falt = e.target.dataset.falt, varde = e.target.value.trim(), k = Klasser.aktiv();
+    if (falt === 'namn' && !varde) return rita();
+    gor(() => Klasser.andraElev(k.id, id, { [falt]: varde }), 'Ändringen är sparad.');
+  };
+  $('elever').onclick = e => {
+    const li = e.target.closest('.bort')?.closest('li'); if (!li) return;
+    const k = Klasser.aktiv(), elev = k.elever.find(x => x.id === li.dataset.id);
+    gor(() => Klasser.taBortElev(k.id, elev.id), `${elev.namn} är borttagen.`);
+  };
+  $('angra').onclick = () => { Klasser.aterstall(fore); sag('Ångrat.'); };
+  $('hamtaknapp').onclick = () => { const n = Klasser.gamla().length; gor(Klasser.hamtaGamla, n === 1 ? '1 klass hämtad.' : `${n} klasser hämtade.`); };
+
+  $('spara').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(Klasser.kopia(), null, 2)], { type: 'application/json' }));
+    a.download = `klasser-kopia-${new Date().toLocaleDateString('sv-SE')}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    Klasser.kopiaSparad(); sag('Filen hamnar bland dina hämtade filer. Den innehåller elevnamn, så förvara den som en klasslista.');
+  };
+  $('oppna').onclick = () => $('fil').click();
+  $('fil').onchange = async e => {
+    const fil = e.target.files[0]; e.target.value = ''; if (!fil) return;
+    const nya = Klasser.granska(await fil.text());
+    if (!nya) return sag('Den filen är inte en säkerhetskopia härifrån. Inget har ändrats.');
+    const har = new Set(Klasser.alla().map(k => k.id)), ersatta = nya.filter(k => har.has(k.id)).map(k => k.namn);
+    gor(() => Klasser.lasIn(nya), `Inläst: ${nya.map(k => k.namn).join(', ')}.${ersatta.length ? ` ${ersatta.join(', ')} fanns redan och ersattes.` : ''}`);
+  };
+
+  window.addEventListener('storage', e => { if (e.key === 'lv-klasser') sag('Klasserna ändrades i en annan flik.'); });   // då går det inte längre att ångra här
+  Klasser.vidAndring(rita);
+  rita();
+</script>
+</body>
+</html>
