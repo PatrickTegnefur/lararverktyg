@@ -294,11 +294,11 @@ const Rum = (() => {
       h += '</g>';
     });
     if (!bygger() && S().grupper) {            // en färgad yta runt varje samarbetsgrupp
-      const g = {}; r.bankar.forEach(k => { if (info[k.id].grupp) (g[info[k.id].grupp] ||= []).push(k); });
+      const g = {}, stol = Utskrift.vidBank(0, BW, 0) ? 26 : 13; r.bankar.forEach(k => { if (info[k.id].grupp) (g[info[k.id].grupp] ||= []).push(k); });
       Object.entries(g).forEach(([nr, bb]) => {
         if (!bb.some(k => s[k.id])) return;
-        const B = box(bb.filter(k => s[k.id]).flatMap(k => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => { const q = vrid(a * BW / 2, c * BH / 2 + (c > 0 ? 13 : 0), k.rot); return { x: k.x + q.x, y: k.y + q.y }; })));
-        const [yta, kant] = GRUPPFARG[(nr - 1) % GRUPPFARG.length], x = vand ? B.x2 + 4 : B.x1 - 4, y = vand ? B.y2 + 2 : B.y1 - 2;
+        const B = box(bb.filter(k => s[k.id]).flatMap(k => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => { const q = vrid(a * BW / 2, c * BH / 2 + (c > 0 ? stol : 0), k.rot); return { x: k.x + q.x, y: k.y + q.y }; })));
+        const [yta, kant] = GRUPPFARG[(nr - 1) % GRUPPFARG.length], ut = stol > 13 ? 10 : 0, x = vand ? B.x2 + 4 + ut : B.x1 - 4 - ut, y = vand ? B.y2 + 2 + ut : B.y1 - 2 - ut;
         h += `<g class="gruppyta"><rect x="${B.x1 - 13}" y="${B.y1 - 11}" width="${B.x2 - B.x1 + 26}" height="${B.y2 - B.y1 + 20}" rx="16" fill="${yta}" stroke="${kant}" stroke-width="3"/></g>`;
         brickor += `<g class="gruppyta" transform="translate(${x} ${y})${vand ? ' rotate(180)' : ''}"><circle r="14" fill="${kant}"/><text font-size="16" style="fill:#fff">${nr}</text></g>`;
       });
@@ -314,7 +314,9 @@ const Rum = (() => {
       if (e && st < 12.5) {                    // bänken står på tvären: skriv långa namn längs bänken i stället
         ({ rader, st } = passaNamn(e.namn, BW - 8)); const tot = (k.rot + (vand ? 180 : 0)) % 360; tv = tot > 90 && tot <= 270 ? 180 : 0;
       }
-      h += `<g data-k="${k.id}" class="${kl.join(' ')}" transform="translate(${k.x} ${k.y}) rotate(${k.rot})" style="--skiva:${farg(k)}"><rect class="stol" x="-19" y="${BH / 2 - 4}" width="38" height="17" rx="7"/><rect class="skiva" x="${-BW / 2 + 1}" y="${-BH / 2}" width="${BW - 2}" height="${BH}" rx="6"/>`;
+      const bakom = vrid(0, BH / 2 + 36, k.rot), trangt = !inuti({ x: k.x + bakom.x, y: k.y + bakom.y }, r.pts);   // bänken står mot väggen: symbolerna hamnar framför i stället
+      const symb = e ? Utskrift.vidBank(k.rot + (vand ? 180 : 0), BW, trangt ? -BH / 2 - 30 : BH / 2 + 4) : '';
+      h += `<g data-k="${k.id}" class="${kl.join(' ')}" transform="translate(${k.x} ${k.y}) rotate(${k.rot})" style="--skiva:${farg(k)}">${symb && !trangt ? '' : `<rect class="stol" x="-19" y="${BH / 2 - 4}" width="38" height="17" rx="7"/>`}${symb}<rect class="skiva" x="${-BW / 2 + 1}" y="${-BH / 2}" width="${BW - 2}" height="${BH}" rx="6"/>`;
       if (e) h += `<g transform="rotate(${tv})">${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.1 - (marks && (!e.har || e.sen) ? 9 : 0)}" font-size="${st.toFixed(1)}">${esc(t)}</text>`).join('')}${marks && !e.har ? '<text y="19" font-size="14">borta</text>' : marks && e.sen ? `<text y="19" font-size="14">sen ${esc(e.sen)}</text>` : narvaro() ? '' : !ren() && las()[e.id] === k.id ? '<text y="22" font-size="10">låst</text>' : fel.has(e.id) ? '<text y="22" font-size="10" style="fill:#B64900">! regel</text>' : ''}</g>`;
       h += '</g>';
     });
@@ -659,6 +661,7 @@ ${forslag() || andraSalar().length ? `<div class="sparade"><h2>Använd här</h2>
     $('sparaplats').onclick = sparaPlacering; $('skrivut').onclick = () => { slapp(); besked = ''; Utskrift.oppna(); S().flik = 'utskrift'; app.rita(); };
     document.fonts?.load('500 16px Lexend').then(() => rita());
   }
+  const inuti = (p, pts) => pts.reduce((v, a, i) => { const b = pts[(i + 1) % pts.length]; return (a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x ? !v : v; }, false);   // ligger punkten i rummet?
   const passaRad = (namn, bredd) => { matt.font = '500 100px Lexend, sans-serif'; return bredd / (matt.measureText(namn).width / 100); };   // största storleken på en rad
   return { framat, passaNamn, passaRad, salnamn: () => rum().namn, harPlacering: () => Object.keys(sitter()).length > 0, standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); slapp(); besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
 })();

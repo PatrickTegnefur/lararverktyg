@@ -4,10 +4,19 @@
 const Utskrift = (() => {
   const $ = id => document.getElementById(id);
   const TYP = { placering: 'Placering', lektion: 'Lektionsblad', lista: 'Klasslista' };
-  const STANDARD = { typ: 'placering', antal: 4, fyll: 'samma', vand: false, kod: 'S = sen, M = saknar material, B = borta', kolumner: 6, rubriker: '', kommentar: true };
+  const STANDARD = { typ: 'placering', antal: 1, fyll: 'samma', symboler: ['klocka', 'penna', 'bok', 'toalett'], kod: 'S = sen, M = saknar material, B = borta', kolumner: 6, rubriker: '', kommentar: true };
   const BLACK = '#100E28', GRA = '#8A869A';
+  /* Symbolerna är ritade i en ruta på 24 × 24. Lägg till en rad här för att få en ny symbol i panelen. */
+  const SYMBOL = {
+    klocka: ['Klocka', '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12L16 14"/>'],
+    penna: ['Penna', '<path d="M4 20L5.5 14.5L16 4L20 8L9.5 18.5ZM13.5 6.5L17.5 10.5"/>'],
+    bok: ['Bok', '<path d="M12 6.5C9.5 4.8 6 4.6 3 5V18.5C6 18 9.5 18.3 12 20C14.5 18.3 18 18 21 18.5V5C18 4.6 14.5 4.8 12 6.5ZM12 6.5V20"/>'],
+    toalett: ['Toalett', '<path d="M5 3H10V11H5ZM5 11H19.5C19.5 14.5 17.5 16.5 14.5 17L15.5 21H7L8 16.5C6 15.5 5 13.5 5 11Z"/>'],
+  };
+  const symbol = (id, x, y, st, vrid = 0) => `<g class="symbol" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${vrid}) scale(${(st / 24).toFixed(4)}) translate(-12 -12)">${SYMBOL[id][1]}</g>`;   // x och y är mitten
   let app;
   const S = () => app.S(), U = () => ({ ...STANDARD, ...S().utskrift });
+  const valda = () => Object.keys(SYMBOL).filter(id => U().symboler.includes(id));
   const text = (x, y, st, t, mer = '') => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${st.toFixed(2)}" fill="${BLACK}" ${mer}>${app.esc(t)}</text>`;
   const linje = (x1, y1, x2, y2, tjock = .25, farg = GRA) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${farg}" stroke-width="${tjock}" fill="none"/>`;
   function passa(namn, bredd, max) { const k = 18 / max, p = Rum.passaNamn(namn, bredd * k); return { rader: p.rader, st: p.st / k }; }   // namnet så stort som får plats, i millimeter
@@ -41,17 +50,19 @@ const Utskrift = (() => {
       ut += `<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="1" fill="#fff" stroke="${b.e ? BLACK : '#C9C6D3'}" stroke-width=".3" ${sned}/>`;
       if (!b.e) return;
       const { rader, st } = passa(b.e.namn, rw - 1.4, Math.min(3.6, rh / 3)); rader.forEach((r, j) => ut += text(rx + rw / 2, ry + .8 + st * (.55 + j * 1.05), st, r, `class="mitt" font-weight="500" ${sned}`));
+      const sy2 = valda(), ss = Math.min(5, rh * .36, (rw - 1.5) / Math.max(1, sy2.length)), steg = Math.min(ss * 1.35, (rw - 1.5) / Math.max(1, sy2.length));
+      if (sy2.length) ut += `<g ${sned}>${sy2.map((id, j) => symbol(id, rx + rw / 2 + (j - (sy2.length - 1) / 2) * steg, ry + rh - .6 - ss / 2, ss * .92)).join('')}</g>`;
     });
-    if (utan.length) ut += text(x, y + h - 5.5, 2.6, 'Utan plats: ' + utan.map(e => e.namn).join(', '));
+    if (utan.length) { const t = 'Utan plats: ' + utan.map(e => e.namn).join(', '); ut += text(x, y + h - 5.5, Math.min(2.6, Rum.passaRad(t, w)), t); }
     return ut + text(x, y + h - 1, 2.8, U().kod);
   }
   function lektionsblad() {
     const u = U(), liggande = u.antal === 4, W = liggande ? 297 : 210, H = liggande ? 210 : 297, M = 9, G = 8, kol = liggande ? 2 : 1;
     const w = (W - 2 * M - (kol - 1) * G) / kol, h = (H - 2 * M - G) / 2, nu = S().rum.find(r => r.id === S().rumId), alla = Klasser.alla();
-    const har = (k, r) => k.elever.some(e => Object.values(S().plats[r.id + '|' + k.id] || {}).includes(e.id));
+    const har = (k, r) => { const p = S().plats[r.id + '|' + k.id] || {}; return r.bankar.some(b => k.elever.some(e => e.id === p[b.id])); };
     const rutor = u.fyll === 'samma' ? Array(u.antal).fill([alla.find(k => k.id === S().klass), nu]) : alla.map(k => [k, [nu, ...S().rum].find(r => har(k, r))]);
     const med = rutor.filter(([k, r]) => k && r && har(k, r)), sidor = [];
-    for (let i = 0; i < med.length; i += u.antal) sidor.push(med.slice(i, i + u.antal).map(([k, r], j) => ruta(M + (j % kol) * (w + G), M + Math.floor(j / kol) * (h + G), w, h, k, r, u.vand)).join('')
+    for (let i = 0; i < med.length; i += u.antal) sidor.push(med.slice(i, i + u.antal).map(([k, r], j) => ruta(M + (j % kol) * (w + G), M + Math.floor(j / kol) * (h + G), w, h, k, r, S().vand)).join('')
       + linje(M, H / 2, W - M, H / 2, .15) + (kol > 1 ? linje(W / 2, M, W / 2, H - M, .15) : ''));
     return { W, H, sidor };
   }
@@ -79,25 +90,34 @@ const Utskrift = (() => {
   }
 
   const ark = () => U().typ === 'lektion' ? lektionsblad() : klasslista();
-  const arSal = () => U().typ === 'placering';     // då visas den vanliga salen, ritad av rum.js
+  const salblad = () => U().typ === 'lektion' && U().antal === 1;                 // lektionsblad med salen som den ser ut
+  const arSal = () => U().typ === 'placering' || salblad();                       // då visas den vanliga salen, ritad av rum.js
+  /* Raden med symboler vid stolen på en bänk i salen. Anropas av rum.js, som ritar i centimeter. */
+  function vidBank(rot, bredd, y) {
+    const s = S().flik === 'utskrift' && salblad() ? valda() : []; if (!s.length) return '';
+    const tot = ((rot % 360) + 360) % 360, ordning = tot > 90 && tot <= 270 ? [...s].reverse() : s, b = Math.min(bredd - 4, s.length * 24 + 4), steg = (b - 4) / s.length;
+    return `<rect class="symbolrad" x="${-b / 2}" y="${y}" width="${b}" height="26" rx="6"/>` + ordning.map((id, i) => symbol(id, (i - (s.length - 1) / 2) * steg, y + 13, Math.min(22, steg - 1), -tot)).join('');
+  }
 
   /* ---------- Visa ---------- */
   function rita() {
     const pa = S().flik === 'utskrift', papper = pa && !arSal(); document.documentElement.classList.toggle('utskrift', pa);
     document.documentElement.classList.toggle('papper', papper); if (pa) $('papperstitel').textContent = `${app.klassnamn()}, ${Rum.salnamn()}`;
+    document.documentElement.classList.toggle('salblad', pa && salblad()); $('papperskod').textContent = pa && salblad() ? U().kod : '';
     $('papper').hidden = !papper; $('sal').closest('.salrad').hidden = papper;
     if (!papper) return $('sidformat').textContent = '';
     const a = ark(); $('sidformat').textContent = `@page { size: A4 ${a.W > a.H ? 'landscape' : 'portrait'}; margin: 0; }`;
     $('papper').innerHTML = a.sidor.map(s => `<svg class="ark" viewBox="0 0 ${a.W} ${a.H}" style="--w:${a.W}mm;--h:${a.H}mm;aspect-ratio:${a.W}/${a.H}"><rect width="${a.W}" height="${a.H}" fill="#fff"/>${s}</svg>`).join('') || '<p>Det finns ingen placering att skriva ut än. Gör en under Placering först.</p>';
   }
   function panel(p) {
-    const u = U(), esc = app.esc, val = (v, t, nu) => `<option value="${v}" ${String(v) === String(nu) ? 'selected' : ''}>${t}</option>`, tomt = arSal() ? !$('sal').querySelector('.grepp:not(.tom)') && !Rum.harPlacering() : !ark().sidor.length;
+    const u = U(), esc = app.esc, val = (v, t, nu) => `<option value="${v}" ${String(v) === String(nu) ? 'selected' : ''}>${t}</option>`, vand = `<label class="kryss"><input type="checkbox" id="u-salvand" ${S().vand ? 'checked' : ''}> Sedd från katedern</label>`, tomt = arSal() ? !Rum.harPlacering() : !ark().sidor.length;
     const falt = (id, etikett, inne) => `<div class="utfalt"><label class="pt-etikett" for="u-${id}">${etikett}</label>${inne}</div>`;
     const kryss = (id, t) => `<label class="kryss"><input type="checkbox" data-u="${id}" ${u[id] ? 'checked' : ''}> ${t}</label>`;
     p.innerHTML = `<h2>Skriv ut</h2><div class="pt-pillar utval" role="group" aria-label="Vad ska skrivas ut">${Object.entries(TYP).map(([v, t]) => `<button class="pt-pill" type="button" data-typ="${v}" aria-pressed="${v === u.typ}">${t}</button>`).join('')}</div>`
-      + (u.typ === 'placering' ? `<p class="pt-muted">Hela salen på ett liggande A4, utan regler och frånvaro.</p><label class="kryss"><input type="checkbox" id="u-salvand" ${S().vand ? 'checked' : ''}> Sedd från katedern</label>` : '')
-      + (u.typ === 'lektion' ? `<p class="pt-muted">Plats att anteckna på varje bänk under lektionen.</p>${falt('antal', 'Placeringar per A4', `<select class="falt" id="u-antal" data-u="antal">${val(2, '2, större rutor', u.antal)}${val(4, '4, mindre rutor', u.antal)}</select>`)}
-        ${falt('fyll', 'Innehåll', `<select class="falt" id="u-fyll" data-u="fyll">${val('samma', 'Samma klass, flera lektioner', u.fyll)}${val('alla', 'En ruta för varje klass', u.fyll)}</select>`)}${falt('kod', 'Förklaring längst ner', `<input class="falt" id="u-kod" data-u="kod" maxlength="90" value="${esc(u.kod)}">`)}${kryss('vand', 'Sedd från katedern')}` : '')
+      + (u.typ === 'placering' ? `<p class="pt-muted">Hela salen på ett liggande A4, utan regler och frånvaro.</p>${vand}` : '')
+      + (u.typ === 'lektion' ? `<p class="pt-muted">För anteckningar under lektionen. Ringa in en symbol eller skriv på bänken.</p>${falt('antal', 'Placeringar per A4', `<select class="falt" id="u-antal" data-u="antal">${val(1, '1, salen som den ser ut', u.antal)}${val(2, '2, med skrivrutor', u.antal)}${val(4, '4, med mindre skrivrutor', u.antal)}</select>`)}
+        <div class="utfalt"><span class="pt-etikett">Symboler vid varje bänk</span><div class="symbolval">${Object.entries(SYMBOL).map(([id, [t, rit]]) => `<button type="button" data-sym="${id}" aria-pressed="${u.symboler.includes(id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="symbol">${rit}</g></svg>${t}</button>`).join('')}</div></div>
+        ${u.antal === 1 ? '' : falt('fyll', 'Innehåll', `<select class="falt" id="u-fyll" data-u="fyll">${val('samma', 'Samma klass, flera lektioner', u.fyll)}${val('alla', 'En ruta för varje klass', u.fyll)}</select>`)}${falt('kod', 'Förklaring längst ner', `<input class="falt" id="u-kod" data-u="kod" maxlength="90" value="${esc(u.kod)}">`)}${vand}` : '')
       + (u.typ === 'lista' ? `${falt('kolumner', 'Antal kryssrutor', `<select class="falt" id="u-kolumner" data-u="kolumner">${Array.from({ length: 13 }, (_, i) => val(i, i, u.kolumner)).join('')}</select>`)}${falt('rubriker', 'Rubriker, med komma emellan', `<input class="falt" id="u-rubriker" data-u="rubriker" maxlength="300" placeholder="Läxa v. 3, Bok" value="${esc(u.rubriker)}">`)}<p class="pt-muted">Lämna tomt för att skriva för hand.</p>${kryss('kommentar', 'Plats för kommentarer')}` : '')
       + `<button class="pt-knapp hel" type="button" data-gor="skriv" style="margin-top:16px" ${tomt ? 'disabled' : ''}>Skriv ut</button>
         <div class="bildval"><button class="pt-knapp pt-knapp--sekundar" type="button" data-gor="png" ${tomt ? 'disabled' : ''}>Spara PNG</button><button class="pt-knapp pt-knapp--sekundar" type="button" data-gor="jpeg" ${tomt ? 'disabled' : ''}>Spara JPEG</button></div>
@@ -106,10 +126,11 @@ const Utskrift = (() => {
 
   /* ---------- Spara som bild ----------
      Går igenom SVG-ritningen och målar av varje form på en canvas. Inget hämtas utifrån, så sidans spärr behöver inte ändras. */
-  function mala(svg, bredd, rubrik) {
+  function mala(svg, bredd, rubrik, datum, fot) {
     const v = svg.viewBox.baseVal, k = bredd / v.width, topp = rubrik ? Math.round(bredd * .055) : 0, c = document.createElement('canvas'), x = c.getContext('2d');
-    c.width = bredd; c.height = Math.round(v.height * k) + topp; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-    if (rubrik) { x.fillStyle = BLACK; x.font = `700 ${Math.round(topp * .6)}px Montserrat, sans-serif`; x.textBaseline = 'middle'; x.fillText(rubrik, topp * .6, topp * .65); }
+    c.width = bredd; c.height = Math.round(v.height * k) + topp + (fot ? Math.round(topp * .7) : 0); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    if (rubrik) { x.fillStyle = BLACK; x.font = `700 ${Math.round(topp * .6)}px Montserrat, sans-serif`; x.textBaseline = 'middle'; x.fillText(rubrik, topp * .6, topp * .65);
+      x.font = `400 ${Math.round(topp * .3)}px Lexend, sans-serif`; if (datum) { x.textAlign = 'right'; x.fillText('Datum ____________', bredd - topp * .6, topp * .65); x.textAlign = 'left'; } if (fot) x.fillText(fot, topp * .6, c.height - topp * .4); }
     const rot = svg.getScreenCTM().inverse(), golv = svg.querySelector('pattern');
     svg.querySelectorAll('rect, circle, ellipse, path, text').forEach(el => {
       if (el.closest('defs')) return;
@@ -136,7 +157,7 @@ const Utskrift = (() => {
     const namn = { placering: 'placering', lektion: 'lektionsblad', lista: 'klasslista' }[U().typ], blad = arSal() ? [$('sal')] : [...$('papper').querySelectorAll('.ark')];
     await document.fonts.load('700 20px Montserrat');
     for (const [i, svg] of blad.entries()) {
-      const c = mala(svg, arSal() ? 2400 : Math.round(svg.viewBox.baseVal.width * 10), arSal() ? `${app.klassnamn()}, ${Rum.salnamn()}` : '');
+      const c = mala(svg, arSal() ? 2400 : Math.round(svg.viewBox.baseVal.width * 10), arSal() ? `${app.klassnamn()}, ${Rum.salnamn()}` : '', salblad(), salblad() && U().kod);
       const blob = await new Promise(r => c.toBlob(r, 'image/' + typ, .92));
       Klasser.sparaFil(blob, Klasser.filnamn(`${namn}-${app.klassnamn()}${blad.length > 1 ? '-' + (i + 1) : ''}`, typ === 'jpeg' ? 'jpg' : 'png'));
     }
@@ -145,12 +166,13 @@ const Utskrift = (() => {
 
   function start(a) {
     app = a; const p = $('panel'), satt = nytt => { S().utskrift = { ...U(), ...nytt }; app.rita(); };
-    p.addEventListener('click', e => { const t = e.target.closest('[data-typ]')?.dataset.typ, g = e.target.closest('[data-gor]')?.dataset.gor; if (t) satt({ typ: t }); if (g === 'skriv') window.print(); else if (g) sparaBild(g); });
+    p.addEventListener('click', e => { const t = e.target.closest('[data-typ]')?.dataset.typ, g = e.target.closest('[data-gor]')?.dataset.gor; const y = e.target.closest('[data-sym]')?.dataset.sym; if (t) satt({ typ: t });
+      if (y) { const n = U().symboler; satt({ symboler: n.includes(y) ? n.filter(q => q !== y) : [...n, y] }); p.querySelector(`[data-sym="${y}"]`).focus(); } if (g === 'skriv') window.print(); else if (g) sparaBild(g); });
     p.addEventListener('change', e => {
       if (e.target.id === 'u-salvand') { S().vand = e.target.checked; return app.rita(); }
       const f = e.target.dataset.u; if (!f || S().flik !== 'utskrift') return;
       satt({ [f]: e.target.type === 'checkbox' ? e.target.checked : ['antal', 'kolumner'].includes(f) ? +e.target.value : e.target.value }); p.querySelector(`[data-u="${f}"]`)?.focus();
     });
   }
-  return { start, rita, panel, oppna: () => { S().utskrift = { ...U(), typ: 'placering' }; } };
+  return { vidBank, start, rita, panel, oppna: () => { S().utskrift = { ...U(), typ: 'placering' }; } };
 })();
