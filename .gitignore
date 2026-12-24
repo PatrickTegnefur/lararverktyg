@@ -1,2 +1,5 @@
 # Säkerhetskopior innehåller elevnamn och ska aldrig hit
 klasser-kopia-*.json
+
+# Python
+__pycache__/

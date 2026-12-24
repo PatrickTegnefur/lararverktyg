@@ -4,7 +4,7 @@
 
 /* Kartan */
 .kartruta { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--hav); }
-.karta { display: block; width: 100%; aspect-ratio: 1000 / 827; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.karta { display: block; width: 100%; aspect-ratio: var(--kvot, 1.209); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .karta path { stroke: var(--grans); stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .karta .ovrigt { fill: var(--grannland); stroke: var(--grans); stroke-width: .75; }
 .prov.ej { background: var(--grannland); }
@@ -17,16 +17,21 @@
 .karta .klickbar:focus { outline: none; }
 .karta .klickbar:focus-visible { stroke: var(--accent); stroke-width: 4; }
 /* Hav, floder och berg: länderna är bara bakgrund */
-.karta.natur { --grannland: var(--land); }
+.karta.natur:not(.nara) { --grannland: var(--land); }
 .karta.natur .land, .karta.natur .ovrigt { stroke: var(--gra-kant); pointer-events: none; }
 .karta .havsyta { fill: var(--hav); stroke: var(--bla); stroke-dasharray: 5 4; }
+.karta .havsyta.insjo { fill: var(--bla); stroke: var(--bla-djup); stroke-dasharray: none; }
 .karta .flod { fill: none; stroke: var(--bla-djup); stroke-width: 2.5; stroke-linecap: round; }
 .karta .flodtraff { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
 .karta .flodtraff:focus-visible { stroke: var(--accent); stroke-opacity: .35; stroke-width: 12; }
 .karta .bergsyta { fill: var(--gul); fill-opacity: .75; stroke: var(--gul-djup); }
+/* Öknar: samma gula men ljusare och med streckad kant, så att de skiljs från bergen även i svartvitt */
+.karta .bergsyta.oken { fill: var(--gul-ljus); stroke-dasharray: 5 4; }
+.karta .land.hemland { fill: var(--rosa-ljus); }
 /* Lägen. Klassen sitter på allt som hör till samma plats. */
 .karta .land.vald, .karta .markor.vald { fill: var(--teal); }
-.karta .havsyta.vald, .karta .bergsyta.vald { fill: var(--teal); }
+.karta .havsyta.insjo.ovald { fill: var(--gra-ljus); stroke: var(--gra); }
+.karta .havsyta.vald, .karta .havsyta.insjo.vald, .karta .bergsyta.vald { fill: var(--teal); }
 .karta .bergsyta.ovald { fill: var(--gra-ljus); }
 .karta .flod.vald { stroke: var(--teal-djup); }
 .karta .flod.ovald { stroke: var(--gra); opacity: .55; }
@@ -34,9 +39,9 @@
 .karta .stad.ovald { fill: var(--gra); opacity: .55; }
 .karta .land.ratt, .karta .markor.ratt, .prov.ratt { fill: var(--gron); background: var(--gron); }
 .karta .land.trana, .karta .markor.trana, .prov.trana { fill: var(--orange); background: var(--orange); }
-.karta .havsyta.ratt, .karta .bergsyta.ratt { fill: var(--gron); fill-opacity: 1; }
-.karta .havsyta.trana, .karta .bergsyta.trana { fill: var(--orange); fill-opacity: 1; }
-.karta .havsyta.visa, .karta .bergsyta.visa { fill: var(--rosa); fill-opacity: 1; stroke: var(--rosa-djup); stroke-width: 3; stroke-dasharray: none; }
+.karta .havsyta.ratt, .karta .havsyta.insjo.ratt, .karta .bergsyta.ratt { fill: var(--gron); fill-opacity: 1; }
+.karta .havsyta.trana, .karta .havsyta.insjo.trana, .karta .bergsyta.trana { fill: var(--orange); fill-opacity: 1; }
+.karta .havsyta.visa, .karta .havsyta.insjo.visa, .karta .bergsyta.visa { fill: var(--rosa); fill-opacity: 1; stroke: var(--rosa-djup); stroke-width: 3; stroke-dasharray: none; }
 .karta .flod.ratt { stroke: var(--gron-djup); stroke-width: 4; }
 .karta .flod.trana { stroke: var(--orange-djup); stroke-width: 4; }
 .karta .flod.visa { stroke: var(--rosa-djup); stroke-width: 6; }
@@ -46,7 +51,7 @@
 .karta .stad.visa { fill: var(--rosa); stroke: var(--rosa-djup); stroke-width: 4; }
 .karta .land.utanfor { fill: var(--grannland); cursor: default; }
 .karta .land.sedd, .karta .markor.sedd { fill: var(--teal); }
-.karta .havsyta.sedd, .karta .bergsyta.sedd { fill: var(--teal); }
+.karta .havsyta.sedd, .karta .havsyta.insjo.sedd, .karta .bergsyta.sedd { fill: var(--teal); }
 .karta .flod.sedd { stroke: var(--teal-djup); stroke-width: 4; }
 .karta .stad.sedd { fill: var(--teal-djup); }
 .karta .skylt { font-family: var(--font-body); font-weight: 500; fill: var(--text); stroke: var(--surface); stroke-linejoin: round; paint-order: stroke; pointer-events: none; }
@@ -70,6 +75,8 @@
 .valrad { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; margin-bottom: 16px; }
 .svarsrad { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .svarsrad .falt { flex: 1 1 200px; font-size: 1.1rem; }
+.flerval { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; margin-bottom: 12px; }
+.flerval .pt-knapp { width: 100%; }
 .minne { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: .9rem; }
 .minne p { margin: 0; }
 .lankknapp { padding: 0 4px; }
@@ -79,7 +86,7 @@
 .fraga h2 { margin: 0; font-size: clamp(1.4rem, 1.1rem + 1.4vw, 2rem); }
 .raknare { white-space: nowrap; }
 .elev .pt-feedback { margin: 8px 0; min-height: 1.6em; }
-.elev .karta { max-width: max(390px, calc((100vh - 400px) * 1.209)); margin: 0 auto; }
+.elev .karta { max-width: max(390px, calc((100vh - 400px) * var(--kvot, 1.209))); margin: 0 auto; }
 .elev .kartruta { background: var(--surface2); }
 .elev .karta { background: var(--hav); }
 .elev #resultat { margin-bottom: 16px; }
@@ -88,16 +95,17 @@
 .prov { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--grans); }
 .pt-sidfot { flex-wrap: wrap; }
 .pt-sidfot #andra { margin-left: 16px; }
-@media (max-width: 480px) { .elev .pt-pill { padding: 6px 13px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 480px) { .flerval { grid-template-columns: 1fr 1fr; } .flerval .pt-knapp { padding: 10px 8px; } .elev .pt-pill { padding: 6px 13px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
 
 /* Flaggor */
 .flagga { height: 18px; width: auto; border: 1px solid var(--grans); }
 .flaggruta { margin-top: 12px; }
 .flaggruta .flagga { display: block; height: 84px; }
 
-/* Utskrift: svartvit, liggande A4 */
+/* Utskrift: svartvit, liggande A4 (Sverige stående) */
 .utskrift { display: none; }
 @page { size: A4 landscape; margin: 10mm; }
+@page staende { size: A4 portrait; margin: 10mm; }
 @media print {
   html { font-size: 16px !important; }
   main { display: none !important; }
@@ -121,11 +129,25 @@
   .blad .hav, .blad .sjo { fill: #ececec; stroke: none; }
   .blad .natur .land, .blad .natur .ovrigt { fill: #fff; stroke: #aaa; }
   .blad .havsyta { fill: #ececec; stroke: #555; stroke-dasharray: 6 4; }
+  .blad .natur.nara .ovrigt { fill: #dcdcdc; }
+  .blad .havsyta.insjo { fill: #9a9a9a; stroke: #000; stroke-dasharray: none; }
   .blad .flod { fill: none; stroke-width: 2.5; stroke-linecap: round; }
   .blad .bergsyta { fill: #d4d4d4; }
   .bladrad:has(.flagglista) svg { width: 65%; }
   .bladrad .flagglista li { align-items: center; margin-bottom: 1.3mm; line-height: 1.1; }
   .bladrad .flagga { flex: none; height: 4.8mm; border: 1px solid #000; }
+  .blad .bergsyta.oken { fill: #f0f0f0; stroke-dasharray: 5 4; }
+  /* Världskartan är bred, så listan ligger under den i flera spalter */
+  .bred .bladrad { display: block; }
+  .bred .bladrad svg, .bred .bladrad:has(.flagglista) svg { display: block; width: 100%; max-height: 128mm; }
+  .bred .bladrad:has(.flagglista) svg { max-height: 122mm; }
+  .bred .bladrad ol, .bred .bladrad ol.lang { columns: 6; column-gap: 4mm; font-size: 8.5pt; line-height: 1.45; margin-top: 2mm; }
+  .bred .bladrad ol.flagglista { columns: 7; }
+  /* Sverige är högt. Webbläsare som inte kan vända enstaka sidor skriver ut liggande, med kartan nedskalad */
+  .hog { page: staende; }
+  .hog .bladrad { display: block; }
+  .hog .bladrad svg { display: block; width: 100%; max-height: 196mm; border: 0; }
+  .hog .bladrad ol, .hog .bladrad ol.lang { columns: 5; column-gap: 4mm; font-size: 9pt; line-height: 1.5; margin-top: 3mm; }
   .blad .markor { fill: #fff; stroke: #000; stroke-width: 1.5; }
   .blad .stad { fill: #000; }
   .blad line { stroke: #000; stroke-width: 1; }

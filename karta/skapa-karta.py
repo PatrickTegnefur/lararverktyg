@@ -1,24 +1,35 @@
-"""Gör om fria kartdata till karta/europa.js (länder) och karta/natur.js (hav, floder och berg).
+"""Gör om fria kartdata till en fil per karta i karta/kartor/ (eu.js, af.js, as.js och så vidare).
 
-Behövs bara om kartan ska ändras. Verktyget använder de färdiga filerna.
+Behövs bara om kartorna ska ändras. Verktyget använder de färdiga filerna.
+Vilka länder, hav, floder och berg som är med väljs i underlag.py.
 
 1. pip install shapely
 2. Ladda ned filerna i KALLOR (Natural Earth, fria att använda) till en mapp från
    https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
-3. python skapa-karta.py MAPPEN
+   Landskapen kommer från https://github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data)
+3. python skapa-karta.py MAPPEN          alla kartor
+   python skapa-karta.py MAPPEN af as    bara Afrika och Asien
 """
 import json
 import math
 import sys
+from functools import cache
 from pathlib import Path
 
 import numpy as np
-from shapely import line_merge, make_valid, transform
-from shapely.geometry import Point, box, shape
+from shapely import affinity, coverage_simplify, line_merge, make_valid, segmentize, transform
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box, shape
 from shapely.ops import polylabel, unary_union
+
+import underlag as u
 
 KALLOR = {
     "lander": "ne_50m_admin_0_countries.geojson",
+    "fina_lander": "ne_10m_admin_0_countries.geojson",
+    "lan": "ne_10m_admin_1_states_provinces.geojson",
+    "landskap": "svenska-landskap-klippt.geo.json",
+    "fina_sjoar": "ne_10m_lakes.geojson",
+    "europas_sjoar": "ne_10m_lakes_europe.geojson",
     "omstridda": "ne_50m_admin_0_breakaway_disputed_areas.geojson",
     "sjoar": "ne_50m_lakes.geojson",
     "orter": "ne_10m_populated_places.geojson",
@@ -29,183 +40,89 @@ KALLOR = {
     "fler_floder": "ne_10m_rivers_europe.geojson",
     "grova_floder": "ne_50m_rivers_lake_centerlines.geojson",
 }
-
-# Kod i Natural Earth: (kod i länken, land, huvudstad, grupp)
-LANDER = {
-    "SWE": ("SE", "Sverige", "Stockholm", "Norden"),
-    "NOR": ("NO", "Norge", "Oslo", "Norden"),
-    "DNK": ("DK", "Danmark", "Köpenhamn", "Norden"),
-    "FIN": ("FI", "Finland", "Helsingfors", "Norden"),
-    "ISL": ("IS", "Island", "Reykjavik", "Norden"),
-    "EST": ("EE", "Estland", "Tallinn", "Östra Europa"),
-    "LVA": ("LV", "Lettland", "Riga", "Östra Europa"),
-    "LTU": ("LT", "Litauen", "Vilnius", "Östra Europa"),
-    "BLR": ("BY", "Belarus", "Minsk", "Östra Europa"),
-    "UKR": ("UA", "Ukraina", "Kyjiv", "Östra Europa"),
-    "MDA": ("MD", "Moldavien", "Chișinău", "Östra Europa"),
-    "RUS": ("RU", "Ryssland", "Moskva", "Östra Europa"),
-    "GBR": ("GB", "Storbritannien", "London", "Västra och mellersta Europa"),
-    "IRL": ("IE", "Irland", "Dublin", "Västra och mellersta Europa"),
-    "FRA": ("FR", "Frankrike", "Paris", "Västra och mellersta Europa"),
-    "BEL": ("BE", "Belgien", "Bryssel", "Västra och mellersta Europa"),
-    "NLD": ("NL", "Nederländerna", "Amsterdam", "Västra och mellersta Europa"),
-    "LUX": ("LU", "Luxemburg", "Luxemburg", "Västra och mellersta Europa"),
-    "DEU": ("DE", "Tyskland", "Berlin", "Västra och mellersta Europa"),
-    "CHE": ("CH", "Schweiz", "Bern", "Västra och mellersta Europa"),
-    "AUT": ("AT", "Österrike", "Wien", "Västra och mellersta Europa"),
-    "POL": ("PL", "Polen", "Warszawa", "Västra och mellersta Europa"),
-    "CZE": ("CZ", "Tjeckien", "Prag", "Västra och mellersta Europa"),
-    "SVK": ("SK", "Slovakien", "Bratislava", "Västra och mellersta Europa"),
-    "HUN": ("HU", "Ungern", "Budapest", "Västra och mellersta Europa"),
-    "PRT": ("PT", "Portugal", "Lissabon", "Södra Europa"),
-    "ESP": ("ES", "Spanien", "Madrid", "Södra Europa"),
-    "ITA": ("IT", "Italien", "Rom", "Södra Europa"),
-    "GRC": ("GR", "Grekland", "Aten", "Södra Europa"),
-    "CYP": ("CY", "Cypern", "Nicosia", "Södra Europa"),
-    "TUR": ("TR", "Turkiet", "Ankara", "Södra Europa"),
-    "SVN": ("SI", "Slovenien", "Ljubljana", "Balkan"),
-    "HRV": ("HR", "Kroatien", "Zagreb", "Balkan"),
-    "BIH": ("BA", "Bosnien och Hercegovina", "Sarajevo", "Balkan"),
-    "SRB": ("RS", "Serbien", "Belgrad", "Balkan"),
-    "MNE": ("ME", "Montenegro", "Podgorica", "Balkan"),
-    "KOS": ("XK", "Kosovo", "Pristina", "Balkan"),
-    "ALB": ("AL", "Albanien", "Tirana", "Balkan"),
-    "MKD": ("MK", "Nordmakedonien", "Skopje", "Balkan"),
-    "BGR": ("BG", "Bulgarien", "Sofia", "Balkan"),
-    "ROU": ("RO", "Rumänien", "Bukarest", "Balkan"),
-    "AND": ("AD", "Andorra", "Andorra la Vella", "Småstater"),
-    "LIE": ("LI", "Liechtenstein", "Vaduz", "Småstater"),
-    "MLT": ("MT", "Malta", "Valletta", "Småstater"),
-    "MCO": ("MC", "Monaco", "Monaco", "Småstater"),
-    "SMR": ("SM", "San Marino", "San Marino", "Småstater"),
-    "VAT": ("VA", "Vatikanstaten", None, "Småstater"),
-}
-# Områden som ritas ihop med ett annat land
-HOR_TILL = {"ALD": "FIN", "FRO": "DNK", "CYN": "CYP"}
-
-# (kod i länken, svenskt namn, namn i Natural Earth, grupp, ingår i, liten)
-# Flera namn med | emellan slås ihop till ett hav.
-# "Ingår i": ett klick på Egeiska havet godkänns också när frågan är Medelhavet.
-HAV = [
-    ("AT", "Atlanten", "North Atlantic Ocean|Inner Seas|Bristol Channel", "Hav", None, False),
-    ("ME", "Medelhavet", "Mediterranean Sea|Balearic Sea|Alboran Sea|Sea of Crete|Ligurian Sea|Gulf of Gabès", "Hav", None, False),
-    ("OS", "Östersjön", "Baltic Sea", "Hav", None, False),
-    ("NS", "Nordsjön", "North Sea", "Hav", "AT", False),
-    ("NH", "Norska havet", "Norwegian Sea", "Hav", "AT", False),
-    ("BH", "Barents hav", "Barents Sea", "Hav", None, False),
-    ("SV", "Svarta havet", "Black Sea", "Hav", None, False),
-    ("AD", "Adriatiska havet", "Adriatic Sea", "Hav", "ME", False),
-    ("EG", "Egeiska havet", "Aegean Sea", "Hav", "ME", False),
-    ("JO", "Joniska havet", "Ionian Sea", "Hav", "ME", False),
-    ("TY", "Tyrrenska havet", "Tyrrhenian Sea", "Hav", "ME", False),
-    ("IR", "Irländska sjön", "Irish Sea", "Hav", "AT", False),
-    ("VI", "Vita havet", "White Sea", "Hav", None, False),
-    ("AZ", "Azovska sjön", "Sea of Azov", "Hav", None, False),
-    ("MA", "Marmarasjön", "Sea of Marmara", "Hav", None, True),
-    ("BI", "Biscayabukten", "Bay of Biscay", "Bukter, vikar och sund", "AT", False),
-    ("BV", "Bottniska viken", "Gulf of Bothnia", "Bukter, vikar och sund", "OS", False),
-    ("FV", "Finska viken", "Gulf of Finland", "Bukter, vikar och sund", "OS", False),
-    ("RB", "Rigabukten", "Gulf of Riga", "Bukter, vikar och sund", "OS", False),
-    ("LB", "Lionbukten", "Golfe du Lion", "Bukter, vikar och sund", "ME", False),
-    ("EK", "Engelska kanalen", "English Channel", "Bukter, vikar och sund", "AT", False),
-    ("SK", "Skagerrak", "Skagerrak", "Bukter, vikar och sund", None, False),
-    ("KA", "Kattegatt", "Kattegat", "Bukter, vikar och sund", None, False),
-    ("OR", "Öresund", "Øresund", "Bukter, vikar och sund", None, True),
-    ("BO", "Bosporen", "Bosporus", "Bukter, vikar och sund", None, True),
-    ("GI", "Gibraltar sund", "Strait of Gibraltar", "Bukter, vikar och sund", None, True),
-]
-# (kod, svenskt namn, namn i Natural Earth, grupp, mynnar i)
-FLODER = [
-    ("DO", "Donau", ["Donau", "Danube", "Bratul Sulina"], "Stora floder", "Svarta havet"),
-    ("RH", "Rhen", ["Rhein", "Rhin", "Rhine", "Waal"], "Stora floder", "Nordsjön"),
-    ("VO", "Volga", ["Volga"], "Stora floder", "Kaspiska havet"),
-    ("DP", "Dnepr", ["Dnipro", "Dnepre"], "Stora floder", "Svarta havet"),
-    ("DN", "Don", ["Don"], "Stora floder", "Azovska sjön"),
-    ("EL", "Elbe", ["Elbe"], "Stora floder", "Nordsjön"),
-    ("OD", "Oder", ["Oder"], "Stora floder", "Östersjön"),
-    ("WI", "Wisła", ["Vistula"], "Stora floder", "Östersjön"),
-    ("SE", "Seine", ["Seine"], "Stora floder", "Engelska kanalen"),
-    ("LO", "Loire", ["Loire"], "Stora floder", "Biscayabukten"),
-    ("RO", "Rhône", ["Rhône"], "Stora floder", "Medelhavet"),
-    ("PO", "Po", ["Po"], "Stora floder", "Adriatiska havet"),
-    ("EB", "Ebro", ["Ebro"], "Stora floder", "Medelhavet"),
-    ("TA", "Tajo", ["Tajo", "Tejo"], "Stora floder", "Atlanten"),
-    ("TH", "Themsen", ["Thames"], "Stora floder", "Nordsjön"),
-    ("GL", "Glomma", ["Glomma"], "Floder i Norden", "Oslofjorden"),
-    ("GO", "Göta älv", ["Göta älv"], "Floder i Norden", "Kattegatt"),
-    ("DA", "Dalälven", ["Dalälven"], "Floder i Norden", "Bottniska viken"),
-    ("TO", "Torne älv", ["Torne", "Tornelven"], "Floder i Norden", "Bottniska viken"),
-    ("KE", "Kemi älv", ["Kemijoki"], "Floder i Norden", "Bottniska viken"),
-    ("GA", "Garonne", ["Garonne"], "Fler floder", "Biscayabukten"),
-    ("DU", "Duero", ["Duero"], "Fler floder", "Atlanten"),
-    ("TI", "Tisza", ["Tisa", "Tisza"], "Fler floder", "Donau"),
-    ("SA", "Sava", ["Sava"], "Fler floder", "Donau"),
-    ("DR", "Drava", ["Drau", "Drava"], "Fler floder", "Donau"),
-    ("DS", "Dnestr", ["Dniester"], "Fler floder", "Svarta havet"),
-    ("DG", "Daugava", ["Daugava"], "Fler floder", "Rigabukten"),
-]
-# (kod, svenskt namn, namn i Natural Earth, grupp)
-BERG = [
-    ("AL", "Alperna", "ALPS", "Bergskedjor"),
-    ("PY", "Pyrenéerna", "PYRENEES", "Bergskedjor"),
-    ("KP", "Karpaterna", "CARPATHIAN MOUNTAINS", "Bergskedjor"),
-    ("AP", "Apenninerna", "APPENNINI", "Bergskedjor"),
-    ("SK", "Skanderna", "KJØLEN MOUNTAINS", "Bergskedjor"),
-    ("DI", "Dinariska alperna", "Dinaric Alps", "Bergskedjor"),
-    ("BB", "Balkanbergen", "Balkan Mts.", "Bergskedjor"),
-    ("PI", "Pindos", "Pindus Mts.", "Bergskedjor"),
-    ("KB", "Kantabriska bergen", "Cord. Cantábrica", "Bergskedjor"),
-    ("SN", "Sierra Nevada", "S. Nevada", "Bergskedjor"),
-    ("TB", "Taurusbergen", "Taurus Mts.", "Bergskedjor"),
-    ("JU", "Jurabergen", "Jura", "Mindre bergsområden"),
-    ("VG", "Vogeserna", "Vosges", "Mindre bergsområden"),
-    ("AR", "Ardennerna", "Ardennes", "Mindre bergsområden"),
-    ("CM", "Centralmassivet", "Massif Central", "Mindre bergsområden"),
-    ("HA", "Harz", "Harz", "Mindre bergsområden"),
-    ("ER", "Erzgebirge", "Erzgebirge", "Mindre bergsområden"),
-    ("SU", "Sudeterna", "Sudetes Mts.", "Mindre bergsområden"),
-]
-# (kod, namn, namn i Natural Earth, vad det är)
-TOPPAR = [
-    ("MB", "Mont Blanc", "Mont Blanc", "Berg i Alperna, på gränsen mellan Frankrike och Italien"),
-    ("MH", "Matterhorn", "Matterhorn", "Berg i Alperna, på gränsen mellan Schweiz och Italien"),
-    ("ET", "Etna", "Monte Etna", "Vulkan på Sicilien i Italien"),
-    ("VE", "Vesuvius", "Vesuvio", "Vulkan vid Neapel i Italien"),
-    ("OL", "Olympos", "Mount Olympus", "Berg i Grekland"),
-    ("KN", "Kebnekaise", "Kebnekaise", "Sveriges högsta berg"),
-    ("GH", "Galdhøpiggen", "Galdhpiggen", "Norges högsta berg"),
-    ("BN", "Ben Nevis", "Ben Nevis", "Berg i Skottland, högst i Storbritannien"),
-]
-
-# Projektion: Lamberts ytriktiga, centrerad på Europa (samma som EU:s kartor)
-LAT0, LON0, RADIE = math.radians(52), math.radians(10), 6371.0
-# Kartbladets kanter i km från mitten, och bredden i kartenheter
-VANSTER, HOGER, NED, UPP = -2550, 2650, -2050, 2250
-BREDD = 1000
-SKALA = BREDD / (HOGER - VANSTER)
-HOJD = round((UPP - NED) * SKALA)
+RADIE, BREDD = 6371.0, 1000
 
 
-def projicera(lon, lat):
-    lam, phi = math.radians(lon) - LON0, math.radians(lat)
-    k = math.sqrt(2 / (1 + math.sin(LAT0) * math.sin(phi) + math.cos(LAT0) * math.cos(phi) * math.cos(lam)))
-    x = RADIE * k * math.cos(phi) * math.sin(lam)
-    y = RADIE * k * (math.cos(LAT0) * math.sin(phi) - math.sin(LAT0) * math.cos(phi) * math.cos(lam))
-    return (x - VANSTER) * SKALA, (UPP - y) * SKALA
+@cache
+def las(mapp, namn):
+    return json.loads((mapp / KALLOR[namn]).read_text(encoding="utf-8"))["features"]
 
 
-def till_blad(geometri):
-    """Klipper bort resten av världen, projicerar och klipper mot kartbladet."""
-    g = make_valid(geometri).intersection(box(-50, 20, 90, 84))
-    g = transform(g, lambda punkter: np.array([projicera(lon, lat) for lon, lat in punkter]))
-    return make_valid(g).intersection(box(-5, -5, BREDD + 5, HOJD + 5))
+def egenskap(f, namn):
+    return f["properties"].get(namn) or f["properties"].get(namn.upper())
+
+
+def utan_prickar(namn):
+    """Å, ä och ö är trasiga i en av filerna, så namnen jämförs utan dem."""
+    return "".join(t for t in namn if " " <= t < "\x7f")
+
+
+def bitar(geometri, sort="Polygon"):
+    return [g for g in getattr(geometri, "geoms", [geometri]) if g.geom_type == sort and not g.is_empty]
+
+
+class Blad:
+    """Ett kartblad: räknar om longitud och latitud till kartans enheter (bredden är alltid 1000)."""
+
+    def __init__(self, kod):
+        k = self.karta = u.KARTOR[kod]
+        self.kod, self.europa = kod, kod == "eu"
+        self.ytriktig_varld = k.get("projektion") == "equal earth"
+        self.lon0, self.lat0 = k["mitt"]
+        self.vanster, hoger, ned, self.upp = k["blad"]
+        self.skala = BREDD / (hoger - self.vanster)
+        self.hojd = round((self.upp - ned) * self.skala)
+
+    def projicera(self, lon, lat):
+        """Världen: Equal Earth. Övriga: Lamberts ytriktiga, centrerad på kartans mitt (som EU:s kartor)."""
+        lam, phi, phi0 = math.radians(lon - self.lon0), math.radians(lat), math.radians(self.lat0)
+        if self.ytriktig_varld:
+            lam = (lam + math.pi) % (2 * math.pi) - math.pi if abs(lam) > math.pi + 1e-9 else lam
+            t = math.asin(math.sqrt(3) / 2 * math.sin(phi))
+            a, b, c, d = 1.340264, -0.081106, 0.000893, 0.003796
+            x = 2 * math.sqrt(3) * lam * math.cos(t) / (3 * (9 * d * t**8 + 7 * c * t**6 + 3 * b * t**2 + a))
+            y = d * t**9 + c * t**7 + b * t**3 + a * t
+        else:
+            k = math.sqrt(2 / (1 + math.sin(phi0) * math.sin(phi) + math.cos(phi0) * math.cos(phi) * math.cos(lam)))
+            x = k * math.cos(phi) * math.sin(lam)
+            y = k * (math.cos(phi0) * math.sin(phi) - math.sin(phi0) * math.cos(phi) * math.cos(lam))
+        return (x * RADIE - self.vanster) * self.skala, (self.upp - y * RADIE) * self.skala
+
+    def lagg_till_ratta(self, g):
+        """Flyttar det som ligger på andra sidan datumlinjen, så att kartan hänger ihop."""
+        kant = self.lon0 - 180 if self.lon0 > 0 else self.lon0 + 180
+        steg = 360 if self.lon0 > 0 else -360
+        fel_sida = box(-181, -91, kant, 91) if steg > 0 else box(kant, -91, 181, 91)
+        if not g.intersects(fel_sida):
+            return g
+        return unary_union([g.difference(fel_sida), affinity.translate(g.intersection(fel_sida), steg)])
+
+    def till_blad(self, geometri):
+        """Klipper bort resten av världen, projicerar och klipper mot kartbladet."""
+        v, h, n, o = self.karta["fonster"]
+        g = geometri if geometri.geom_type in ("LineString", "MultiLineString") else make_valid(geometri)
+        if not self.europa:
+            g = self.lagg_till_ratta(g)
+        g = g.intersection(box(self.lon0 + v, n, self.lon0 + h, o))
+        if not self.europa:
+            g = segmentize(g, 2)      # långa raka kanter ska böja sig med kartan
+        g = transform(g, lambda punkter: np.array([self.projicera(lon, lat) for lon, lat in punkter]).reshape(-1, 2))
+        return make_valid(g).intersection(box(-5, -5, BREDD + 5, self.hojd + 5))
+
+    def utan_marginal(self, geometri):
+        """Används för att välja var namn och nummer ska stå."""
+        return geometri.intersection(box(8, 8, BREDD - 8, self.hojd - 8))
+
+    def mitten(self, geometri):
+        g = polylabel(max(bitar(self.utan_marginal(geometri)), key=lambda d: d.area), 0.5)
+        return {"x": round(g.x, 1), "y": round(g.y, 1)}
 
 
 def bana(geometri):
     """SVG-bana med en decimal. Gemensamma gränser avrundas lika, så inga glipor uppstår."""
     delar = []
-    for polygon in getattr(geometri, "geoms", [geometri]):
-        if polygon.geom_type != "Polygon" or polygon.area < 0.05:
+    for polygon in bitar(geometri):
+        if polygon.area < 0.05:
             continue
         for ring in [polygon.exterior, *polygon.interiors]:
             punkter = []
@@ -218,98 +135,142 @@ def bana(geometri):
     return "".join(delar)
 
 
-def utan_prickar(namn):
-    """Å, ä och ö är trasiga i en av filerna, så namnen jämförs utan dem."""
-    return "".join(t for t in namn if " " <= t < "\x7f")
-
-
 def linje(geometri):
-    delar = []
-    for g in getattr(geometri, "geoms", [geometri]):
-        if g.geom_type == "LineString":
-            punkter = [f"{round(x, 1):g} {round(y, 1):g}" for x, y in g.simplify(0.25).coords]
-            delar.append("M" + "L".join(punkter))
-    return "".join(delar)
+    return "".join("M" + "L".join(f"{round(x, 1):g} {round(y, 1):g}" for x, y in g.simplify(0.25).coords)
+                   for g in bitar(geometri, "LineString"))
 
 
-def pa_blad(geometri):
-    """Som till_blad, men utan marginal. Används för att välja var numret ska stå."""
-    return geometri.intersection(box(8, 8, BREDD - 8, HOJD - 8))
+# ---------- Hav, floder och berg ----------
+
+KLIPP = {utan_prickar(namn): ruta for namn, ruta in u.KLIPP_FLOD.items()}
+
+def alla_sjoar(blad, mapp):
+    """Sjöarnas ytor efter namn. Sverige och Norden använder de finare källorna. Heter flera sjöar lika gäller den största."""
+    sjoar = {}
+    for kalla in ["fina_sjoar", "europas_sjoar"] if blad.kod in ("se", "no") else ["sjoar"]:
+        for f in las(mapp, kalla):
+            if f["geometry"]:
+                yta, namn = shape(f["geometry"]), egenskap(f, "name")
+                if blad.kod not in ("se", "no") or yta.representative_point().within(box(4, 54, 32, 72)):
+                    if namn not in sjoar or yta.area > sjoar[namn].area:
+                        sjoar[namn] = yta
+    return sjoar
 
 
-def gor_natur(mapp):
-    def egenskap(f, namn):
-        return f["properties"].get(namn) or f["properties"].get(namn.upper())
-
+def gor_hav(blad, mapp):
     ytor = {}
     for f in las(mapp, "hav"):
         if f["geometry"] and egenskap(f, "name"):
-            ytor[egenskap(f, "name")] = till_blad(shape(f["geometry"]))
+            namn, yta = egenskap(f, "name"), blad.till_blad(shape(f["geometry"]))
+            if not yta.is_empty:
+                ytor[namn] = yta if blad.europa or namn not in ytor else unary_union([ytor[namn], yta])
+    if blad.kod == "sa":
+        drake = blad.till_blad(Polygon(u.DRAKES_SUND))
+        ytor = {**{n: g.difference(drake) for n, g in ytor.items()}, "Drake Passage": drake}
+    if blad.kod == "se":
+        for namn, (fran, omrade) in u.SE_EGNA_HAV.items():
+            omrade = blad.till_blad(segmentize(Polygon(omrade), 0.2))
+            ytor[namn] = ytor[fran].intersection(omrade)
+            ytor[fran] = ytor[fran].difference(omrade)
+    insjoar = alla_sjoar(blad, mapp)
     hav = []
-    for kod, namn, ne, grupp, inom, liten in HAV:
-        # Havet ritas under länderna. Det får gå in en bit under kusten, men inte över i nästa hav.
+    for kod, namn, ne, grupp, inom, liten in blad.karta["hav"]:
         egna = ne.split("|")
-        kant = unary_union([ytor[n].buffer(0.05) for n in egna])
-        yta = kant.buffer(1.5).difference(unary_union([g for n, g in ytor.items() if n not in egna])).simplify(0.3)
-        mitt = polylabel(max(getattr(pa_blad(kant), "geoms", [pa_blad(kant)]), key=lambda g: g.area), 0.5)
-        hav.append({"id": kod, "namn": namn, "grupp": grupp, "inom": inom, "liten": liten,
-                    "x": round(mitt.x, 1), "y": round(mitt.y, 1), "d": bana(yta)})
+        if grupp in (u.SJO, u.FLER_SJOAR):
+            kant = yta = blad.till_blad(insjoar[ne]).simplify(0.2 if blad.karta.get("fin") else 0)
+        else:
+            # Havet ritas under länderna. Det får gå in en bit under kusten, men inte över i nästa hav.
+            egna = [n for n in egna if n in ytor]
+            kant = unary_union([ytor[n].buffer(0.05) for n in egna])
+            yta = kant.buffer(1.5).difference(unary_union([g for n, g in ytor.items() if n not in egna])).simplify(0.3)
+        hav.append({"id": kod, "namn": namn, "grupp": grupp, "inom": inom, "liten": liten, **blad.mitten(kant), "d": bana(yta)})
+    return hav
 
+
+def hor_ihop(g, langst, avstand, vaxa):
+    """Behåller bitarna nära den längsta. Med vaxa räknas också bitar nära det som redan är med."""
+    med, kvar = [langst], [d for d in getattr(g, "geoms", [g]) if not d.equals(langst)]
+    while nya := [d for d in kvar if min(d.distance(m) for m in (med if vaxa else med[:1])) < avstand]:
+        med += nya
+        kvar = [d for d in kvar if not any(d is n for n in nya)]
+    return line_merge(unary_union(med))
+
+
+def gor_floder(blad, mapp):
+    kallor = ["floder", "fler_floder", "grova_floder"]
+    sokta = {utan_prickar(n) for _, _, ne, _, _ in blad.karta["floder"] for n in ne}
     delar = {}
-    for kalla in ["floder", "fler_floder", "grova_floder"]:
+    for kalla in kallor:
         for f in las(mapp, kalla):
-            if f["geometry"] and egenskap(f, "name"):
-                delar.setdefault((kalla, utan_prickar(egenskap(f, "name"))), []).append(till_blad(shape(f["geometry"])))
+            namn = utan_prickar(egenskap(f, "name") or "")
+            if f["geometry"] and namn in sokta:
+                flod = shape(f["geometry"])
+                if namn == utan_prickar("Paraná"):
+                    paraguay = unary_union([box(*ruta) for ruta in u.PARAGUAYFLODEN])
+                    delar.setdefault((kalla, "Paraguay"), []).append(blad.till_blad(flod.intersection(paraguay)))
+                    flod = flod.difference(paraguay)
+                if ruta := KLIPP.get(namn):
+                    flod = flod.intersection(box(*ruta))
+                delar.setdefault((kalla, namn), []).append(blad.till_blad(flod))
+    for namn, punkter in u.EGNA_FLODER.items():
+        delar[("floder", utan_prickar(namn))] = [blad.till_blad(LineString(punkter))]
     floder = []
-    for kod, namn, ne, grupp, mynning in FLODER:
+    for kod, namn, ne, grupp, mynning in blad.karta["floder"]:
         # Källorna har olika floder. Ta den som har mest av floden, så att den inte ritas dubbelt.
         g = max((line_merge(unary_union([d for n in ne for d in delar.get((k, utan_prickar(n)), []) if not d.is_empty]))
-                 for k in ["floder", "fler_floder", "grova_floder"]), key=lambda d: d.length)
+                 for k in (kallor[-1:] if namn in u.BARA_GROV else kallor)), key=lambda d: d.length)
         # Bort med bitar som råkar heta likadant någon annanstans
         langst = max(getattr(g, "geoms", [g]), key=lambda d: d.length)
-        g = unary_union([d for d in getattr(g, "geoms", [g]) if d.distance(langst) < 40])
-        langst = max(getattr(pa_blad(g), "geoms", [pa_blad(g)]), key=lambda d: d.length)
+        g = hor_ihop(g, langst, 40 if blad.europa else 10 if blad.ytriktig_varld else 25, vaxa=not blad.europa)
+        langst = max(getattr(blad.utan_marginal(g), "geoms", [blad.utan_marginal(g)]), key=lambda d: d.length)
         mitt = langst.interpolate(0.5, normalized=True)
         floder.append({"id": kod, "namn": namn, "grupp": grupp, "info": f"Mynnar i {mynning}",
                        "x": round(mitt.x, 1), "y": round(mitt.y, 1), "d": linje(g)})
         print(f"  {namn}: {round(g.length)} enheter i {len(getattr(g, 'geoms', [g]))} delar")
+    return floder
 
-    omraden = {egenskap(f, "name"): f["geometry"] for f in las(mapp, "berg")}
+
+def gor_berg(blad, mapp):
+    omraden = {}
+    for f in las(mapp, "berg"):
+        omraden.setdefault(egenskap(f, "name"), []).append(shape(f["geometry"]))
+    for kod, _, ne, _ in blad.karta["berg"]:
+        if isinstance(ne, list):        # inlagt för hand
+            omraden[kod] = [Polygon(ne).buffer(0.25).buffer(-0.1)]
+    omrade = {kod: kod if isinstance(ne, list) else ne for kod, _, ne, _ in blad.karta["berg"]}
     toppar = {egenskap(f, "name"): f["geometry"]["coordinates"] for f in las(mapp, "toppar")
-              if egenskap(f, "name") and not till_blad(shape(f["geometry"])).is_empty}
-    nara_topp = unary_union([Point(projicera(*toppar[ne][:2])).buffer(26) for _, _, ne, _ in TOPPAR])
+              if egenskap(f, "name") and not blad.till_blad(shape(f["geometry"])).is_empty}
+    lage = {ne: blad.projicera(*(ne if isinstance(ne, tuple) else toppar[ne][:2])) for _, _, ne, _ in blad.karta["toppar"]}
     berg = []
-    for kod, namn, ne, grupp in BERG:
-        yta = till_blad(shape(omraden[ne]))
-        fri = pa_blad(yta).difference(nara_topp)     # så att bergsområdets nummer inte hamnar på en topp
-        mitt = polylabel(max(getattr(fri, "geoms", [fri]), key=lambda g: g.area), 0.5)
-        berg.append({"id": kod, "namn": namn, "grupp": grupp, "x": round(mitt.x, 1), "y": round(mitt.y, 1),
-                     "d": bana(yta.simplify(0.3)), "yta": yta.area})
+    ytor = {kod: blad.till_blad(unary_union(omraden[ne][-1:] if blad.europa else omraden[ne])) for kod, ne in omrade.items()}
+    for kod, namn, ne, grupp in blad.karta["berg"]:
+        yta = ytor[kod]
+        # Små områden ligger ovanpå stora, så det stora områdets mitt väljs där inget täcker det
+        ovanpa = [] if blad.europa else [y.buffer(3) for y in ytor.values() if y.area < yta.area]
+        fri = yta
+        for avstand in [26, 16, 10, 0]:       # så att bergsområdets nummer inte hamnar på en topp
+            fri = blad.utan_marginal(yta).difference(unary_union([*ovanpa, *(Point(p).buffer(avstand) for p in lage.values())]))
+            if bitar(fri) and max(d.area for d in bitar(fri)) > 20:
+                break
+        berg.append({"id": kod, "namn": namn, "grupp": grupp, **blad.mitten(fri), "d": bana(yta.simplify(0.3)), "yta": yta.area})
+        if grupp == u.OKEN:
+            berg[-1]["oken"] = True
     berg.sort(key=lambda b: -b.pop("yta"))      # små områden ritas ovanpå stora
-    for kod, namn, ne, info in TOPPAR:
-        x, y = projicera(*toppar[ne][:2])
+    for kod, namn, ne, info in blad.karta["toppar"]:
+        x, y = lage[ne]
         berg.append({"id": kod, "namn": namn, "grupp": "Berg och vulkaner", "info": info, "topp": True,
                      "x": round(x, 1), "y": round(y, 1)})
-    return {"hav": hav, "floder": floder, "berg": berg}
+    return berg
 
 
-def las(mapp, namn):
-    return json.loads((mapp / KALLOR[namn]).read_text(encoding="utf-8"))["features"]
+# ---------- Länder ----------
 
-
-def skriv(filnamn, variabel, data):
-    ut = Path(__file__).with_name(filnamn)
-    ut.write_text("/* Skapad av skapa-karta.py. Kartdata: Natural Earth (fri att använda). */\n"
-                  + f"const {variabel} = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
-                  encoding="utf-8")
-    print(f"{filnamn}: {ut.stat().st_size // 1024} kB")
-
-
-def main(mapp):
+@cache
+def varldens_lander(mapp, kalla="lander", isar=()):
     former = {}
-    for f in las(mapp, "lander"):
+    for f in las(mapp, kalla):
         kod = f["properties"]["ADM0_A3"]
-        former.setdefault(HOR_TILL.get(kod, kod), []).append(make_valid(shape(f["geometry"])))
+        former.setdefault(kod if kod in isar else u.HOR_TILL.get(kod, kod), []).append(make_valid(shape(f["geometry"])))
     former = {kod: unary_union(delar) for kod, delar in former.items()}
 
     # Natural Earth ritar Krim som ryskt. Enligt folkrätten, FN och Sverige hör Krim till Ukraina.
@@ -319,27 +280,194 @@ def main(mapp):
                            if f["properties"]["NAME"] == omrade])
         former[fran] = former[fran].difference(yta)
         former[till] = unary_union([former[till], yta.buffer(0.001)])
+    # Västsahara står på FN:s lista över områden som inte är självstyrande, men ritas till stor del som marockanskt.
+    vastsahara = former["MAR"].intersection(box(-18, 20, -8, 27.667))
+    former["MAR"] = former["MAR"].difference(vastsahara)
+    former["SAH"] = unary_union([former["SAH"], vastsahara.buffer(0.001)])
+    return former
 
-    stader = {f["properties"]["ADM0_A3"]: f["geometry"]["coordinates"] for f in las(mapp, "orter")
-              if f["properties"]["FEATURECLA"] == "Admin-0 capital"}
-    etikett = {f["properties"]["ADM0_A3"]: (f["properties"]["LABEL_X"], f["properties"]["LABEL_Y"])
-               for f in las(mapp, "lander")}
+
+@cache
+def huvudstader(mapp):
+    """Läget för varje huvudstad. Länder med flera huvudstäder har sin utpekade i STAD_NAMN."""
+    lage = {}
+    for f in las(mapp, "orter"):
+        p, kod = f["properties"], f["properties"]["ADM0_A3"].replace("SSD", "SDS")
+        vald = u.STAD_NAMN.get(kod)
+        if (vald in (p["NAME"], p["NAME_SV"])) if vald else p["FEATURECLA"] == "Admin-0 capital" or p["NAME_SV"] in ("Mariehamn", "Torshamn"):
+            lage[kod] = f["geometry"]["coordinates"][:2]
+    return {**lage, **u.STAD_LAGE}
+
+
+def forenkla(former):
+    """Tar bort punkter som inte syns. Grannländer förenklas tillsammans, så att gränserna fortfarande passar."""
+    koder = [k for k, g in former.items() if bitar(g)]
+    nya = coverage_simplify([MultiPolygon(bitar(former[k])) for k in koder], 0.5)
+    return {**former, **dict(zip(koder, nya))}
+
+
+def sara_pa_stader(lander, minst):
+    """Kinshasa och Brazzaville ligger mitt emot varandra. Prickar som är för nära flyttas isär så att båda går att träffa."""
+    for _ in range(50):
+        for i, a in enumerate(lander):
+            for b in lander[:i]:
+                dx, dy = a["sx"] - b["sx"], a["sy"] - b["sy"]
+                d = math.hypot(dx, dy)
+                if d < minst and a["stad"] and b["stad"]:
+                    dx, dy, flytt = (dx / d, dy / d, (minst - d) / 2 + 0.05) if d else (1, 0, minst / 2)
+                    for land, hall in [(a, 1), (b, -1)]:
+                        land["sx"] = round(land["sx"] + hall * dx * flytt, 1)
+                        land["sy"] = round(land["sy"] + hall * dy * flytt, 1)
+
+
+def gor_lander(blad, mapp):
+    k = blad.karta
+    former = {}
+    for kod, g in varldens_lander(mapp, isar=k.get("isar", ())).items():
+        former.setdefault(k.get("hor_till", {}).get(kod, kod), []).append(blad.till_blad(g))
+    former = {kod: d[0] if len(d) == 1 else unary_union(d) for kod, d in former.items()}
+    if not blad.europa:
+        former = forenkla(former)
+    etikett = {f["properties"]["ADM0_A3"]: (f["properties"]["LABEL_X"], f["properties"]["LABEL_Y"]) for f in las(mapp, "lander")}
+    etikett.update({**u.LAND_LAGE, **k.get("land_lage", {})})
 
     lander = []
-    for kod, (kort, namn, stad, grupp) in LANDER.items():
-        x, y = projicera(*etikett[kod])
-        sx, sy = projicera(*stader[kod][:2])
-        lander.append({"id": kort, "namn": namn, "stad": stad, "grupp": grupp,
-                       "x": round(x, 1), "y": round(y, 1), "sx": round(sx, 1), "sy": round(sy, 1),
-                       "d": bana(till_blad(former[kod]))})
-    ovriga = "".join(bana(till_blad(g)) for kod, g in former.items() if kod not in LANDER)
-    sjoar = "".join(bana(till_blad(shape(f["geometry"]))) for f in las(mapp, "sjoar")
-                    if f["properties"]["scalerank"] <= 3)
+    for grupp, koder in k["grupper"].items():
+        for kod in koder.split():
+            kort, namn, stad = u.LANDER[kod]
+            x, y = blad.projicera(*etikett[kod])
+            sx, sy = blad.projicera(*huvudstader(mapp)[kod]) if kod in huvudstader(mapp) else (x, y)
+            ytor = [d.area for d in bitar(former[kod])]
+            land = {"id": kort, "namn": namn, "stad": stad, "grupp": grupp, "x": round(x, 1), "y": round(y, 1),
+                    "sx": round(sx, 1), "sy": round(sy, 1), "d": bana(former[kod])}
+            if grupp == "Småstater" if blad.europa else max(ytor, default=0) < 45:
+                land["liten"] = True
+            # Namnet ska stå i landet, även när mitten hamnar i havet eller utanför kartbladet
+            elif not blad.europa and not blad.utan_marginal(former[kod]).buffer(1).contains(Point(x, y)):
+                land.update(blad.mitten(former[kod]))
+            for falt, tabell in [("aven", u.LAND_AVEN), ("stadAven", u.STAD_AVEN), ("om", u.OM_LANDET)]:
+                if kod in tabell:
+                    land[falt] = tabell[kod]
+            for a, b in [("x", "y"), ("sx", "sy")]:
+                assert 0 < land[a] < BREDD and 0 < land[b] < blad.hojd, f"{namn} hamnar utanför kartan"
+            lander.append(land)
+    if not blad.europa:
+        # Mitten på ett land får inte ligga under en grannes markör
+        markorer = unary_union([Point(q["x"], q["y"]).buffer(6 if blad.ytriktig_varld else 14) for q in lander if q.get("liten")])
+        for kod, land in zip(u.alla(k["grupper"]).split(), lander):
+            fri = former[kod].difference(markorer)
+            if not land.get("liten") and markorer.contains(Point(land["x"], land["y"])) and bitar(blad.utan_marginal(fri)):
+                land.update(blad.mitten(fri))
+        sara_pa_stader(lander, 3 if blad.ytriktig_varld else 9)
+    med = set(u.alla(k["grupper"]).split())
+    ovriga = "".join(bana(g) for kod, g in former.items() if kod not in med)
+    storst = 3 if blad.europa else 0 if blad.ytriktig_varld else 1
+    sjoar = "".join(bana(blad.till_blad(shape(f["geometry"]))) for f in las(mapp, "sjoar") if f["properties"]["scalerank"] <= storst)
+    return {"lander": lander, "ovriga": ovriga, "sjoar": sjoar}
 
-    karta = {"bredd": BREDD, "hojd": HOJD, "lander": lander, "ovriga": ovriga, "sjoar": sjoar}
-    skriv("europa.js", "EUROPA", karta)
-    skriv("natur.js", "NATUR", gor_natur(mapp))
+
+def gor_sverige(blad, mapp):
+    """Landskap, län och Sveriges yttre gräns. Grannländerna ritas grå runt om."""
+    def platser(former, uppgifter):
+        former = forenkla(former)
+        return former, [{**uppgifter[namn], **blad.mitten(g), "d": bana(g)} for namn, g in former.items()]
+
+    egna, info = {}, {}
+    for f in las(mapp, "landskap"):
+        p = f["properties"]
+        egna[p["landskap"]] = blad.till_blad(shape(f["geometry"]))
+        info[p["landskap"]] = {"id": u.LANDSKAP[p["landskap"]], "namn": p["landskap"], "grupp": p["landsdel"], "info": f"Landskap i {p['landsdel']}"}
+    former, landskap = platser(egna, info)
+    sverige = unary_union([g.buffer(0.02) for g in former.values()])
+
+    egna, info = {}, {}
+    for f in las(mapp, "lan"):
+        if f["properties"]["adm0_a3"] == "SWE":
+            kod, stad, grupp = u.LAN[f["properties"]["iso_3166_2"][3:]]
+            namn = f["properties"]["name_sv"]
+            egna[namn] = blad.till_blad(shape(f["geometry"]))
+            info[namn] = {"id": kod, "namn": namn, "grupp": grupp, "info": f"Residensstad: {stad}", "aven": [namn[:-4], namn[:-4].rstrip("s")]}
+    _, lan = platser(egna, info)
+
+    runtom = {kod: blad.till_blad(g) for kod, g in varldens_lander(mapp, "fina_lander").items()
+              if kod in ("NOR", "FIN", "DNK", "EST", "LVA", "LTU", "RUS", "POL", "DEU", "BLR")}
+    # Källorna har inte exakt samma gräns, så Norge och Finland får gå in en bit under Sverige
+    svensk = blad.till_blad(varldens_lander(mapp, "fina_lander")["SWE"])
+    for kod in ("NOR", "FIN"):
+        runtom[kod] = unary_union([runtom[kod], svensk.intersection(runtom[kod].buffer(6))])
+    ovriga = "".join(bana(g) for g in forenkla(runtom).values())
+    ytor = [blad.till_blad(s).simplify(0.2) for s in alla_sjoar(blad, mapp).values()]
+    return {"lander": [{"id": "SE", "namn": "Sverige", "stad": "Stockholm", "grupp": "Norden", **blad.mitten(sverige), "sx": 0, "sy": 0, "d": bana(sverige)}],
+            "ovriga": ovriga, "sjoar": "".join(bana(y) for y in ytor if y.area > 12), "landskap": landskap, "lan": lan}
+
+
+def gor_orter(blad, mapp):
+    kanda = {}
+    for f in las(mapp, "orter"):
+        p = f["properties"]
+        if p["ADM0_A3"] in ("SWE", "NOR", "DNK", "FIN", "ISL"):
+            kanda[p["NAME_SV"].replace("Reykjavík", "Reykjavik")] = f["geometry"]["coordinates"][:2]
+    omraden = {f["properties"]["landskap"]: shape(f["geometry"]) for f in las(mapp, "landskap")}
+    orter = []
+    for grupp, lista in blad.karta["orter"]:
+        for kod, namn, *lage in lista:
+            lon, lat = lage[0] if lage else kanda[namn]
+            x, y = blad.projicera(lon, lat)
+            var = min(omraden, key=lambda o: omraden[o].distance(Point(lon, lat))) if blad.kod == "se" else grupp
+            # stad, sx och sy gör att prickar som ligger tätt kan flyttas isär
+            orter.append({"id": kod, "namn": namn, "grupp": grupp, "info": f"Stad i {var}", "stad": namn, "sx": round(x, 1), "sy": round(y, 1)})
+    sara_pa_stader(orter, 9)
+    return [{"id": o["id"], "namn": o["namn"], "grupp": o["grupp"], "info": o["info"], "x": o["sx"], "y": o["sy"]} for o in orter]
+
+
+def gor_varldsdelar(blad, mapp):
+    former = varldens_lander(mapp)
+    ursprung = {"EU": u.NORDEN_OCH_EUROPA, "AS": u.ASIEN, "AF": u.AFRIKA, "NA": u.NORDAMERIKA, "SA": u.SYDAMERIKA, "OC": u.OCEANIEN}
+    koder = {k: set(u.alla(g, ["RUS", "TUR"] if k == "EU" else ["RUS"]).split()) for k, g in ursprung.items()}
+    koder["AF"].add("SAH")
+    koder["NA"] |= {"PRI"}
+    koder["OC"] |= {"NCL"}
+    koder["AN"] = {"ATA"}
+    ryssland = former["RUS"]
+    vaster = Polygon([(19, 82), *u.URAL, (45, 40), (19, 40)])
+    delar = {k: [former[land] for land in v] for k, v in koder.items()}
+    delar["EU"].append(ryssland.intersection(vaster))
+    delar["AS"].append(ryssland.difference(vaster))
+    frankrike = former["FRA"]        # Franska Guyana ligger i Sydamerika
+    delar["EU"] = [g if g is not frankrike else frankrike.difference(box(-70, -10, -40, 20)) for g in delar["EU"]]
+    delar["SA"].append(frankrike.intersection(box(-56, 0, -50, 8)))
+    ytor = forenkla({k: blad.till_blad(unary_union(v)) for k, v in delar.items()})
+    return [{"id": kod, "namn": namn, "grupp": "Världsdelar", "info": info, **blad.mitten(ytor[kod]), "d": bana(ytor[kod])}
+            for kod, namn, info in u.VARLDSDELAR]
+
+
+def main(mapp, koder):
+    for kod in koder or u.KARTOR:
+        blad = Blad(kod)
+        k = blad.karta
+        print(k["namn"])
+        karta = {"namn": k["namn"], "i": k["i"], "runt": k["runt"], "bredd": BREDD, "hojd": blad.hojd,
+                 **(gor_sverige if kod == "se" else gor_lander)(blad, mapp),
+                 "hav": gor_hav(blad, mapp), "floder": gor_floder(blad, mapp), "berg": gor_berg(blad, mapp)}
+        if "orter" in k:
+            karta["orter"] = gor_orter(blad, mapp)
+        for typ, namn in k["aven"].items():
+            platser = {p["id"]: p for p in karta[typ]}
+            for plats, lista in namn.items():
+                platser[plats]["aven"] = lista
+        for typ in ["lander", "landskap", "lan", "orter", "hav", "floder", "berg"]:
+            plats_koder = [p["id"] for p in karta.get(typ, [])]
+            assert len(plats_koder) == len(set(plats_koder)), f"samma kod två gånger bland {typ}"
+        if "varldsdelar" in k:
+            karta["varldsdelar"] = gor_varldsdelar(blad, mapp)
+        if "forval" in k:
+            karta["forval"] = [u.LANDER[land][0] for land in k["forval"].split()]
+        ut = Path(__file__).with_name("kartor") / f"{kod}.js"
+        ut.parent.mkdir(exist_ok=True)
+        ut.write_text("/* Skapad av skapa-karta.py. Kartdata: Natural Earth (fri att använda). */\n"
+                      + f"KARTOR.{kod} = " + json.dumps(karta, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+        print(f"  {ut.name}: {ut.stat().st_size // 1024} kB, {BREDD} x {blad.hojd}")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), sys.argv[2:])

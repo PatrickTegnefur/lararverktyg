@@ -1,39 +1,96 @@
-/* Allt som går att öva på. Varje typ har en rubrik, texter och sina platser.
+/* Kartorna och allt som går att öva på.
+
+   Varje karta ligger i en egen fil i kartor/ (gjord av skapa-karta.py) och hämtas först när den behövs.
+   bytKarta('af') gör Afrika till den aktuella kartan: KARTA är kartans data och TYPER det som går att öva på.
+
    En plats har: id (två bokstäver, används i länken), namn, grupp, x och y (mitten på kartan),
-   form (land, prick, hav, flod eller berg) och ibland d (SVG-bana), info, flagga, liten och inom.
-   "inom": ett klick på Egeiska havet godkänns också när frågan är Medelhavet. */
+   form (land, prick, hav, sjo, flod eller berg) och ibland d (SVG-bana), info, flagga, liten, inom och aven.
+   "inom": ett klick på Egeiska havet godkänns också när frågan är Medelhavet.
+   "aven": andra namn som godkänns i läget Skriv. */
 const $ = id => document.getElementById(id);
 
-const landLista = EUROPA.lander.map(l => ({ id: l.id, namn: l.namn, grupp: l.grupp, x: l.x, y: l.y, d: l.d, form: 'land',
-  liten: l.grupp === 'Småstater', flagga: `flaggor/${l.id.toLowerCase()}.svg`, info: l.stad ? `Huvudstad: ${l.stad}` : '' }));
+const KARTNAMN = { se: 'Sverige', no: 'Norden', eu: 'Europa', af: 'Afrika', as: 'Asien', na: 'Nordamerika', sa: 'Sydamerika', oc: 'Oceanien', va: 'Världen' };
+const KARTOR = {};
+const VERSION = new URL(document.currentScript.src).search;    // samma ?v= som resten av filerna
+let KARTA = null;
+let TYPER = {};
 
-const TYPER = {
-  lander: { knapp: 'Länder', titel: 'Länder i Europa', antal: ['land valt', 'länder valda'], fraga: 'Vad heter landet?',
-    blad: 'Skriv landets nummer på rätt plats på kartan.', platser: landLista },
-  stader: { knapp: 'Huvudstäder', titel: 'Huvudstäder i Europa', antal: ['huvudstad vald', 'huvudstäder valda'], fraga: 'Vad heter huvudstaden?',
-    blad: 'Skriv huvudstadens nummer vid rätt prick på kartan.',
-    platser: EUROPA.lander.filter(l => l.stad).map(l => ({ id: l.id, namn: l.stad, grupp: l.grupp, x: l.sx, y: l.sy, form: 'prick', info: `Huvudstad i ${l.namn}` })) },
-  flaggor: { knapp: 'Flaggor', titel: 'Flaggor i Europa', antal: ['flagga vald', 'flaggor valda'], fraga: 'Vilket land har flaggan?',
-    blad: 'Skriv flaggans nummer på rätt land på kartan.', platser: landLista },
-  hav: { knapp: 'Hav och bukter', titel: 'Hav och bukter i Europa', antal: ['hav eller bukt vald', 'hav och bukter valda'], fraga: 'Vad heter det markerade vattnet?',
-    blad: 'Skriv numret på rätt hav, bukt eller sund på kartan.', platser: NATUR.hav.map(p => ({ ...p, form: 'hav' })) },
-  floder: { knapp: 'Floder', titel: 'Floder i Europa', antal: ['flod vald', 'floder valda'], fraga: 'Vad heter floden?',
-    blad: 'Skriv numret vid rätt flod på kartan.', platser: NATUR.floder.map(p => ({ ...p, form: 'flod' })) },
-  berg: { knapp: 'Berg', titel: 'Berg i Europa', antal: ['berg valt', 'berg valda'], fraga: 'Vad heter det markerade berget eller bergsområdet?',
-    blad: 'Skriv numret på rätt bergsområde eller vid rätt bergstopp på kartan.', platser: NATUR.berg.map(p => ({ ...p, form: p.topp ? 'prick' : 'berg' })) }
-};
-for (const t of Object.values(TYPER)) t.karta = new Map(t.platser.map(p => [p.id, p]));
+function laddaKarta(kod) {
+  if (KARTOR[kod]) return Promise.resolve();
+  return new Promise((klart, fel) => {
+    const s = document.createElement('script');
+    s.src = `kartor/${kod}.js${VERSION}`; s.onload = klart; s.onerror = fel;
+    document.head.append(s);
+  });
+}
+
+const arNara = () => ['se', 'no'].includes(KARTA.kod);    // Sverige och Norden: grannländerna är alltid grå
+
+function bytKarta(kod) {
+  if (KARTA && KARTA.kod === kod) return;
+  KARTA = KARTOR[kod];
+  KARTA.kod = kod;
+  const { i, runt, lander } = KARTA, europa = kod === 'eu', nara = arNara();
+  const landLista = lander.map(l => ({ id: l.id, namn: l.namn, grupp: l.grupp, x: l.x, y: l.y, d: l.d, form: 'land', liten: l.liten, aven: l.aven,
+    flagga: `flaggor/${l.id.toLowerCase()}.svg`, info: l.om || (l.stad ? `Huvudstad: ${l.stad}` : '') }));
+  const oknar = KARTA.berg.some(b => b.oken), arSjo = p => ['Stora sjöar', 'Fler sjöar'].includes(p.grupp);
+  const vatten = KARTA.hav.map(p => ({ ...p, form: arSjo(p) ? 'sjo' : 'hav' })), sjoar = !nara && KARTA.hav.some(arSjo);
+  TYPER = {
+    ...(KARTA.varldsdelar && { varldsdelar: { knapp: 'Världsdelar', titel: 'Världsdelar', antal: ['världsdel vald', 'världsdelar valda'], fraga: 'Vad heter världsdelen?',
+      blad: 'Skriv världsdelens nummer på rätt plats på kartan.', platser: KARTA.varldsdelar.map(p => ({ ...p, form: 'land' })) } }),
+    ...(kod === 'se' ? {
+      landskap: { knapp: 'Landskap', titel: 'Sveriges landskap', antal: ['landskap valt', 'landskap valda'], fraga: 'Vad heter landskapet?',
+        blad: 'Skriv landskapets nummer på rätt plats på kartan.', platser: KARTA.landskap.map(p => ({ ...p, form: 'land' })) },
+      lan: { knapp: 'Län', titel: 'Sveriges län', antal: ['län valt', 'län valda'], fraga: 'Vad heter länet?',
+        blad: 'Skriv länets nummer på rätt plats på kartan.', platser: KARTA.lan.map(p => ({ ...p, form: 'land' })) }
+    } : {
+    lander: { knapp: 'Länder', titel: `Länder ${i}`, antal: ['land valt', 'länder valda'], fraga: 'Vad heter landet?',
+      blad: 'Skriv landets nummer på rätt plats på kartan.', platser: landLista },
+    stader: { knapp: 'Huvudstäder', titel: `Huvudstäder ${i}`, antal: ['huvudstad vald', 'huvudstäder valda'], fraga: 'Vad heter landets huvudstad?',
+      blad: 'Skriv huvudstadens nummer vid rätt prick på kartan.',
+      platser: lander.filter(l => l.stad).map(l => ({ id: l.id, namn: l.stad, grupp: l.grupp, x: l.sx, y: l.sy, form: 'prick', aven: l.stadAven,
+        info: l.grupp === 'Självstyrande områden' ? `Huvudort på ${l.namn}` : `Huvudstad i ${l.namn}` })) },
+    flaggor: { knapp: 'Flaggor', titel: `Flaggor ${i}`, antal: ['flagga vald', 'flaggor valda'], fraga: 'Vilket land har flaggan?',
+      blad: 'Skriv flaggans nummer på rätt land på kartan.', platser: landLista }
+    }),
+    ...(KARTA.orter && { orter: { knapp: kod === 'se' ? 'Städer' : 'Större städer', titel: `Städer ${i}`, antal: ['stad vald', 'städer valda'], fraga: 'Vad heter staden?',
+      blad: 'Skriv stadens nummer vid rätt prick på kartan.', platser: KARTA.orter.map(p => ({ ...p, form: 'prick' })) } }),
+    ...(nara && { sjoar: { knapp: 'Sjöar', titel: `Sjöar ${i}`, antal: ['sjö vald', 'sjöar valda'], fraga: 'Vad heter sjön?',
+      blad: 'Skriv numret på rätt sjö på kartan.', platser: vatten.filter(p => p.form === 'sjo') } }),
+    hav: { knapp: sjoar ? 'Hav, bukter och sjöar' : 'Hav och bukter', titel: `Hav och bukter ${runt}`, antal: ['vatten valt', 'vatten valda'], fraga: 'Vad heter det markerade vattnet?',
+      blad: sjoar ? 'Skriv numret på rätt hav, bukt, sund eller sjö på kartan.' : 'Skriv numret på rätt hav, bukt eller sund på kartan.',
+      platser: nara ? vatten.filter(p => p.form === 'hav') : vatten },
+    floder: { ...(nara ? { knapp: kod === 'se' ? 'Älvar och åar' : 'Älvar', titel: `${kod === 'se' ? 'Älvar och åar' : 'Älvar'} ${i}`, antal: ['vattendrag valt', 'vattendrag valda'],
+      fraga: 'Vad heter vattendraget?', blad: 'Skriv numret vid rätt vattendrag på kartan.' }
+      : { knapp: 'Floder', titel: `Floder ${i}`, antal: ['flod vald', 'floder valda'], fraga: 'Vad heter floden?', blad: 'Skriv numret vid rätt flod på kartan.' }), platser: KARTA.floder.map(p => ({ ...p, form: 'flod' })) },
+    berg: { knapp: oknar ? 'Berg och öknar' : 'Berg', titel: `${oknar ? 'Berg och öknar' : 'Berg'} ${i}`, antal: oknar ? ['område valt', 'berg och öknar valda'] : ['berg valt', 'berg valda'],
+      fraga: oknar ? 'Vad heter det markerade berget eller området?' : 'Vad heter det markerade berget eller bergsområdet?',
+      blad: 'Skriv numret på rätt område eller vid rätt bergstopp på kartan.', platser: KARTA.berg.map(p => ({ ...p, form: p.topp ? 'prick' : 'berg' })) }
+  };
+  if (europa) TYPER.hav.antal = ['hav eller bukt vald', 'hav och bukter valda'];
+  for (const t of Object.values(TYPER)) t.karta = new Map(t.platser.map(p => [p.id, p]));
+}
 
 /* Grupper som läraren får lägga till själv */
-const INTE_FORVALDA = ['Småstater', 'Mindre bergsområden'];
+const INTE_FORVALDA = ['Småstater', 'Små önationer', 'Självstyrande område', 'Mindre bergsområden', 'Fler städer', 'Fler sjöar'];
 
+const arLand = typ => ['lander', 'flaggor', 'varldsdelar', 'landskap', 'lan'].includes(typ);     // hela landytor går att klicka på
+const arStat = typ => ['lander', 'stader', 'flaggor'].includes(typ);          // samma koder: land, huvudstad och flagga hör ihop
+const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ);
+const forstaTyp = () => ('lander' in TYPER ? 'lander' : Object.keys(TYPER)[0]);
+/* Den yta som går att klicka på: länder, eller Sveriges landskap och län */
+const ytorFor = typ => (['varldsdelar', 'landskap', 'lan'].includes(typ) ? KARTA[typ] : KARTA.lander);
 const plats = (typ, id) => TYPER[typ].karta.get(id);
 const namnPa = (typ, id) => plats(typ, id).namn;
 const mojliga = typ => TYPER[typ].platser.map(p => p.id);
-const forval = typ => TYPER[typ].platser.filter(p => !INTE_FORVALDA.includes(p.grupp)).map(p => p.id);
+/* På världskartan är bara de största länderna valda från början */
+const forval = typ => TYPER[typ].platser.filter(p => (KARTA.forval && arStat(typ) ? KARTA.forval.includes(p.id) : !INTE_FORVALDA.includes(p.grupp))).map(p => p.id);
 const iNamnordning = (typ, ids) => [...ids].sort((a, b) => namnPa(typ, a).localeCompare(namnPa(typ, b), 'sv'));
-const arLand = typ => typ === 'lander' || typ === 'flaggor';
-const arNatur = typ => ['hav', 'floder', 'berg'].includes(typ);
+/* Platserna i ids, de närmaste först */
+function narmast(typ, id, ids) {
+  const p = plats(typ, id), avstand = q => Math.hypot(plats(typ, q).x - p.x, plats(typ, q).y - p.y);
+  return ids.filter(q => q !== id).sort((a, b) => avstand(a) - avstand(b));
+}
 
 function flaggbild(typ, id, namnge) {
   const b = document.createElement('img');

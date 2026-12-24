@@ -3,6 +3,10 @@
 
    Varje plats har ett steg. Rätt på första försöket flyttar upp ett steg, fel flyttar ned till början.
    Ju högre steg, desto längre tid tills platsen kommer tillbaka. */
+/* Länder, huvudstäder och flaggor är samma på alla kartor, så Turkiet övat i Europa räknas även i Asien.
+   Hav, floder och berg (och alla rekord) hör till en viss karta. Europa saknar tillägg, för den kartan fanns först. */
+const minnesTyp = (typ, perKarta) => (KARTA.kod === 'eu' || (arStat(typ) && !perKarta) ? typ : `${KARTA.kod}:${typ}`);
+
 const Minne = (() => {
   const NYCKEL = 'pt-kartovningar';
   const DAGAR = [1, 1, 3, 7, 16, 35];    // dagar till nästa repetition för steg 0–5
@@ -15,7 +19,8 @@ const Minne = (() => {
   const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(data)); } catch (e) { /* privat läge */ } };
 
   function idag() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
-  const plats = (typ, id) => data.platser[typ + id];
+  const nyckel = (typ, id) => minnesTyp(typ) + id;
+  const plats = (typ, id) => data.platser[nyckel(typ, id)];
   const dags = (typ, id) => { const p = plats(typ, id); return !!p && p.nasta <= idag(); };
 
   return {
@@ -24,10 +29,10 @@ const Minne = (() => {
     /* Resultatet av första försöket på en plats */
     notera(typ, id, ratt) {
       const p = plats(typ, id);
-      if (!ratt) data.platser[typ + id] = { steg: 0, nasta: idag() + DAGAR[0] };
+      if (!ratt) data.platser[nyckel(typ, id)] = { steg: 0, nasta: idag() + DAGAR[0] };
       else if (!p || p.nasta <= idag()) {   // flera rätt samma dag räknas som ett
         const steg = Math.min(p ? p.steg + 1 : 1, DAGAR.length - 1);
-        data.platser[typ + id] = { steg, nasta: idag() + DAGAR[steg] };
+        data.platser[nyckel(typ, id)] = { steg, nasta: idag() + DAGAR[steg] };
       }
       spara();
     },
