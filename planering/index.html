@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planering</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=17">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="planering.css?v=17">
+</head>
+<body class="pt">
+  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Till alla lärarverktyg">
+      <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Till alla lärarverktyg">
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Planering</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <div class="klassrad"><div class="pt-pillar" id="planer" role="group" aria-label="Välj plan"></div>
+      <button class="pt-knapp pt-knapp--sekundar" type="button" id="nyplan">Ny plan</button></div>
+    <div class="pt-pillar flikar" id="flikar" role="group" aria-label="Välj vy">
+      <button class="pt-pill" type="button" data-flik="vecka">Veckan</button>
+      <button class="pt-pill" type="button" data-flik="lasar">Läsåret</button>
+      <button class="pt-pill" type="button" data-flik="mal">Målen</button>
+      <button class="pt-pill" type="button" data-flik="plan">Inställningar</button>
+    </div>
+    <div class="besked" role="status"><p id="besked"></p><button class="pt-knapp pt-knapp--sekundar pt-knapp--liten" type="button" id="angra" hidden>Ångra</button></div>
+    <div id="vy"></div>
+  </main>
+
+  <dialog class="pt-kort ruta" id="ruta" aria-labelledby="rutrubrik"><form method="dialog" id="rutform"></form></dialog>
+  <input type="file" id="fil" accept=".json,application/json" hidden>
+
+  <footer class="pt-sidfot">
+    <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
+  </footer>
+<script src="../gemensamt/demo.js?v=17"></script>
+<script src="schema.js?v=17"></script>
+<script src="start.js?v=17"></script>
+<script src="planering.js?v=17"></script>
+</body>
+</html>

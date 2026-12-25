@@ -8,6 +8,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `namn/` | Namnplockare, även som litet fönster ovanpå andra program |
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `karta/` | Kartövningar: välj karta (Sverige, Norden, en världsdel eller hela världen) och till exempel landskap, städer, sjöar, länder, huvudstäder, flaggor, hav, floder eller berg, dela som länk eller skriv ut med facit |
+| `planering/` | Planering i matematik: lärandemål med delmål, veckoplan och förslag på när målen ska återkomma |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
 `app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar närvaron (`placering/?narvaro`).
@@ -32,6 +33,13 @@ Den som kan läsa länken kan se vilka platser som ingår, så verktyget passar 
 Sveriges landskap kommer från github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data). Åarna i södra Sverige finns inte i Natural Earth. De är förenklade linjer som följer orterna längs ån och står i `EGNA_FLODER` i `underlag.py`.
 Där står också namn, huvudstäder och grupper. Krim ritas som en del av Ukraina och Golanhöjderna som en del av Syrien, till skillnad från i originaldatan.
 
+## Planering
+
+- `planering/schema.js` räknar ut återkomsterna och vet inget om sidan. `start.js` är målen och planen som finns första gången. `planering.js` ritar och sparar.
+- Avståndet mellan återkomsterna räknas i skolveckor, så lov räknas inte. Det en ny lektion bygger på plockas fram veckan innan.
+- Veckor som har varit ändras aldrig av beräkningen, och det läraren själv har lagt ut ligger alltid kvar.
+- Allt sparas i webbläsaren (`lv-planering`) och kan sparas som fil. Där finns inga elevuppgifter.
+
 ## Fjärrstyrning
 
 Namnplockaren har snabbtangenter. `namn/namnplockare.ahk` (AutoHotkey 2) skickar dem till det lilla fönstret medan ett annat program är framme,
@@ -39,7 +47,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=16`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=17`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

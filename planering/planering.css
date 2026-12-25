@@ -1,0 +1,83 @@
+.flikar { margin-bottom: 8px; }
+.besked { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 48px; margin-bottom: 8px; }
+.besked p { margin: 0; }
+.veckorad { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 16px; }
+.veckorad h2 { margin: 0; min-width: 7.2em; }
+.veckorad .pt-muted { margin: 0; }
+.veckorad .pt-knapp:last-child { margin-left: auto; }
+
+/* Veckan */
+.lektioner { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); align-items: start; }
+.lektioner + .lektioner { margin-top: 16px; }
+.lektion { padding: 20px; }
+.lekthuvud { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.lekthuvud h3 { margin: 0; }
+.lekthuvud select { width: auto; min-height: 36px; padding: 4px 8px; font-size: .9rem; }
+.lektion h4 { margin: 16px 0 4px; color: var(--muted); font-size: .9rem; }
+.post { display: block; width: 100%; padding: 10px 12px; margin: 0 0 8px; text-align: left; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.post:hover { border-color: var(--accent); }
+.post b { display: block; line-height: 1.35; }
+.post .ex { display: block; margin: 4px 0; font-size: 1.05rem; line-height: 1.5; }
+.post small { display: block; color: var(--muted); font-size: .85rem; line-height: 1.4; }
+.post.nytt { background: var(--ak8-soft); border-color: var(--ak8); }
+.post.nytt.ak7 { background: var(--ak7-soft); border-color: var(--ak7); } .post.nytt.ak9 { background: var(--ak9-soft); border-color: var(--ak9); }
+.post.fel { border-color: var(--wrong-line); }
+.not { margin-top: 8px; min-height: 44px; }
+.niva2 { margin: 0 0 8px; } .niva2 b { display: block; }
+
+/* Läsåret */
+.rulla { overflow-x: auto; margin: 0 -8px; padding: 0 8px 8px; }
+.karta { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.karta th, .karta td { padding: 0; height: 36px; border-bottom: 1px solid var(--border); text-align: center; font-weight: var(--fw-body); }
+.karta thead th { height: 40px; color: var(--muted); font-size: .85rem; }
+.karta th:first-child { position: sticky; left: 0; z-index: 1; min-width: 212px; max-width: 212px; padding: 4px 10px 4px 0; background: var(--surface); text-align: left; line-height: 1.25; font-size: .9rem; }
+.karta .omr th { height: 44px; padding-top: 14px; font: 700 .95rem var(--font-head); border-bottom-color: var(--kant); }
+.karta button { width: 34px; height: 35px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: .85rem; cursor: pointer; display: grid; place-items: center; }
+.karta button:hover { background: var(--surface2); }
+.karta .lov { background: var(--surface2); }
+.karta .nu { background: var(--ak7-soft); }
+.karta thead .nu button { font-weight: var(--fw-bold); color: var(--text); }
+.karta td.vilar { min-width: 60px; color: var(--muted); font-size: .85rem; }
+.m { display: grid; place-items: center; width: 26px; height: 26px; line-height: 1; }
+.m.nytt { background: var(--accent); color: var(--on-accent); border-radius: 6px; font-weight: var(--fw-bold); }
+.m.ater { border: 1.5px solid var(--accent); border-radius: 50%; }
+.m.laxa { width: 8px; height: 8px; border-radius: 50%; background: var(--kant); }
+.m.fel { outline: 3px solid var(--wrong-line); }
+.forklaring { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; font-size: .9rem; }
+.forklaring span { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Målen */
+.malrad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+.mal { border-top: 1px solid var(--border); }
+.mal > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 52px; padding: 8px 0; cursor: pointer; }
+.mal > summary::before { content: "▸"; color: var(--muted); } .mal[open] > summary::before { content: "▾"; }
+.mal > summary::-webkit-details-marker { display: none; }
+.mal > summary b { flex: 1 1 240px; }
+.mal > summary small { color: var(--muted); }
+.malform { padding: 4px 0 24px; }
+.falten { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin-bottom: 16px; }
+.falten .bred { grid-column: 1 / -1; }
+.trappa { list-style: none; margin: 0 0 12px; padding: 0; }
+.trappa li { display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: center; padding: 4px 0; }
+.trappa li > span { color: var(--muted); }
+.ikon { width: 40px; height: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.ikon:hover { background: var(--surface2); color: var(--text); } .ikon:disabled { opacity: .3; }
+.brickor { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.brickor select { width: auto; max-width: 100%; }
+.elevlista { margin: 0 0 24px; padding-left: 1.2em; font-size: 1.15rem; line-height: 1.9; }
+
+.ruta { width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; color: var(--text); }
+.ruta::backdrop { background: rgba(16, 14, 40, .45); }
+.ruta label { display: block; margin-bottom: 12px; }
+.lovval .pt-pill { min-width: 64px; justify-content: center; }
+@media (max-width: 640px) {
+  .karta th:first-child { min-width: 150px; max-width: 150px; font-size: .8rem; }
+  .trappa li { grid-template-columns: 24px minmax(0, 1fr); padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .trappa li > :nth-child(n+3) { grid-column: 2; }
+  .flikar .pt-pill { padding: 6px 13px; }
+  .veckorad .pt-knapp:last-child { margin-left: 0; }
+}
+@media print {
+  .klassrad, .flikar, .besked, .veckorad button, .post.till, .lekthuvud select, .pt-knapp { display: none !important; }
+  .lektioner { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+}
