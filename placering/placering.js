@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FLIKAR = { placering: 'Placering', narvaro: 'Närvaro', regler: 'Regler', klassrum: 'Klassrum', utskrift: 'Skriv ut' };
-  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, forslag: {}, utskrift: {}, grupper: true };   // det som sparas
+  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, forslag: {}, utskrift: {}, nyplats: false, grupper: true };   // det som sparas
   let S, sparat = '', lista = null;
 
   const attSpara = () => JSON.stringify(Object.fromEntries(Object.keys(TOM).map(k => [k, S[k]])));
@@ -13,7 +13,7 @@
     try { Klasser.MINNE.setItem(Klasser.PLACERING, nu); sparat = nu; } catch { alert('Det gick inte att spara. Webbläsarens utrymme kan vara fullt.'); }
   }
   function hamta() {
-    S = { flik: 'placering', vand: false, visning: false, ...S, ...structuredClone(TOM), ...Klasser.las(Klasser.PLACERING, {}) };
+    S = { flik: 'placering', vand: false, visning: false, oppet: false, ...S, ...structuredClone(TOM), ...Klasser.las(Klasser.PLACERING, {}) };
     if (!S.rum.length) S.rum = Demo.pa ? [Rum.standardsal('Sal 214'), Rum.demosal()] : [Rum.standardsal('Min sal')];
     if (!S.rum.some(r => r.id === S.rumId)) S.rumId = S.rum[0].id;
     sparat = attSpara();

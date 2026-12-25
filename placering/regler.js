@@ -43,32 +43,69 @@ const Regler = (() => {
     const br = forElev(e.id).filter(r => bryts(r, p, sal)); return br.some(r => Math.abs(r.niva) === 2) ? 2 : br.length ? 1 : 0;
   }
 
+  /* Vad en placering kostar. alla[n] är eleverna, vem[bänk] = n eller -1, var_[n] = bänk. */
+  function modell(sal, alla, regler, nu) {
+    const B = sal.bankar, nr = new Map(alla.map((e, i) => [e.id, i]));
+    const reg = regler.filter(r => nr.has(r.a) && (!ELEV[r.vad] || nr.has(r.b))).map(r => {
+      const pris = Math.abs(r.niva) === 2 ? 200 : 20;
+      return ELEV[r.vad] ? { a: nr.get(r.a), b: nr.get(r.b), pris, m: B.map(x => B.map(y => parOk(r, x, y))) } : { a: nr.get(r.a), pris, ok: B.map(x => platsOk(r, x, sal) !== false) };
+    });
+    const parvis = Object.values(B.reduce((g, b, i) => { if (b.par) (g[b.par] ||= []).push(i); return g; }, {})).flatMap(g => g.flatMap((x, i) => g.slice(i + 1).map(y => [x, y])));
+    const forut = new Set(app.grannarForut()), varva = S().varva[S().rot];
+    if (nu) parvis.forEach(([x, y]) => { const a = nu[B[x].id], b = nu[B[y].id]; if (a && b) forut.add(app.parNamn(a, b)); });   // alla får ny plats: helst också ny granne
+    return {
+      regler: var_ => { let k = 0; for (const r of reg) if (r.ok ? !r.ok[var_[r.a]] : !r.m[var_[r.a]][var_[r.b]]) k += r.pris; return k; },
+      par: vem => {
+        let k = 0;
+        for (const [x, y] of parvis) {
+          const a = vem[x], b = vem[y];
+          if ((a < 0) !== (b < 0)) { k += 5; continue; }                          // ingen ska bli ensam i sitt bänkpar
+          if (a < 0) continue;
+          if (varva && alla[a].kon === alla[b].kon && (alla[a].kon === 'f' || alla[a].kon === 'p')) k += 3;
+          if (forut.size && forut.has(app.parNamn(alla[a].id, alla[b].id))) k += 8;   // de satt bredvid varandra i en sparad placering
+        }
+        return k;
+      }
+    };
+  }
+
+  /* Rätta med få flyttar: byt plats på två i taget och gå vidare med de 40 bästa förslagen, högst sex byten.
+     Regler väger tyngst, sedan antalet elever som får flytta och sist bänkkamraterna. Låsta elever sitter kvar.
+     godkanda = regler som läraren har godkänt att placeringen bryter mot. */
+  function ratta(sal, plats, lasta, godkanda) {
+    const B = sal.bankar, alla = app.elever().filter(e => B.some(b => plats[b.id] === e.id)), m = modell(sal, alla, giltiga().filter(r => !godkanda.includes(r.id)));
+    const start = B.map(b => alla.findIndex(e => e.id === plats[b.id])), fria = B.map((_, i) => i).filter(i => start[i] < 0 || lasta[alla[start[i]].id] !== B[i].id);
+    const prova = vem => { const var_ = []; let flytt = 0; vem.forEach((n, i) => { if (n >= 0) { var_[n] = i; if (start[i] !== n) flytt++; } }); const r = m.regler(var_); return { vem, r, flytt, k: r + flytt * 2 + m.par(vem) * .1 }; };
+    let bast = prova(start), lage = [bast], stilla = 0; const sett = new Set([start.join()]);
+    for (let steg = 0; steg < 6 && stilla < 2 && lage.length; steg++) {
+      const nya = [];
+      for (const l of lage) for (let i = 0; i < fria.length; i++) for (let j = i + 1; j < fria.length; j++) {
+        const x = fria[i], y = fria[j]; if (l.vem[x] < 0 && l.vem[y] < 0) continue;
+        const vem = [...l.vem]; [vem[x], vem[y]] = [vem[y], vem[x]]; const id = vem.join(); if (sett.has(id)) continue; sett.add(id); nya.push(prova(vem));
+      }
+      lage = nya.sort((a, b) => a.k - b.k).slice(0, 40);
+      if (lage[0] && lage[0].k < bast.k - 1e-9) { bast = lage[0]; stilla = 0; } else stilla++;
+      if (bast.r === 0 && bast.flytt <= steg + 2) break;                           // färre flyttar går inte
+    }
+    if (bast.r >= prova(start).r) return null;
+    return { plats: Object.fromEntries(bast.vem.map((n, i) => [B[i].id, n]).filter(([, n]) => n >= 0).map(([b, n]) => [b, alla[n].id])), flyttade: alla.filter((_, n) => bast.vem.indexOf(n) !== start.indexOf(n)) };
+  }
+
   /* Hitta en så bra placering som möjligt. Börja slumpmässigt och byt plats på två i taget.
-     Varje avsteg kostar poäng: måste 200, helst 20, samma granne som förut 8, ensam i ett par 5, två lika i ett par 3. I början godtas även sämre byten, mot slutet bara bättre. */
-  function placera(sal, lasta) {               // alla får en plats, även de som är borta i dag
+     Varje avsteg kostar poäng: måste 200, helst 20, samma granne som förut 8, ensam i ett par 5, två lika i ett par 3, samma bänk som nu 100 (bara när alla ska få ny plats). I början godtas även sämre byten, mot slutet bara bättre. */
+  function placera(sal, lasta, nyplats, nu) {  // alla får en plats, även de som är borta i dag
     const blanda = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const har = app.elever(), fast = {}, B = sal.bankar;
     har.forEach(e => { const i = B.findIndex(b => b.id === lasta[e.id]); if (i >= 0) fast[i] = e; });
     const lediga = B.map((_, i) => i).filter(i => !fast[i]);
     let kvar = blanda(har.filter(e => !Object.values(fast).includes(e))).sort((a, b) => (forElev(b.id).length > 0) - (forElev(a.id).length > 0));
     const utan = Math.max(0, kvar.length - lediga.length); kvar = kvar.slice(0, lediga.length);
-    const alla = [...Object.values(fast), ...kvar], plats0 = new Map(alla.map((e, i) => [e.id, i]));
-    const reg = giltiga().filter(r => plats0.has(r.a) && (!ELEV[r.vad] || plats0.has(r.b))).map(r => {
-      const pris = Math.abs(r.niva) === 2 ? 200 : 20;
-      return ELEV[r.vad] ? { a: plats0.get(r.a), b: plats0.get(r.b), pris, m: B.map(x => B.map(y => parOk(r, x, y))) } : { a: plats0.get(r.a), pris, ok: B.map(x => platsOk(r, x, sal) !== false) };
-    });
-    const parvis = Object.values(B.reduce((g, b, i) => { if (b.par) (g[b.par] ||= []).push(i); return g; }, {})).flatMap(g => g.flatMap((x, i) => g.slice(i + 1).map(y => [x, y])));
-    const forut = app.grannarForut(), ihop = (a, b) => forut.has(app.parNamn(alla[a].id, alla[b].id));
-    const varva = S().varva[S().rot], fram = new Set([...lediga].sort((a, b) => B[a].rad - B[b].rad).slice(0, kvar.length)), nf = alla.length - kvar.length;
+    const alla = [...Object.values(fast), ...kvar], m = modell(sal, alla, giltiga(), nyplats ? nu : null);
+    const plats0 = new Map(alla.map((e, i) => [e.id, i])), fram = new Set([...lediga].sort((a, b) => B[a].rad - B[b].rad).slice(0, kvar.length)), nf = alla.length - kvar.length;
+    const forr = nyplats ? alla.map((e, i) => i < nf ? -1 : B.findIndex(b => nu[b.id] === e.id)) : [];      // bänken eleven har nu
     const kostnad = (vem, var_) => {
-      let k = 0;
-      for (const r of reg) if (r.ok ? !r.ok[var_[r.a]] : !r.m[var_[r.a]][var_[r.b]]) k += r.pris;
-      if (varva) for (const [x, y] of parvis) { const a = vem[x], b = vem[y]; if (a >= 0 && b >= 0 && alla[a].kon === alla[b].kon && (alla[a].kon === 'f' || alla[a].kon === 'p')) k += 3; }
-      for (const [x, y] of parvis) {
-        if ((vem[x] < 0) !== (vem[y] < 0)) k += 5;                                // ingen ska bli ensam i sitt bänkpar
-        else if (forut.size && vem[x] >= 0 && ihop(vem[x], vem[y])) k += 8;       // de satt bredvid varandra i en sparad placering
-      }
-      for (let i = nf; i < alla.length; i++) if (!fram.has(var_[i])) k += 4;       // tomma bänkar hamnar helst längst bak
+      let k = m.regler(var_) + m.par(vem);
+      for (let i = nf; i < alla.length; i++) { if (!fram.has(var_[i])) k += 4; if (nyplats && var_[i] === forr[i]) k += 100; }   // tomma bänkar hamnar helst längst bak
       return k;
     };
     let bast = null, bastK = Infinity;
@@ -135,5 +172,5 @@ const Regler = (() => {
     $('r-lista').addEventListener('change', e => { const id = e.target.dataset.kon; if (elev(id)) { Klasser.andraElev(S().klass, id, { kon: e.target.value }); $('r-lista').querySelector(`[data-kon="${id}"]`)?.focus(); } });
     $('r-lista').addEventListener('click', e => { const b = e.target.closest('[data-valj]'); if (b) { ny.a = b.dataset.valj; rita(); $('r-ny').scrollIntoView({ block: 'center' }); $('r-ny').querySelector('[data-r="niva"]').focus({ preventScroll: true }); } });
   }
-  return { start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, arElev: r => !!ELEV[r.vad] };
+  return { start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, ratta, finns: () => giltiga().length > 0, arElev: r => !!ELEV[r.vad] };
 })();
