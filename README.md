@@ -7,7 +7,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `klasser/` | Klasslistor: klistra in eller läs in från Excel, redigera, spara som Excel, säkerhetskopiera |
 | `namn/` | Namnplockare, även som litet fönster ovanpå andra program |
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
-| `karta/` | Kartövningar: välj karta (Sverige, Norden, USA, en världsdel eller hela världen) och till exempel landskap, städer, sjöar, länder, huvudstäder, flaggor, hav, floder, berg, vulkaner eller jordbävningar, dela som länk eller skriv ut med facit |
+| `karta/` | Kartövningar: välj karta (Sverige, Norden, USA, en världsdel eller hela världen) och till exempel landskap, städer, sjöar, länder, huvudstäder, flaggor, hav, floder, berg, vulkaner, jordbävningar, koordinater eller tidszoner, dela som länk eller skriv ut med facit |
 | `kartprojektioner/` | Färdig elevövning: jämför Mercator och Equal Earth, dra länder över kartan och gissa vilket land som är störst |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |

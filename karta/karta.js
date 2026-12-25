@@ -126,10 +126,15 @@ async function valjKarta(kod) {
   skapa({ ...utkast, typ, urval: forval(typ), titel: egenTitel || TYPER[typ].titel });
 }
 function ritaTyper() {
-  $('typer').replaceChildren(...Object.entries(TYPER).map(([typ, t]) => {
+  const knappar = Object.entries(TYPER).map(([typ, t]) => {
     const k = pill(t.knapp, () => valjTyp(typ));
     k.dataset.typ = typ;
     return k;
+  });
+  if (!KARTA.plattor) return $('typer').replaceChildren(...knappar);
+  $('typer').replaceChildren(...TYPRUBRIKER.flatMap(([rubrik, med]) => {
+    const h = document.createElement('h4'); h.textContent = rubrik;
+    return [h, ...knappar.filter(k => med(k.dataset.typ))];
   }));
 }
 function valjTyp(nyTyp) {

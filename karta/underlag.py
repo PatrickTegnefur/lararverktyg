@@ -952,7 +952,73 @@ SARBARA = [
     ("MO", "Moçambiques kust", [(32.3, -26.5), (36, -24.5), (35.5, -20.5), (40, -17), (41, -12), (39, -12), (37.8, -15.5), (33.5, -18.8), (31.8, -23)], STORM,
      "Cyklonen Idai 2019 lade stora områden runt Beira under vatten"),
 ]
+ISAR, IHOP, LANGS = "Glider isär", "Krockar eller pressas under", "Glider längs varandra"
+# (kod, namn, gränser i Peter Birds data, utsnitt (väst, syd, öst, nord), grupp, info)
+PLATTGRANSER = [
+    ("MA", "Mittatlantiska ryggen", "NA-EU EU-NA NA-AF AF-SA", (-60, -60, 0, 72), ISAR, "Ny havsbotten bildas. Ryggen går i land på Island"),
+    ("OR", "Östafrikanska gravsänkan", "SO-AF AF-SO", (25, -20, 45, 13), ISAR, "Afrika håller på att spricka. Här ligger djupa sjöar och vulkaner som Kilimanjaro"),
+    ("RH", "Röda havet", "AF-AR AR-AF SO-AR", (30, 11, 44, 28), ISAR, "Afrika och Arabiska halvön glider isär, så havet blir långsamt bredare"),
+    ("OS", "Östra Stillahavsryggen", "NZ-PA CO-PA RI-PA EA-PA JZ-PA GP-PA PA-CO", (-130, -40, -95, 24), ISAR, "Plattorna glider isär ovanligt fort här, mer än en decimeter per år på sina håll"),
+    ("AT", "Atacamagraven", "NZ\\SA NZ\\AP NZ\\ND ND/NZ", (-85, -50, -65, 10), IHOP, "Nazcaplattan pressas in under Sydamerika. Där bildas Anderna"),
+    ("HI", "Himalaya", "EU-IN", (73, 24, 97.5, 37), IHOP, "Två kontinenter krockar och bergen växer fortfarande"),
+    ("JA", "Japangraven", "PA\\OK", (140, 33, 146, 43), IHOP, "Stillahavsplattan pressas ned. Skalvet 2011 började här"),
+    ("MG", "Marianergraven", "MA/PA PS/PA", (138, 8, 150, 26), IHOP, "Världens djupaste plats, nästan 11 kilometer ned"),
+    ("SU", "Sundagraven", "SU/AU BU/AU BU/IN", (90, -13, 121, 8), IHOP, "Skalvet och tsunamin 2004 började här"),
+    ("AL", "Aleutergraven", "NA/PA", (-181, 49, 181, 60), IHOP, "Havsbotten pressas in under Alaska"),
+    ("CA", "Centralamerikanska graven", "CO\\NA CA/CO CO\\PM", (-107, 6, -82, 20), IHOP, "Cocosplattan pressas ned. Därför finns många vulkaner i Centralamerika"),
+    ("SA", "San Andreasförkastningen", "NA-PA", (-126, 32, -114, 41), LANGS, "Går genom Kalifornien, nära San Francisco och Los Angeles"),
+    ("NA", "Nordanatoliska förkastningen", "AT-EU", (25, 38, 42, 42), LANGS, "Går genom norra Turkiet, nära Istanbul"),
+    ("DH", "Dödahavsförkastningen", "AF-AR AR-AF", (33, 28, 38, 37), LANGS, "Går genom Jordandalen och Döda havet"),
+    ("NZ", "Alpina förkastningen", "AU-PA AU\\PA", (165, -48, 178, -41), LANGS, "Går genom Nya Zeelands sydö"),
+]
+# Gradnätets linjer: (kod, namn, latitud eller None, longitud eller None, info)
+GRADLINJER = [
+    ("EK", "Ekvatorn", 0, None, "Breddgrad 0. Delar jorden i norra och södra halvklotet"),
+    ("KR", "Kräftans vändkrets", 23.44, None, "Så långt norrut kan solen stå rakt ovanför, vid vår midsommar"),
+    ("ST", "Stenbockens vändkrets", -23.44, None, "Så långt söderut kan solen stå rakt ovanför, vid vår jul"),
+    ("NP", "Norra polcirkeln", 66.56, None, "Norr om den finns midnattssol och polarnatt. Går genom norra Sverige"),
+    ("SP", "Södra polcirkeln", -66.56, None, "Går längs Antarktis kust"),
+    ("NM", "Nollmeridianen", None, 0, "Längdgrad 0. Går genom Greenwich i London"),
+    ("DA", "Datumlinjen", None, 180, "Följer ungefär längdgrad 180 men böjer av runt länder. Här byter man datum"),
+]
+# (kod, latitud, longitud, info). Platserna ligger där gradnätets linjer korsar varandra
+KOORDINATER = [
+    ("SP", 60, 30, "Nära Sankt Petersburg i Ryssland"),
+    ("KA", 30, 30, "Nära Kairo i Egypten"),
+    ("UG", 0, 30, "Vid gränsen mellan Uganda och Kongo-Kinshasa"),
+    ("DU", -30, 30, "Nära Durban i Sydafrika"),
+    ("GU", 0, 0, "I Guineabukten, där ekvatorn möter nollmeridianen"),
+    ("NO", 30, -90, "Nära New Orleans i USA"),
+    ("AN", 60, -150, "Nära Anchorage i Alaska"),
+    ("KN", 60, -120, "I nordvästra Kanada"),
+    ("AM", 0, -60, "I Amazonas i Brasilien"),
+    ("AR", -30, -60, "I norra Argentina"),
+    ("AT", 30, -30, "Mitt i norra Atlanten"),
+    ("SI", 60, 90, "I Sibirien i Ryssland"),
+    ("LH", 30, 90, "Nära Lhasa i Tibet"),
+    ("HA", 30, 120, "Nära Hangzhou och Shanghai i Kina"),
+    ("SU", 0, 120, "På Sulawesi i Indonesien"),
+    ("AU", -30, 150, "I östra Australien"),
+    ("IN", -30, 90, "I Indiska oceanen"),
+    ("ST", 0, -150, "Mitt i Stilla havet"),
+]
+# (kod, plats, tidszon, longitud, latitud). Bara platser som har samma avstånd till svensk normaltid hela vintern
+TIDSSTADER = [
+    ("HO", "Honolulu på Hawaii", "Pacific/Honolulu", -157.86, 21.31), ("AN", "Anchorage i Alaska", "America/Anchorage", -149.9, 61.2),
+    ("LA", "Los Angeles", "America/Los_Angeles", -118.24, 34.05), ("DE", "Denver i USA", "America/Denver", -104.99, 39.74),
+    ("MC", "Mexico City", "America/Mexico_City", -99.13, 19.43), ("NY", "New York", "America/New_York", -74.0, 40.71),
+    ("LP", "La Paz i Bolivia", "America/La_Paz", -68.15, -16.5), ("BA", "Buenos Aires i Argentina", "America/Argentina/Buenos_Aires", -58.38, -34.6),
+    ("LO", "London", "Europe/London", -0.13, 51.51), ("KA", "Kairo i Egypten", "Africa/Cairo", 31.24, 30.04),
+    ("NA", "Nairobi i Kenya", "Africa/Nairobi", 36.82, -1.29), ("DU", "Dubai i Förenade Arabemiraten", "Asia/Dubai", 55.27, 25.2),
+    ("KI", "Karachi i Pakistan", "Asia/Karachi", 67.0, 24.86), ("ND", "New Delhi i Indien", "Asia/Kolkata", 77.21, 28.61),
+    ("DH", "Dhaka i Bangladesh", "Asia/Dhaka", 90.41, 23.81), ("BK", "Bangkok i Thailand", "Asia/Bangkok", 100.5, 13.76),
+    ("PE", "Peking i Kina", "Asia/Shanghai", 116.4, 39.9), ("TO", "Tokyo i Japan", "Asia/Tokyo", 139.69, 35.69),
+    ("BR", "Brisbane i Australien", "Australia/Brisbane", 153.03, -27.47), ("SU", "Suva i Fiji", "Pacific/Fiji", 178.44, -18.14),
+]
 RISKER_AVEN = {
+    "granser": {"AT": ["Perugraven", "Peru-Chilegraven"], "OR": ["Rift Valley", "Östafrikanska riftdalen"], "MG": ["Marianergropen"], "SU": ["Javagraven"],
+                "SA": ["San Andreas"], "OS": ["Östpacifiska ryggen"], "MA": ["Atlantiska ryggen"], "DH": ["Döda havet"]},
+    "gradlinjer": {"KR": ["Norra vändkretsen"], "ST": ["Södra vändkretsen"], "NM": ["Greenwichmeridianen"], "DA": ["Internationella datumlinjen"]},
     "plattor": {"ST": ["Pacifiska plattan"], "FI": ["Filippinska havsplattan"], "NZ": ["Nazca"], "CO": ["Kokosplattan", "Cocos"], "KA": ["Karibien"], "JF": ["Juan de Fuca"],
                 "AT": ["Turkiska plattan"], "SC": ["Scotia"], "EU": ["Euroasiatiska plattan", "Eurasien"]},
     "vulkaner": {"KR": ["Krakatoa"], "HE": ["Saint Helens", "St Helens"], "FU": ["Mount Fuji", "Fujiyama"], "RU": ["Ruiz"], "ER": ["Erebus"], "KL": ["Klyuchevskaya", "Kljutjevskaja Sopka"],

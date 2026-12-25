@@ -48,6 +48,16 @@
 :where(:root[data-theme="dark"]) .karta .stad.torka { fill: var(--gul); }
 :where(:root[data-theme="dark"]) .karta .stad.vatten { fill: var(--bla); }
 :where(:root[data-theme="dark"]) .karta .stad.storm { fill: var(--lila); }
+/* Plattgränser i tre sorter, och gradnätet */
+.karta .flod.isar { stroke: var(--bla-djup); }
+.karta .flod.ihop { stroke: var(--lila-djup); }
+.karta .flod.langs { stroke: var(--gul-djup); }
+:where(:root[data-theme="dark"]) .karta .flod.isar { stroke: var(--bla); }
+:where(:root[data-theme="dark"]) .karta .flod.ihop { stroke: var(--lila); }
+:where(:root[data-theme="dark"]) .karta .flod.langs { stroke: var(--gul); }
+.karta .gradnat { fill: none; stroke: var(--bla); stroke-width: 1; pointer-events: none; }
+.karta .gradtal { font-family: var(--font-body); font-weight: 500; fill: var(--text); stroke: var(--surface); stroke-linejoin: round; paint-order: stroke; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.karta.smal .gradtal.glest { display: none; }
 /* Lägen. Klassen sitter på allt som hör till samma plats. */
 .karta .land.vald, .karta .markor.vald { fill: var(--teal); }
 .karta .havsyta.insjo.ovald { fill: var(--gra-ljus); stroke: var(--gra); }
@@ -146,8 +156,13 @@
 .prov.torka { background: var(--gul); }
 .prov.vatten { background: var(--bla); }
 .prov.storm { background: var(--lila); }
+#typer h4 { flex: 1 0 100%; margin: 8px 0 0; font-size: .9rem; }
+#typer h4:first-child { margin-top: 0; }
 .prov.linje { height: 0; border: 0; border-top: 3px solid var(--lila-djup); border-radius: 0; }
-:root[data-theme="dark"] .prov.linje { border-color: var(--lila); }
+:where(:root[data-theme="dark"]) .prov.linje { border-color: var(--lila); }
+.prov.linje.gradnat, .prov.linje.tidsnat, .prov.linje.isar { border-color: var(--bla); }
+.prov.linje.langs { border-color: var(--gul-djup); }
+:where(:root[data-theme="dark"]) .prov.linje.langs { border-color: var(--gul); }
 .pt-sidfot { flex-wrap: wrap; }
 .pt-sidfot #andra { margin-left: 16px; }
 @media (max-width: 480px) { .flerval { grid-template-columns: 1fr 1fr; } .flerval .pt-knapp { padding: 10px 8px; } .elev .pt-pillar { gap: 5px; } .elev .pt-pill { padding: 6px 10px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
@@ -191,6 +206,10 @@
   .blad .plattyta { fill: none; stroke: none; }
   .blad .plattgrans { fill: none; stroke-width: 2; }
   .blad svg:has(.stad) .plattgrans { stroke: #555; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .blad .gradnat { fill: none; stroke: #888; stroke-width: 1; }
+  .blad .natur .land.hemland { fill: #888; }
+  .blad text.gradtal { font-size: 13px; }
+  .blad .flod.ihop, .blad .flod.langs, .blad .flod.isar { stroke-width: 3; }
   .blad .riskyta { fill: #c8c8c8; }
   .bladrad:has(.flagglista) svg { width: 65%; }
   .bladrad .flagglista li { align-items: center; margin-bottom: 1.3mm; line-height: 1.1; }

@@ -74,13 +74,22 @@ function bytKarta(kod) {
     ...(KARTA.plattor && {
       plattor: { knapp: 'Jordplattor', titel: 'Jordens plattor', antal: ['platta vald', 'plattor valda'], fraga: 'Vad heter plattan?',
         blad: 'Skriv plattans nummer på rätt plats på kartan.', platser: KARTA.plattor.map(p => ({ ...p, form: 'platta' })) },
+      granser: { knapp: 'Plattgränser', titel: 'Plattgränser i världen', antal: ['plattgräns vald', 'plattgränser valda'], fraga: 'Vad heter plattgränsen?',
+        blad: 'Skriv numret vid rätt linje. Skriv sedan I om plattorna glider isär, K om de krockar och L om de glider längs varandra.',
+        platser: KARTA.granser.map(p => ({ ...p, form: 'flod', sort: { 'Glider isär': 'isar', 'Glider längs varandra': 'langs' }[p.grupp] || 'ihop' })) },
       vulkaner: { knapp: 'Vulkaner', titel: 'Vulkaner i världen', antal: ['vulkan vald', 'vulkaner valda'], fraga: 'Vad heter vulkanen?',
         blad: 'Skriv vulkanens nummer vid rätt prick. De streckade linjerna är plattgränser.', platser: KARTA.vulkaner.map(p => ({ ...p, form: 'prick' })) },
       jordbavningar: { knapp: 'Jordbävningar', titel: 'Kända jordbävningar', antal: ['jordbävning vald', 'jordbävningar valda'], fraga: 'Vilken jordbävning var här?', klicka: 'Klicka på jordbävningen',
         blad: 'Skriv jordbävningens nummer vid rätt prick. De streckade linjerna är plattgränser.', platser: KARTA.jordbavningar.map(p => ({ ...p, form: 'prick' })) },
       sarbara: { knapp: 'Torka, översvämning och storm', titel: 'Sårbara platser', antal: ['plats vald', 'platser valda'], fraga: 'Vad heter platsen eller området?',
         blad: 'Skriv numret på rätt plats på kartan. Skriv sedan på baksidan vad varje plats är sårbar för.',
-        platser: KARTA.sarbara.map(p => ({ ...p, form: p.topp ? 'prick' : 'risk', sort: { Torka: 'torka', 'Tropiska stormar': 'storm' }[p.grupp] || 'vatten' })) }
+        platser: KARTA.sarbara.map(p => ({ ...p, form: p.topp ? 'prick' : 'risk', sort: { Torka: 'torka', 'Tropiska stormar': 'storm' }[p.grupp] || 'vatten' })) },
+      gradlinjer: { knapp: 'Gradnätets linjer', titel: 'Gradnätets linjer', antal: ['linje vald', 'linjer valda'], fraga: 'Vad heter linjen?',
+        blad: 'Skriv numret vid rätt linje på kartan.', platser: KARTA.gradlinjer.map(p => ({ ...p, form: 'flod' })) },
+      koordinater: { knapp: 'Koordinater', titel: 'Hitta med koordinater', antal: ['punkt vald', 'punkter valda'], fraga: 'Vilka koordinater har punkten?', siffror: 'Skriv till exempel 30 N, 60 Ö',
+        blad: 'Skriv numret vid rätt prick på kartan. N = nord, S = syd, Ö = öst, V = väst.', platser: KARTA.koordinater.map(p => ({ ...p, form: 'prick' })) },
+      tider: { knapp: 'Tidszoner', titel: 'Vad är klockan i världen?', antal: ['klockslag valt', 'klockslag valda'], fraga: 'Klockan är 12.00 i Sverige. Vad är den vid pricken?', siffror: 'Skriv till exempel 18.00',
+        klicka: 'Klockan är 12.00 i Sverige. Klicka där den är', blad: 'Klockan är 12.00 i Sverige på vintern. Skriv numret vid pricken där klockan är så mycket.', platser: KARTA.tider.map(p => ({ ...p, form: 'prick' })) }
     })
   };
   for (const typ of Object.keys(TYPER)) if (!TYPER[typ].platser.length) delete TYPER[typ];     // USA-kartan har inga hav, floder eller berg
@@ -95,9 +104,16 @@ const arLand = typ => ['lander', 'flaggor', 'varldsdelar', 'landskap', 'lan', 'd
 const arStat = typ => ['lander', 'stader', 'flaggor'].includes(typ);          // samma koder: land, huvudstad och flagga hör ihop
 const arHuvudstad = typ => ['stader', 'statshuvudstader'].includes(typ);     // landet eller delstaten markeras när frågan ställs
 const sammaKoder = (a, b) => (arStat(a) && arStat(b)) || [a, b].every(t => ['delstater', 'statshuvudstader'].includes(t));
-const arRisk = typ => ['plattor', 'vulkaner', 'jordbavningar', 'sarbara'].includes(typ);
+const arRisk = typ => ['plattor', 'granser', 'vulkaner', 'jordbavningar', 'sarbara'].includes(typ);
 const medPlattor = typ => arRisk(typ) && typ !== 'sarbara';                   // plattgränserna ritas ut
-const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ) || arRisk(typ);
+const arGrad = typ => ['gradlinjer', 'koordinater', 'tider'].includes(typ);
+const arLinje = typ => ['floder', 'granser', 'gradlinjer'].includes(typ);     // smala linjer: den närmaste räknas
+/* På världskartan delas knapparna upp under rubriker, annars blir de för många */
+const TYPRUBRIKER = [['Platser', typ => !arRisk(typ) && !arGrad(typ)], ['Jordens krafter och sårbara platser', arRisk], ['Gradnät och tid', arGrad]];
+const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ) || arRisk(typ) || arGrad(typ);
+/* Det som ritas ut som hjälp i bakgrunden: plattgränser, gradnät eller tidszoner */
+const HJALPLINJER = { plattgrans: ['Gräns mellan plattor', medPlattor], gradnat: ['Var trettionde grad', typ => typ === 'koordinater'],
+  tidsnat: ['Var femtonde grad, en timme per steg', typ => typ === 'tider'] };
 const PLATTKALLA = 'Plattor: Peter Bird (2003) via Hugo Ahlenius, Nordpil (ODC-BY)';
 const forstaTyp = () => ('lander' in TYPER ? 'lander' : Object.keys(TYPER)[0]);
 /* Den yta som går att klicka på: länder, USA:s delstater, eller Sveriges landskap och län */
