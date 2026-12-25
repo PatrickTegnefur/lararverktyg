@@ -35,6 +35,9 @@ Läraren och eleven använder samma sida, `karta/`. Hela övningen ligger i län
 Eleven kan välja mellan lägena Lär, Flerval, Klicka, Svår och Skriv (`karta/elev.js`). Repetition och personbästa (`karta/minne.js`) sparas bara i elevens webbläsare, utan namn.
 Den som kan läsa länken kan se vilka platser som ingår, så verktyget passar övning bättre än prov.
 
+Utan något efter `#` visas startvyn med färdiga övningar (`karta/startvy.js`). Korten står i listan `KORT`. Kartbilderna och jordgloben i `karta/startbilder.js` görs av `karta/skapa-startbilder.py`.
+Övningen om EU, Nato och Norden ligger i `karta/medlem.js`. Ändra medlemsländerna i `MEDLEMSKAP` i `karta/platser.js`.
+
 `karta/platser.js` beskriver allt som går att öva på. Flaggorna i `karta/flaggor/` kommer från github.com/hjnilsson/country-flags (fria att använda).
 `karta/kartor/` innehåller färdig kartdata från Natural Earth (fri att använda), en fil per karta. De är gjorda med `karta/skapa-karta.py`, som bara behövs om kartorna ska ändras. Jordplattorna på världskartan kommer från Peter Bird (2003) via github.com/fraxen/tectonicplates (licens ODC-BY, källan ska anges). Vilka länder, hav, floder och berg som är med, och vad de heter, står i `karta/underlag.py`. Samma skript gör `kartprojektioner/varlden.js`.
 Sveriges landskap kommer från github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data). Åarna i södra Sverige finns inte i Natural Earth. De är förenklade linjer som följer orterna längs ån och står i `EGNA_FLODER` i `underlag.py`.
@@ -47,7 +50,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=25`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=26`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

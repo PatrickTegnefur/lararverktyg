@@ -12,6 +12,33 @@ const $ = id => document.getElementById(id);
 const KARTNAMN = { se: 'Sverige', no: 'Norden', eu: 'Europa', af: 'Afrika', as: 'Asien', na: 'Nordamerika', us: 'USA', sa: 'Sydamerika', oc: 'Oceanien', va: 'Världen' };
 const KARTOR = {};
 const VERSION = new URL(document.currentScript.src).search;    // samma ?v= som resten av filerna
+
+/* Övningen där eleven klickar på alla länder som är med. som: "Klicka på alla länder som …", inte: "Norge …".
+   Kontrollerat december 2026. Ändra här när ett land går med eller ur. */
+const MEDLEMSKAP = {
+  eu: [
+    { id: 'EU', namn: 'EU', som: 'är med i EU', inte: 'är inte med i EU', med: 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE',
+      info: 'EU har 27 medlemsländer. Sverige gick med 1995. Storbritannien lämnade EU 2020.' },
+    { id: 'EZ', namn: 'Eurosamarbetet', som: 'är med i eurosamarbetet', inte: 'är inte med i eurosamarbetet', med: 'AT BE BG HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES',
+      info: '21 av EU:s länder har euro som valuta. Bulgarien blev det senaste 2026. Några länder utanför EU använder också euro.' },
+    { id: 'NT', namn: 'Nato', som: 'är med i Nato', inte: 'är inte med i Nato', med: 'AL BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LT LU ME NL MK NO PL PT RO SK SI ES SE TR GB',
+      info: 'Nato har 32 medlemsländer. USA och Kanada är också med men syns inte här. Finland gick med 2023 och Sverige 2024.' },
+    { id: 'NO', namn: 'Nordiska samarbetet', som: 'är med i det nordiska samarbetet', inte: 'är inte med i det nordiska samarbetet', med: 'SE NO DK FI IS',
+      info: 'Fem länder samarbetar i Nordiska rådet. Åland, Färöarna och Grönland är självstyrande och deltar också.' },
+    { id: 'MO', namn: 'Monarkier', som: 'är monarkier', inte: 'är en republik', med: 'SE NO DK GB NL BE LU ES MC LI AD VA',
+      info: 'I de flesta har monarken ingen politisk makt. Vatikanstaten styrs av påven, och Andorra har två furstar: en biskop och Frankrikes president.' }
+  ],
+  va: [
+    { id: 'NT', namn: 'Nato', som: 'är med i Nato', inte: 'är inte med i Nato', med: 'US CA AL BE BG HR CZ DK EE FI FR DE GR HU IS IT LV LT LU ME NL MK NO PL PT RO SK SI ES SE TR GB',
+      info: 'Nato är en försvarsallians med 32 länder i Europa och Nordamerika.' },
+    { id: 'SR', namn: 'FN:s säkerhetsråd, fasta medlemmar', som: 'alltid är med i FN:s säkerhetsråd', inte: 'har ingen fast plats i säkerhetsrådet', med: 'US GB FR RU CN',
+      info: 'De fem fasta medlemmarna har veto och kan stoppa beslut. Tio andra länder väljs in två år i taget.' },
+    { id: 'GS', namn: 'G7', som: 'är med i G7', inte: 'är inte med i G7', med: 'US CA GB FR DE IT JP',
+      info: 'Sju rika demokratier som samarbetar om ekonomi och politik. EU deltar också i mötena.' },
+    { id: 'AR', namn: 'Arktiska rådet', som: 'är med i Arktiska rådet', inte: 'är inte med i Arktiska rådet', med: 'SE NO DK FI IS RU US CA',
+      info: 'Åtta länder med områden i Arktis. Danmark är med genom Grönland. Urfolk, bland annat samerna, har egna platser.' }
+  ]
+};
 let KARTA = null;
 let TYPER = {};
 
@@ -92,6 +119,8 @@ function bytKarta(kod) {
         klicka: 'Klockan är 12.00 i Sverige. Klicka där den är', blad: 'Klockan är 12.00 i Sverige på vintern. Skriv numret vid pricken där klockan är så mycket.', platser: KARTA.tider.map(p => ({ ...p, form: 'prick' })) }
     })
   };
+  if (MEDLEMSKAP[kod]) TYPER.medlem = { knapp: 'Vilka länder är med?', titel: 'Vilka länder är med?', antal: ['uppgift vald', 'uppgifter valda'], lagen: ['lar', 'klicka'],
+    platser: MEDLEMSKAP[kod].map(p => ({ ...p, grupp: 'Uppgifter', med: p.med.split(' ') })) };
   for (const typ of Object.keys(TYPER)) if (!TYPER[typ].platser.length) delete TYPER[typ];     // USA-kartan har inga hav, floder eller berg
   if (europa) TYPER.hav.antal = ['hav eller bukt vald', 'hav och bukter valda'];
   for (const t of Object.values(TYPER)) t.karta = new Map(t.platser.map(p => [p.id, p]));
@@ -108,8 +137,16 @@ const arRisk = typ => ['plattor', 'granser', 'vulkaner', 'jordbavningar', 'sarba
 const medPlattor = typ => arRisk(typ) && typ !== 'sarbara';                   // plattgränserna ritas ut
 const arGrad = typ => ['gradlinjer', 'koordinater', 'tider'].includes(typ);
 const arLinje = typ => ['floder', 'granser', 'gradlinjer'].includes(typ);     // smala linjer: den närmaste räknas
-/* På världskartan delas knapparna upp under rubriker, annars blir de för många */
-const TYPRUBRIKER = [['Platser', typ => !arRisk(typ) && !arGrad(typ)], ['Jordens krafter och sårbara platser', arRisk], ['Gradnät och tid', arGrad]];
+/* Läraren väljer först ett område. kartor: där det finns något att öva på. med: vilka typer som hör dit. */
+const OMRADEN = {
+  lander: { namn: 'Länder och städer', kartor: Object.keys(KARTNAMN), med: typ => !arNatur(typ) && typ !== 'medlem' },
+  natur: { namn: 'Hav, floder och berg', kartor: Object.keys(KARTNAMN).filter(k => k !== 'us'), med: typ => arNatur(typ) && !arRisk(typ) && !arGrad(typ) },
+  jorden: { namn: 'Plattor och sårbara platser', kartor: ['va'], med: typ => arRisk(typ) },
+  gradnat: { namn: 'Gradnät och tid', kartor: ['va'], med: typ => arGrad(typ) },
+  samhalle: { namn: 'EU, Nato och Norden', kartor: ['eu', 'va'], med: typ => typ === 'medlem' }
+};
+const omradeFor = typ => Object.keys(OMRADEN).find(o => OMRADEN[o].med(typ));
+const lagenFor = typ => TYPER[typ].lagen || Object.keys(LAGEN);
 const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ) || arRisk(typ) || arGrad(typ);
 /* Det som ritas ut som hjälp i bakgrunden: plattgränser, gradnät eller tidszoner */
 const HJALPLINJER = { plattgrans: ['Gräns mellan plattor', medPlattor], gradnat: ['Var trettionde grad', typ => typ === 'koordinater'],

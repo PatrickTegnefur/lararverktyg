@@ -11,8 +11,9 @@
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=25">
-  <link rel="stylesheet" href="karta.css?v=25">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=26">
+  <link rel="stylesheet" href="karta.css?v=26">
+  <link rel="stylesheet" href="startvy.css?v=26">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
 </head>
 <body class="pt">
@@ -32,39 +33,44 @@
 
   <p class="pt-main" id="laddfel" role="alert" hidden>Kartan gick inte att hämta. Kontrollera nätet och ladda om sidan.</p>
 
+  <!-- Startvyn: färdiga övningar -->
+  <div id="start" hidden>
+    <div class="topp"><div class="topp__in">
+      <h2>Vad vill du öva på?</h2>
+      <div class="filter" role="group" aria-label="Visa övningar om" id="filter"></div>
+      <button class="glob" id="glob" type="button" aria-label="Snurra jordgloben"><canvas id="globduk"></canvas></button>
+      <p class="globplats" id="globplats" aria-hidden="true"></p>
+    </div></div>
+    <main class="pt-main">
+      <div class="genvagar">
+        <a id="fortsatt" hidden><span>Fortsätt med<b id="fortsatt-titel"></b></span><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+        <a class="egen" href="#skapa=lander"><span><b>Skapa en egen övning</b>Välj platserna själv, dela en länk eller skriv ut.</span><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="teman" id="teman"></div>
+    </main>
+  </div>
+
   <!-- Läraren skapar uppgiften -->
   <main class="pt-main" id="larare" hidden>
+    <a class="tillbaka" href="#"><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Alla övningar</a>
     <div class="pt-sidhuvud">
       <h2>Skapa en kartövning</h2>
       <p>Välj vad eleverna ska hitta. Du får en länk att dela och ett blad att skriva ut.</p>
-      <p>Det finns också en färdig övning om <a href="../kartprojektioner/">kartprojektioner</a>, där eleverna jämför länders verkliga storlek.</p>
     </div>
     <div class="pt-delad">
       <section class="pt-kort">
         <div class="block">
+          <h3 id="omrade-rubrik">Vad ska eleverna öva på?</h3>
+          <div class="pt-pillar" role="group" aria-labelledby="omrade-rubrik" id="omraden"></div>
+          <p class="pt-muted under-karta" id="projektionstips" hidden>Det finns också en färdig övning om <a href="../kartprojektioner/">kartprojektioner</a>, där eleverna jämför länders verkliga storlek.</p>
+        </div>
+        <div class="block" id="kartval">
           <h3 id="kart-rubrik">Karta</h3>
-          <div class="pt-pillar" role="group" aria-labelledby="kart-rubrik" id="kartor">
-          </div>
+          <div class="pt-pillar" role="group" aria-labelledby="kart-rubrik" id="kartor"></div>
         </div>
-        <div class="block">
+        <div class="block" id="typval">
           <h3 id="typ-rubrik">Eleverna ska hitta</h3>
-          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik" id="typer">
-          </div>
-        </div>
-        <div class="block">
-          <h3 id="start-rubrik">Övningen börjar med</h3>
-          <div class="pt-pillar" role="group" aria-labelledby="start-rubrik">
-            <button class="pt-pill" type="button" data-start="lar">Lär</button>
-            <button class="pt-pill" type="button" data-start="flerval">Flerval</button>
-            <button class="pt-pill" type="button" data-start="klicka">Klicka</button>
-            <button class="pt-pill" type="button" data-start="svar">Svår</button>
-            <button class="pt-pill" type="button" data-start="skriv">Skriv</button>
-          </div>
-          <p class="pt-muted under-karta">Lär visar namnen. Flerval markerar en plats och ger fyra svar att välja mellan. I Klicka går det bara att välja platserna i övningen. I Svår finns det också felval på kartan, och inget färgas under tiden. I Skriv skriver eleven namnet själv. Eleven kan alltid byta läge.</p>
-        </div>
-        <div class="block">
-          <label class="pt-etikett" for="titel">Rubrik på övningen</label>
-          <input class="falt" id="titel" maxlength="60" autocomplete="off">
+          <div class="pt-pillar" role="group" aria-labelledby="typ-rubrik" id="typer"></div>
         </div>
         <div class="block">
           <div class="pt-rad urvalsrad">
@@ -74,11 +80,25 @@
           </div>
           <div id="grupper"></div>
         </div>
+        <details class="block installningar" id="installningar">
+          <summary>Startläge och rubrik <span class="pt-muted" id="installt"></span></summary>
+          <h4 id="start-rubrik">Övningen börjar med</h4>
+          <div class="pt-pillar" role="group" aria-labelledby="start-rubrik">
+            <button class="pt-pill" type="button" data-start="lar">Lär</button>
+            <button class="pt-pill" type="button" data-start="flerval">Flerval</button>
+            <button class="pt-pill" type="button" data-start="klicka">Klicka</button>
+            <button class="pt-pill" type="button" data-start="svar">Svår</button>
+            <button class="pt-pill" type="button" data-start="skriv">Skriv</button>
+          </div>
+          <p class="pt-muted under-karta">Eleven kan alltid byta läge själv. Lär visar namnen. Flerval ger fyra svar att välja mellan. Klicka har bara platserna i övningen. Svår har också felval på kartan. I Skriv skriver eleven namnet.</p>
+          <label class="pt-etikett" for="titel">Rubrik på övningen</label>
+          <input class="falt" id="titel" maxlength="60" autocomplete="off">
+        </details>
       </section>
       <section class="pt-stapel fast">
         <div class="pt-kort">
           <div class="kartruta" id="larar-karta"></div>
-          <p class="pt-muted under-karta">Klicka på kartan för att lägga till eller ta bort.</p>
+          <p class="pt-muted under-karta" id="karttips"></p>
           <p class="pt-muted under-karta" id="larar-kalla" hidden></p>
         </div>
         <div class="pt-kort">
@@ -99,6 +119,7 @@
 
   <!-- Eleven övar -->
   <main class="pt-main elev" id="elev" hidden>
+    <a class="tillbaka" id="till-start" href="#"><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>Alla övningar</a>
     <section class="pt-kort">
       <p class="pt-muted" id="elev-titel"></p>
       <div class="valrad">
@@ -141,6 +162,10 @@
         <button class="pt-knapp" type="button" id="nasta-plats">Nästa plats</button>
         <button class="pt-knapp pt-knapp--sekundar" type="button" id="borja-ova">Börja öva</button>
       </div>
+      <div class="pt-knapprad" id="medlemsknappar" hidden>
+        <button class="pt-knapp" type="button" id="nasta-uppgift" hidden></button>
+        <button class="pt-knapp pt-knapp--sekundar" type="button" id="visa-resten">Visa dem jag saknar</button>
+      </div>
       <ul class="forklaring">
         <li class="fragor"><span class="prov ratt"></span>Rätt på första försöket</li>
         <li class="fragor"><span class="prov trana"></span>Behöver övas mer</li>
@@ -171,10 +196,13 @@
     <a id="andra" hidden>Ändra eller skriv ut övningen</a>
   </footer>
 
-  <script src="platser.js?v=25"></script>
-  <script src="kartvy.js?v=25"></script>
-  <script src="minne.js?v=25"></script>
-  <script src="elev.js?v=25"></script>
-  <script src="karta.js?v=25"></script>
+  <script src="platser.js?v=26"></script>
+  <script src="kartvy.js?v=26"></script>
+  <script src="minne.js?v=26"></script>
+  <script src="elev.js?v=26"></script>
+  <script src="medlem.js?v=26"></script>
+  <script src="startbilder.js?v=26"></script>
+  <script src="startvy.js?v=26"></script>
+  <script src="karta.js?v=26"></script>
 </body>
 </html>

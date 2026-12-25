@@ -119,9 +119,15 @@
 
 /* Läraren */
 .urvalsrad h3 { margin: 0 auto 0 0; }
-.grupp { margin-top: 20px; }
-.grupp .pt-rad { justify-content: space-between; margin-bottom: 8px; }
-.grupp h4 { margin: 0; }
+.grupp { position: relative; border-bottom: 1px solid var(--border); }
+#grupper .grupp:last-child { border-bottom: 0; }
+.grupp summary, .installningar summary { min-height: 48px; padding: 12px 0; font-weight: 500; cursor: pointer; }
+.grupp summary { padding-right: 112px; }
+.grupp .pt-pillar { padding-bottom: 16px; }
+.grupp .alla { position: absolute; top: 2px; right: 0; }
+.gruppantal, #installt { margin-left: 6px; font-size: .9rem; }
+.installningar h4 { margin: 8px 0; }
+.installningar .pt-etikett { display: block; margin-top: 16px; }
 .grupp .alla, .lankknapp { min-height: 44px; border: 0; background: none; color: var(--accent-ink); font: 500 .9rem var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .pt .under-karta { margin: 12px 0 0; font-size: .9rem; }
 .kryss { margin: 16px 0 0; }
@@ -156,8 +162,6 @@
 .prov.torka { background: var(--gul); }
 .prov.vatten { background: var(--bla); }
 .prov.storm { background: var(--lila); }
-#typer h4 { flex: 1 0 100%; margin: 8px 0 0; font-size: .9rem; }
-#typer h4:first-child { margin-top: 0; }
 .prov.linje { height: 0; border: 0; border-top: 3px solid var(--lila-djup); border-radius: 0; }
 :where(:root[data-theme="dark"]) .prov.linje { border-color: var(--lila); }
 .prov.linje.gradnat, .prov.linje.tidsnat, .prov.linje.isar { border-color: var(--bla); }
@@ -206,6 +210,9 @@
   .blad .plattyta { fill: none; stroke: none; }
   .blad .plattgrans { fill: none; stroke-width: 2; }
   .blad svg:has(.stad) .plattgrans { stroke: #555; stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .blad .land.ifylld, .blad .markor.ifylld { fill: #8a8a8a; }
+  .medlemsblad .bladrad svg { width: auto; height: 150mm; margin: 0 auto; }
+  .bred.medlemsblad .bladrad svg { width: 100%; height: auto; max-height: 150mm; }
   .blad .gradnat { fill: none; stroke: #888; stroke-width: 1; }
   .blad .natur .land.hemland { fill: #888; }
   .blad text.gradtal { font-size: 13px; }

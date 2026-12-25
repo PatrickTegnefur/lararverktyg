@@ -48,6 +48,10 @@ function oppnaOvning(u) {
 /* ids lämnas tomt för en vanlig omgång, eller är platserna att öva extra på */
 function starta(u, ids) {
   if (vy) vy.stang();
+  document.querySelectorAll('[data-lage]').forEach(k => { k.hidden = !lagenFor(u.typ).includes(k.dataset.lage); });
+  $('medlemsknappar').hidden = true;
+  if (u.typ === 'medlem') return startaMedlem(u);
+  $('nasta-plats').textContent = 'Nästa plats';
   const { lage } = val, extra = !!ids;
   const lang = u.urval.length > KORT_PASS + 2;
   if (!lang) val.kort = false;
@@ -136,6 +140,7 @@ function lar(id) {
   raknaLar();
 }
 $('nasta-plats').addEventListener('click', () => {
+  if (ovning.u.typ === 'medlem') return nastaMedlem();
   const o = ovning, i = o.ordning.indexOf(o.nu);
   lar(o.ordning[(i + 1) % o.ordning.length]);
 });
@@ -249,6 +254,13 @@ $('vet-inte').addEventListener('click', () => {
 /* ---------- Resultat ---------- */
 const tidText = s => (s >= 60 ? `${Math.floor(s / 60)} min ` : '') + `${s % 60} s`;
 
+function bastaText(nyckel, ratt, antal, tid) {
+  const { gammalt, nytt } = Minne.rekord(nyckel, ratt, antal, tid);
+  const visa = r => `${r.ratt} av ${antal}` + (r.ratt === antal ? ` på ${tidText(r.tid)}` : '');
+  if (!gammalt) return `Ditt första resultat: ${visa({ ratt, tid })}. Försök slå det nästa gång!`;
+  return nytt ? `Nytt personbästa: ${visa({ ratt, tid })}! Tidigare: ${visa(gammalt)}.` : `Ditt personbästa är ${visa(gammalt)}.`;
+}
+
 function klar() {
   const o = ovning, typ = o.u.typ, ratt = o.antal - o.missade.size, tid = Math.max(1, Math.round((Date.now() - o.start) / 1000));
   if (o.lage === 'svar') o.klara.forEach(farga);
@@ -256,15 +268,7 @@ function klar() {
   $('raknare').textContent = '';
   $('fraga').textContent = `${ratt} av ${o.antal} rätt på första försöket`;
   sagSvar(o.missade.size ? 'Bra kämpat!' : 'Alla rätt! Snyggt jobbat.', true);
-  let basta = '';
-  if (o.hel) {
-    const { gammalt, nytt } = Minne.rekord([minnesTyp(typ, true), o.lage, o.u.urval.join('')].join('|'), ratt, o.antal, tid);
-    const visa = r => `${r.ratt} av ${o.antal}` + (r.ratt === o.antal ? ` på ${tidText(r.tid)}` : '');
-    if (!gammalt) basta = `Ditt första resultat: ${visa({ ratt, tid })}. Försök slå det nästa gång!`;
-    else if (nytt) basta = `Nytt personbästa: ${visa({ ratt, tid })}! Tidigare: ${visa(gammalt)}.`;
-    else basta = `Ditt personbästa är ${visa(gammalt)}.`;
-  }
-  $('basta').textContent = basta;
+  $('basta').textContent = o.hel ? bastaText([minnesTyp(typ, true), o.lage, o.u.urval.join('')].join('|'), ratt, o.antal, tid) : '';
   $('missade').textContent = o.missade.size
     ? 'Att öva mer på: ' + iNamnordning(typ, o.missade).map(id => namnPa(typ, id)).join(', ') + '. Öva gärna på dem igen i morgon.' : '';
   $('ova-missade').hidden = !o.missade.size;
@@ -278,5 +282,5 @@ document.querySelectorAll('[data-lage]').forEach(k => k.addEventListener('click'
 document.querySelectorAll('[data-kort]').forEach(k => k.addEventListener('click', () => { val.kort = k.dataset.kort === 'ja'; starta(ovning.u); }));
 $('rensa').addEventListener('click', () => {
   if ($('rensa').textContent !== 'Tryck igen för att rensa') { $('rensa').textContent = 'Tryck igen för att rensa'; return; }
-  Minne.rensa(); visaMinne();
+  Minne.rensa(); Startvy.glom(); visaMinne();
 });
