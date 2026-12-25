@@ -28,6 +28,7 @@ async function visa() {
   bytKarta(kod);
   const u = lasLank(), elev = u.lage === 'uppgift';
   if (elev) $('logga').removeAttribute('href'); else $('logga').href = '../';   // eleven ska inte till lärarverktygen
+  $('logga').querySelector('.pt-dold').hidden = elev;
   $('elev').hidden = !elev; $('larare').hidden = elev; $('andra').hidden = !elev;
   document.title = elev ? u.titel : 'Skapa kartövning';
   if (vy) vy.stang();

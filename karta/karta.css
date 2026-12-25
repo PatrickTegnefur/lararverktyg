@@ -1,6 +1,8 @@
 /* Kartövningar: det som inte finns i PT Design 2.0 (pt.css) */
 :root { --hav: var(--bla-ljus); --land: var(--surface); --grannland: #DAD9E0; --grans: var(--gra); --gra-kant: #C4C2CE; }
-:root[data-theme="dark"] { --hav: #1d2733; --land: #4a4a4a; --grannland: #333333; --grans: #8A869A; --gra-kant: #6a6872; }
+:root[data-theme="dark"] { --hav: #1d2733; --land: #75747F; --grannland: #3B3B41; --grans: #A5A2B1; --gra-kant: #8C8A97; }
+:root[data-theme="dark"] .karta .land.hemland { fill: #A8647F; }
+:root[data-theme="dark"] .karta .bergsyta.oken:not(.vald, .ovald, .ratt, .trana, .visa, .sedd, .svarston) { fill: #B79F6B; }
 
 /* Kartan */
 .kartruta { border: 1.5px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; background: var(--hav); }
@@ -72,6 +74,8 @@
 @media (prefers-reduced-motion: reduce) { .karta .ring { display: none; } }
 .zoom { display: flex; justify-content: flex-end; gap: 8px; padding: 6px; background: var(--surface); border-top: 1.5px solid var(--border); }
 .zoom button { width: 44px; height: 44px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 500 1.3rem/1 var(--font-body); cursor: pointer; }
+.zoom button { transition: transform .25s var(--studs); }
+.zoom button:active { transform: scale(.9); transition-duration: .08s; }
 .zoom button[disabled] { opacity: .45; cursor: default; }
 
 /* Läraren */
@@ -102,7 +106,9 @@
 .raknare { white-space: nowrap; }
 .elev .pt-feedback { margin: 8px 0; min-height: 1.6em; }
 .elev .karta { max-width: max(390px, calc((100vh - 400px) * var(--kvot, 1.209))); margin: 0 auto; }
-.elev .kartruta { background: var(--surface2); }
+.elev .kartruta { max-width: calc(3px + max(390px, (100vh - 400px) * var(--kvot, 1.209))); margin-left: auto; margin-right: auto; }
+/* Elevens logga är ingen länk och ska inte röra sig som en */
+.pt-banner__logo:not([href]) .pt-logga { transform: none; }
 .elev .karta { background: var(--hav); }
 .elev #resultat { margin-bottom: 16px; }
 .forklaring { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 12px 0 0; padding: 0; font-size: .9rem; color: var(--muted); }
@@ -110,7 +116,7 @@
 .prov { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--grans); }
 .pt-sidfot { flex-wrap: wrap; }
 .pt-sidfot #andra { margin-left: 16px; }
-@media (max-width: 480px) { .flerval { grid-template-columns: 1fr 1fr; } .flerval .pt-knapp { padding: 10px 8px; } .elev .pt-pill { padding: 6px 13px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 480px) { .flerval { grid-template-columns: 1fr 1fr; } .flerval .pt-knapp { padding: 10px 8px; } .elev .pt-pillar { gap: 5px; } .elev .pt-pill { padding: 6px 10px; } .svarsrad { flex-wrap: nowrap; } .svarsrad .falt { flex-basis: 80px; } .svarsrad .pt-knapp { padding: 10px 12px; } .pt-kort { padding: 16px; } .pt-main { padding-left: 8px; padding-right: 8px; } }
 
 /* Flaggor */
 .flagga { height: 18px; width: auto; border: 1px solid var(--grans); }
