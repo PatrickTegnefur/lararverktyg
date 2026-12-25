@@ -47,6 +47,8 @@ function skapa(u) {
 function nyKarta() {
   if (vy) vy.stang();
   ritaTyper();
+  $('larar-kalla').hidden = !medPlattor(utkast.typ);
+  $('larar-kalla').textContent = PLATTKALLA + '.';
   vy = Kartvy($('larar-karta'), { typ: utkast.typ, urval: mojliga(utkast.typ), klick: vaxla });
   ritaGrupper();
   uppdatera();
@@ -124,10 +126,15 @@ async function valjKarta(kod) {
   skapa({ ...utkast, typ, urval: forval(typ), titel: egenTitel || TYPER[typ].titel });
 }
 function ritaTyper() {
-  $('typer').replaceChildren(...Object.entries(TYPER).map(([typ, t]) => {
+  const knappar = Object.entries(TYPER).map(([typ, t]) => {
     const k = pill(t.knapp, () => valjTyp(typ));
     k.dataset.typ = typ;
     return k;
+  });
+  if (!KARTA.plattor) return $('typer').replaceChildren(...knappar);
+  $('typer').replaceChildren(...TYPRUBRIKER.flatMap(([rubrik, med]) => {
+    const h = document.createElement('h4'); h.textContent = rubrik;
+    return [h, ...knappar.filter(k => med(k.dataset.typ))];
   }));
 }
 function valjTyp(nyTyp) {
@@ -204,7 +211,7 @@ function blad(u, facit) {
     lista.append(li);
   });
   rad.append(lista);
-  const kalla = document.createElement('p'); kalla.className = 'kalla'; kalla.textContent = `Kartdata: Natural Earth${typ === 'landskap' ? ' och Lantmäteriet (via github.com/perliedman/svenska-landskap)' : ''}. Skapad av Patrick Tegnefur.`;
+  const kalla = document.createElement('p'); kalla.className = 'kalla'; kalla.textContent = `Kartdata: Natural Earth${typ === 'landskap' ? ' och Lantmäteriet (via github.com/perliedman/svenska-landskap)' : ''}${medPlattor(typ) ? `. ${PLATTKALLA}` : ''}. Skapad av Patrick Tegnefur.`;
   div.append(huvud, p, rad, kalla);
   return div;
 }

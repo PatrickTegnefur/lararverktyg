@@ -19,9 +19,16 @@ function skillnad(a, b) {
   }
   return rad[b.length];
 }
+/* Klockslag och koordinater jämförs på siffror och väderstreck: "8" och "08:00" är samma sak, liksom "30 ost" och "30° Ö" */
+const iSiffror = s => {
+  const delar = s.toLowerCase().match(/\d+|[nsvwöoe](?=[^a-zåäö]|$)|nord|syd|väst|öst|ost/g) || [];
+  if (delar.length === 1) delar.push('0');        // "8" betyder 8.00
+  return delar.map(d => (/\d/.test(d) ? +d : { w: 'v', o: 'ö', e: 'ö' }[d[0]] || d[0])).join(' ');
+};
 /* Vilken plats menar eleven? Små stavfel godkänns, men bara om inget annat namn ligger lika nära
    (Island och Irland skiljer sig med en enda bokstav). */
 function tolka(typ, text) {
+  if (TYPER[typ].siffror) return mojliga(typ).find(id => iSiffror(namnPa(typ, id)) === iSiffror(text)) || null;
   const ord = enkel(text);
   const lista = mojliga(typ).map(id => ({ id, d: Math.min(...[namnPa(typ, id), ...(plats(typ, id).aven || [])].map(n => skillnad(ord, enkel(n)))) }))
     .sort((a, b) => a.d - b.d);
@@ -62,6 +69,14 @@ function starta(u, ids) {
   $('larknappar').hidden = lage !== 'lar';
   document.querySelectorAll('.fragor').forEach(e => { e.hidden = lage === 'lar'; });
   $('inte-med').hidden = arNatur(u.typ);
+  document.querySelectorAll('.risksort').forEach(e => { e.hidden = u.typ !== 'sarbara'; });
+  document.querySelectorAll('.granssort').forEach(e => { e.hidden = u.typ !== 'granser'; });
+  const hjalp = Object.entries(HJALPLINJER).find(([, [, med]]) => med(u.typ) && u.typ !== 'granser');
+  $('hjalplinje').hidden = !hjalp;
+  if (hjalp) { $('hjalplinje').lastChild.textContent = hjalp[1][0]; $('hjalplinje').firstChild.className = 'prov linje ' + hjalp[0]; }
+  $('skriv').placeholder = TYPER[u.typ].siffror || 'Skriv namnet';
+  $('elev-kalla').hidden = !medPlattor(u.typ);
+  $('elev-kalla').textContent = PLATTKALLA + '.';
   visaFlagga(null);
   sagSvar('');
   visaMinne();
@@ -144,7 +159,7 @@ function nasta() {
   else if (o.lage === 'skriv') {
     $('skriv').value = '';
     if (o.fragade.size) $('skriv').focus({ preventScroll: true });
-  } else $('fraga').textContent = flaggor ? 'Klicka på landet med den här flaggan' : 'Klicka på ' + namnPa(typ, mal);
+  } else $('fraga').textContent = flaggor ? 'Klicka på landet med den här flaggan' : `${TYPER[typ].klicka || 'Klicka på'} ${namnPa(typ, mal)}`;
 }
 
 /* Eleven har svarat rätt på den aktuella platsen */
@@ -155,7 +170,7 @@ function hittad(text) {
   if (o.fel) o.missade.add(id);
   vy.klass(id, 'visa', false); vy.land(id, false);
   vy.visaSvar(id, 'ratt');
-  if (['stader', 'statshuvudstader', 'orter', 'lan'].includes(typ)) text += ` ${plats(typ, id).info}.`;
+  if (['stader', 'statshuvudstader', 'orter', 'lan'].includes(typ) || arRisk(typ) || arGrad(typ)) text += ` ${plats(typ, id).info}.`;
   if (o.fel && ganger < 3) {
     o.ko.splice(Math.min(3, o.ko.length), 0, id);    // kommer tillbaka om några frågor
   } else {
@@ -216,7 +231,7 @@ $('skrivruta').addEventListener('submit', e => {
   o.fel++;
   $('skriv').select();
   const inte = menar ? `Det är inte ${namnPa(typ, menar)}. ` : 'Inte riktigt. ';
-  if (o.fel < 2) sagSvar(`${inte}Ledtråd: namnet börjar på ${ratt[0]}.`, false);
+  if (o.fel < 2) sagSvar(TYPER[typ].siffror ? `${inte}Prova igen!` : `${inte}Ledtråd: namnet börjar på ${ratt[0]}.`, false);
   else visaRatt(inte);
 });
 function visaRatt(inledning) {

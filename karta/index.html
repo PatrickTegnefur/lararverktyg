@@ -11,8 +11,8 @@
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=24">
-  <link rel="stylesheet" href="karta.css?v=24">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=25">
+  <link rel="stylesheet" href="karta.css?v=25">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
 </head>
 <body class="pt">
@@ -79,6 +79,7 @@
         <div class="pt-kort">
           <div class="kartruta" id="larar-karta"></div>
           <p class="pt-muted under-karta">Klicka på kartan för att lägga till eller ta bort.</p>
+          <p class="pt-muted under-karta" id="larar-kalla" hidden></p>
         </div>
         <div class="pt-kort">
           <h3>Dela eller skriv ut</h3>
@@ -143,8 +144,16 @@
       <ul class="forklaring">
         <li class="fragor"><span class="prov ratt"></span>Rätt på första försöket</li>
         <li class="fragor"><span class="prov trana"></span>Behöver övas mer</li>
+        <li id="hjalplinje" hidden><span class="prov linje"></span><span></span></li>
+        <li class="granssort" hidden><span class="prov linje isar"></span>Glider isär</li>
+        <li class="granssort" hidden><span class="prov linje ihop"></span>Krockar eller pressas under</li>
+        <li class="granssort" hidden><span class="prov linje langs"></span>Glider längs varandra</li>
+        <li class="risksort" hidden><span class="prov torka"></span>Torka</li>
+        <li class="risksort" hidden><span class="prov vatten"></span>Översvämning och stigande hav</li>
+        <li class="risksort" hidden><span class="prov storm"></span>Tropiska stormar</li>
         <li id="inte-med"><span class="prov ej"></span>Inte med i övningen</li>
       </ul>
+      <p class="pt-muted under-karta" id="elev-kalla" hidden></p>
       <div class="minne" id="minne" hidden>
         <p id="sitter"></p>
         <p class="pt-muted">Sparas bara i den här webbläsaren, utan namn.
@@ -162,10 +171,10 @@
     <a id="andra" hidden>Ändra eller skriv ut övningen</a>
   </footer>
 
-  <script src="platser.js?v=24"></script>
-  <script src="kartvy.js?v=24"></script>
-  <script src="minne.js?v=24"></script>
-  <script src="elev.js?v=24"></script>
-  <script src="karta.js?v=24"></script>
+  <script src="platser.js?v=25"></script>
+  <script src="kartvy.js?v=25"></script>
+  <script src="minne.js?v=25"></script>
+  <script src="elev.js?v=25"></script>
+  <script src="karta.js?v=25"></script>
 </body>
 </html>

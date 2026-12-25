@@ -852,6 +852,182 @@ VARLDSDELAR = [
 URAL = [(68, 82), (68, 70.5), (66, 68), (60, 64.5), (59.5, 60), (59, 56), (60, 53.5), (58.5, 51), (58, 50)]
 
 
+# ---------- Sårbara platser (världskartan) ----------
+# Plattorna kommer från Peter Bird (2003). Hans små plattor räknas här till den stora platta som skolans kartor visar.
+STORA_PLATTOR, SMA_PLATTOR = "Stora plattor", "Mindre plattor"
+PLATTOR = [
+    ("AF", "Afrikanska plattan", "AF SO", STORA_PLATTOR, "Håller på att spricka upp längs Östafrikanska gravsänkan"),
+    ("AN", "Antarktiska plattan", "AN SL", STORA_PLATTOR, "Omges nästan helt av plattor som rör sig bort från den"),
+    ("AR", "Arabiska plattan", "AR", STORA_PLATTOR, "Rör sig norrut mot Turkiet och Iran, där det ofta blir jordbävningar"),
+    ("AU", "Australiska plattan", "AU KE TO NI NH FT CR BR WL MO BH SS TI", STORA_PLATTOR, "Rör sig norrut mot Indonesien"),
+    ("EU", "Eurasiska plattan", "EU AM YA ON SU BU MS BS AS", STORA_PLATTOR, "Sverige ligger mitt på plattan. Därför är stora jordbävningar ovanliga här"),
+    ("IN", "Indiska plattan", "IN", STORA_PLATTOR, "Trycker mot Asien, och därför växer Himalaya fortfarande"),
+    ("NA", "Nordamerikanska plattan", "NA OK", STORA_PLATTOR, "Glider isär från Eurasiska plattan, rakt genom Island"),
+    ("SA", "Sydamerikanska plattan", "SA AP ND", STORA_PLATTOR, "Anderna har bildats där havsbotten pressas in under kanten"),
+    ("ST", "Stillahavsplattan", "PA CL MN SB NB", STORA_PLATTOR, "Runt plattan går Eldringen med många vulkaner och jordbävningar"),
+    ("NZ", "Nazcaplattan", "NZ EA JZ GP", SMA_PLATTOR, "Pressas in under Sydamerika"),
+    ("CO", "Cocosplattan", "CO RI", SMA_PLATTOR, "Pressas in under Mexiko och Centralamerika"),
+    ("KA", "Karibiska plattan", "CA PM", SMA_PLATTOR, "Haiti ligger vid plattans norra kant"),
+    ("FI", "Filippinska plattan", "PS MA", SMA_PLATTOR, "Ligger mellan Japan och Filippinerna, med djuphavsgravar längs kanterna"),
+    ("SC", "Scotiaplattan", "SC SW", SMA_PLATTOR, "Ligger mellan Sydamerika och Antarktis"),
+    ("JF", "Juan de Fuca-plattan", "JF", SMA_PLATTOR, "Pressas in under USA:s västkust. Därför finns vulkaner som Mount St. Helens"),
+    ("AT", "Anatoliska plattan", "AT", SMA_PLATTOR, "Hela den här lilla plattan pressas västerut. Större delen av Turkiet ligger på den"),
+]
+ELDRINGEN, EUROPA_AFRIKA, OVRIGA_VULKANER = "Runt Stilla havet", "Europa och Afrika", "Övriga vulkaner"
+# (kod, namn, longitud, latitud, grupp, info)
+VULKANER = [
+    ("VE", "Vesuvius", 14.43, 40.82, EUROPA_AFRIKA, "Begravde Pompeji år 79. I dag bor miljoner människor i närheten"),
+    ("ET", "Etna", 14.99, 37.75, EUROPA_AFRIKA, "Ligger på Sicilien och har utbrott nästan varje år"),
+    ("SN", "Santorini", 25.40, 36.40, EUROPA_AFRIKA, "Ön är resterna av en vulkan som exploderade för omkring 3 600 år sedan"),
+    ("EY", "Eyjafjallajökull", -19.63, 63.63, EUROPA_AFRIKA, "Askan stoppade flygtrafiken i stora delar av Europa 2010"),
+    ("TE", "Teide", -16.64, 28.27, EUROPA_AFRIKA, "Ligger på Teneriffa och är Spaniens högsta berg"),
+    ("KI", "Kilimanjaro", 37.35, -3.07, EUROPA_AFRIKA, "Afrikas högsta berg ligger nära Östafrikanska gravsänkan"),
+    ("NY", "Nyiragongo", 29.25, -1.52, EUROPA_AFRIKA, "Lavan rann in i miljonstaden Goma i Kongo-Kinshasa 2002"),
+    ("FU", "Fuji", 138.73, 35.36, ELDRINGEN, "Japans högsta berg. Det senaste utbrottet var 1707"),
+    ("PI", "Pinatubo", 120.35, 15.13, ELDRINGEN, "Utbrottet 1991 sänkte jordens medeltemperatur i ett par år"),
+    ("KR", "Krakatau", 105.42, -6.10, ELDRINGEN, "Utbrottet 1883 gav en tsunami. Omkring 36 000 människor dog"),
+    ("TA", "Tambora", 118.0, -8.25, ELDRINGEN, "Historiens dödligaste kända utbrott, 1815. Året efter blev det ingen riktig sommar i Europa"),
+    ("KL", "Kljutjevskaja", 160.64, 56.06, ELDRINGEN, "Ligger på Kamtjatka i Ryssland och är Asiens högsta aktiva vulkan"),
+    ("HE", "Mount St. Helens", -122.18, 46.20, ELDRINGEN, "En hel bergssida rasade vid utbrottet 1980"),
+    ("PO", "Popocatépetl", -98.62, 19.02, ELDRINGEN, "Ligger nära Mexico City, där över 20 miljoner människor bor"),
+    ("RU", "Nevado del Ruiz", -75.32, 4.89, ELDRINGEN, "Utbrottet i Colombia 1985 smälte is. Lerströmmarna dödade över 20 000 människor"),
+    ("CO", "Cotopaxi", -78.44, -0.68, ELDRINGEN, "En av världens högsta aktiva vulkaner. Ligger i Ecuador"),
+    ("RP", "Ruapehu", 175.57, -39.28, ELDRINGEN, "Ligger på Nya Zeelands nordö"),
+    ("HT", "Hunga Tonga", -175.39, -20.54, ELDRINGEN, "Undervattensvulkan. Utbrottet 2022 gav en tsunami som nådde hela Stilla havet"),
+    ("KU", "Kilauea", -155.29, 19.42, OVRIGA_VULKANER, "Ligger på Hawaii, mitt på en platta. Magman kommer från en het fläck under plattan"),
+    ("YS", "Yellowstone", -110.67, 44.43, OVRIGA_VULKANER, "Supervulkan i USA. Det senaste jätteutbrottet var för omkring 640 000 år sedan"),
+    ("PE", "Mont Pelée", -61.17, 14.81, OVRIGA_VULKANER, "Utbrottet på Martinique 1902 dödade nästan 30 000 människor"),
+    ("ER", "Mount Erebus", 167.17, -77.53, OVRIGA_VULKANER, "Ligger på Antarktis och har en sjö av lava"),
+]
+EFTER_2000, FORE_2000 = "Efter år 2000", "Före år 2000"
+JORDBAVNINGAR = [
+    ("SU", "Sumatra 2004", 95.98, 3.30, EFTER_2000, "Magnitud 9,1. Tsunamin dödade över 220 000 människor, av dem 543 svenskar"),
+    ("HA", "Haiti 2010", -72.53, 18.46, EFTER_2000, "Magnitud 7,0. Husen var svagt byggda och över 100 000 människor dog"),
+    ("JP", "Japan 2011", 142.37, 38.30, EFTER_2000, "Magnitud 9,1. Tsunamin slog ut kärnkraftverket i Fukushima"),
+    ("TR", "Turkiet 2023", 37.01, 37.23, EFTER_2000, "Magnitud 7,8. Över 50 000 människor dog i Turkiet och Syrien"),
+    ("NP", "Nepal 2015", 84.73, 28.23, EFTER_2000, "Magnitud 7,8. Indiska plattan trycker mot Asien"),
+    ("SI", "Sichuan 2008", 103.32, 31.00, EFTER_2000, "Magnitud 7,9. Över 87 000 människor dog eller försvann i Kina"),
+    ("KA", "Kashmir 2005", 73.59, 34.54, EFTER_2000, "Magnitud 7,6. Över 73 000 människor dog, de flesta i Pakistan"),
+    ("BA", "Bam 2003", 58.31, 29.00, EFTER_2000, "Magnitud 6,6. Stadens hus av lera rasade i Iran"),
+    ("MY", "Myanmar 2025", 95.93, 22.00, EFTER_2000, "Magnitud 7,7. Över 3 700 människor dog"),
+    ("MA", "Marocko 2023", -8.39, 31.06, EFTER_2000, "Magnitud 6,8. Bergsbyar i Atlasbergen förstördes"),
+    ("CH", "Christchurch 2011", 172.68, -43.58, EFTER_2000, "Skalvet på Nya Zeeland dödade 185 människor och förstörde stadens centrum"),
+    ("VA", "Chile 1960", -73.41, -38.14, FORE_2000, "Magnitud 9,5. Den kraftigaste jordbävning som har mätts"),
+    ("AL", "Alaska 1964", -147.34, 60.91, FORE_2000, "Magnitud 9,2. Den näst kraftigaste som har mätts"),
+    ("SF", "San Francisco 1906", -122.55, 37.75, FORE_2000, "San Andreasförkastningen rörde sig. Bränderna efteråt förstörde det mesta av staden"),
+    ("ME", "Mexiko 1985", -102.53, 18.19, FORE_2000, "Magnitud 8,0. Värst skador blev det i Mexico City, 35 mil bort, där marken är mjuk"),
+    ("LI", "Lissabon 1755", -10.5, 36.5, FORE_2000, "Jordbävning, tsunami och bränder förstörde nästan hela staden"),
+    ("MS", "Messina 1908", 15.69, 38.15, FORE_2000, "Europas dödligaste jordbävning i modern tid"),
+]
+TORKA, OVERSVAMNING, STORM = "Torka", "Översvämning och stigande hav", "Tropiska stormar"
+# Platsen är (longitud, latitud) för en punkt, en lista med hörn för ett område, eller en landskod
+SARBARA = [
+    ("SA", "Sahel", [(-17.5, 13), (-17, 17), (0, 18), (15, 17.5), (38.5, 18), (36.5, 12.5), (15, 11.5), (0, 11.5)], TORKA,
+     "Regnet varierar mycket från år till år. Bete, skogsavverkning och torka gör att marken blir öken"),
+    ("AH", "Afrikas horn", [(37, -2), (36.5, 6), (42, 12), (52, 13), (52, 9), (46, 1), (41.5, -3)], TORKA,
+     "När regnperioderna uteblir flera år i rad dör boskapen och många svälter"),
+    ("AR", "Aralsjön", (60, 45), TORKA, "Var en av världens största sjöar. Floderna leddes till bomullsodlingar och nästan hela sjön torkade ut"),
+    ("KA", "Kalifornien", [(-125, 42), (-120, 42), (-120, 39), (-114.6, 35), (-114.7, 32.7), (-118, 32.5), (-121.5, 34), (-125, 40)], TORKA,
+     "Heta, torra somrar ger vattenbrist och stora skogsbränder"),
+    ("NB", "Nordöstra Brasilien", [(-44, -2.5), (-38, -3), (-34.5, -6), (-37, -11), (-41, -14.5), (-44.5, -14), (-45, -9)], TORKA,
+     "Inlandet kallas Sertão och har återkommande svår torka"),
+    ("MD", "Sydöstra Australien", [(138.5, -36), (141, -29), (147, -25), (152, -27), (150.5, -34), (147, -38), (141, -38.5)], TORKA,
+     "Långa torrperioder drabbar jordbruket och ger svåra bränder"),
+    ("SP", "Södra Spanien", [(-7.4, 37), (-5.5, 35.9), (-2, 36.5), (0.3, 38.8), (-1, 40), (-7, 40)], TORKA,
+     "Bevattnade odlingar tar mycket av vattnet, och marken riskerar att bli öken"),
+    ("BD", "Bangladesh", "BGD", OVERSVAMNING, "Lågt deltaland med många invånare. Drabbas av monsunregn, cykloner och stigande hav"),
+    ("IN", "Indusdalen", [(67, 23.8), (68.5, 23.5), (70.3, 27), (72.7, 30), (74.5, 32), (72, 33), (70.3, 31), (67.3, 27.5)], OVERSVAMNING,
+     "Monsunregnen i Pakistan 2022 drabbade 33 miljoner människor"),
+    ("NL", "Nederländerna", "NLD", OVERSVAMNING, "Omkring en fjärdedel av landet ligger under havsytan och skyddas av vallar"),
+    ("VE", "Venedig", (12.33, 45.44), OVERSVAMNING, "Staden sjunker och havet stiger. Rörliga portar stänger ute högt vatten"),
+    ("ND", "Nildeltat", (31, 30.9), OVERSVAMNING, "Egyptens bästa jordbruksmark är låg, och saltvatten tränger in när havet stiger"),
+    ("MK", "Mekongdeltat", (105.8, 10), OVERSVAMNING, "Vietnams risodlingar hotas av saltvatten när havet stiger och marken sjunker"),
+    ("JA", "Jakarta", (106.83, -6.2), OVERSVAMNING, "Staden sjunker för att så mycket grundvatten pumpas upp"),
+    ("ML", "Maldiverna", (73.2, 3.5), OVERSVAMNING, "Världens lägsta land. Det mesta ligger lägre än en meter över havet"),
+    ("TV", "Tuvalu", (179.2, -8.52), OVERSVAMNING, "Låga korallöar som kan bli obeboeliga när havet stiger"),
+    ("PH", "Filippinerna", "PHL", STORM, "Drabbas av många tyfoner varje år. Haiyan 2013 dödade över 6 000 människor"),
+    ("KB", "Karibien", [(-85, 22.5), (-80, 24), (-70, 21), (-60, 18.7), (-59, 12), (-62.5, 12), (-64.5, 17), (-72, 17.2), (-79, 17.2), (-84, 21)], STORM,
+     "Orkanerna får sin kraft av det varma havet och kommer mest från augusti till oktober"),
+    ("NO", "New Orleans", (-90.07, 29.95), STORM, "Stora delar ligger under havsytan. Orkanen Katrina 2005 dränkte det mesta av staden"),
+    ("MO", "Moçambiques kust", [(32.3, -26.5), (36, -24.5), (35.5, -20.5), (40, -17), (41, -12), (39, -12), (37.8, -15.5), (33.5, -18.8), (31.8, -23)], STORM,
+     "Cyklonen Idai 2019 lade stora områden runt Beira under vatten"),
+]
+ISAR, IHOP, LANGS = "Glider isär", "Krockar eller pressas under", "Glider längs varandra"
+# (kod, namn, gränser i Peter Birds data, utsnitt (väst, syd, öst, nord), grupp, info)
+PLATTGRANSER = [
+    ("MA", "Mittatlantiska ryggen", "NA-EU EU-NA NA-AF AF-SA", (-60, -60, 0, 72), ISAR, "Ny havsbotten bildas. Ryggen går i land på Island"),
+    ("OR", "Östafrikanska gravsänkan", "SO-AF AF-SO", (25, -20, 45, 13), ISAR, "Afrika håller på att spricka. Här ligger djupa sjöar och vulkaner som Kilimanjaro"),
+    ("RH", "Röda havet", "AF-AR AR-AF SO-AR", (30, 11, 44, 28), ISAR, "Afrika och Arabiska halvön glider isär, så havet blir långsamt bredare"),
+    ("OS", "Östra Stillahavsryggen", "NZ-PA CO-PA RI-PA EA-PA JZ-PA GP-PA PA-CO", (-130, -40, -95, 24), ISAR, "Plattorna glider isär ovanligt fort här, mer än en decimeter per år på sina håll"),
+    ("AT", "Atacamagraven", "NZ\\SA NZ\\AP NZ\\ND ND/NZ", (-85, -50, -65, 10), IHOP, "Nazcaplattan pressas in under Sydamerika. Där bildas Anderna"),
+    ("HI", "Himalaya", "EU-IN", (73, 24, 97.5, 37), IHOP, "Två kontinenter krockar och bergen växer fortfarande"),
+    ("JA", "Japangraven", "PA\\OK", (140, 33, 146, 43), IHOP, "Stillahavsplattan pressas ned. Skalvet 2011 började här"),
+    ("MG", "Marianergraven", "MA/PA PS/PA", (138, 8, 150, 26), IHOP, "Världens djupaste plats, nästan 11 kilometer ned"),
+    ("SU", "Sundagraven", "SU/AU BU/AU BU/IN", (90, -13, 121, 8), IHOP, "Skalvet och tsunamin 2004 började här"),
+    ("AL", "Aleutergraven", "NA/PA", (-181, 49, 181, 60), IHOP, "Havsbotten pressas in under Alaska"),
+    ("CA", "Centralamerikanska graven", "CO\\NA CA/CO CO\\PM", (-107, 6, -82, 20), IHOP, "Cocosplattan pressas ned. Därför finns många vulkaner i Centralamerika"),
+    ("SA", "San Andreasförkastningen", "NA-PA", (-126, 32, -114, 41), LANGS, "Går genom Kalifornien, nära San Francisco och Los Angeles"),
+    ("NA", "Nordanatoliska förkastningen", "AT-EU", (25, 38, 42, 42), LANGS, "Går genom norra Turkiet, nära Istanbul"),
+    ("DH", "Dödahavsförkastningen", "AF-AR AR-AF", (33, 28, 38, 37), LANGS, "Går genom Jordandalen och Döda havet"),
+    ("NZ", "Alpina förkastningen", "AU-PA AU\\PA", (165, -48, 178, -41), LANGS, "Går genom Nya Zeelands sydö"),
+]
+# Gradnätets linjer: (kod, namn, latitud eller None, longitud eller None, info)
+GRADLINJER = [
+    ("EK", "Ekvatorn", 0, None, "Breddgrad 0. Delar jorden i norra och södra halvklotet"),
+    ("KR", "Kräftans vändkrets", 23.44, None, "Så långt norrut kan solen stå rakt ovanför, vid vår midsommar"),
+    ("ST", "Stenbockens vändkrets", -23.44, None, "Så långt söderut kan solen stå rakt ovanför, vid vår jul"),
+    ("NP", "Norra polcirkeln", 66.56, None, "Norr om den finns midnattssol och polarnatt. Går genom norra Sverige"),
+    ("SP", "Södra polcirkeln", -66.56, None, "Går längs Antarktis kust"),
+    ("NM", "Nollmeridianen", None, 0, "Längdgrad 0. Går genom Greenwich i London"),
+    ("DA", "Datumlinjen", None, 180, "Följer ungefär längdgrad 180 men böjer av runt länder. Här byter man datum"),
+]
+# (kod, latitud, longitud, info). Platserna ligger där gradnätets linjer korsar varandra
+KOORDINATER = [
+    ("SP", 60, 30, "Nära Sankt Petersburg i Ryssland"),
+    ("KA", 30, 30, "Nära Kairo i Egypten"),
+    ("UG", 0, 30, "Vid gränsen mellan Uganda och Kongo-Kinshasa"),
+    ("DU", -30, 30, "Nära Durban i Sydafrika"),
+    ("GU", 0, 0, "I Guineabukten, där ekvatorn möter nollmeridianen"),
+    ("NO", 30, -90, "Nära New Orleans i USA"),
+    ("AN", 60, -150, "Nära Anchorage i Alaska"),
+    ("KN", 60, -120, "I nordvästra Kanada"),
+    ("AM", 0, -60, "I Amazonas i Brasilien"),
+    ("AR", -30, -60, "I norra Argentina"),
+    ("AT", 30, -30, "Mitt i norra Atlanten"),
+    ("SI", 60, 90, "I Sibirien i Ryssland"),
+    ("LH", 30, 90, "Nära Lhasa i Tibet"),
+    ("HA", 30, 120, "Nära Hangzhou och Shanghai i Kina"),
+    ("SU", 0, 120, "På Sulawesi i Indonesien"),
+    ("AU", -30, 150, "I östra Australien"),
+    ("IN", -30, 90, "I Indiska oceanen"),
+    ("ST", 0, -150, "Mitt i Stilla havet"),
+]
+# (kod, plats, tidszon, longitud, latitud). Bara platser som har samma avstånd till svensk normaltid hela vintern
+TIDSSTADER = [
+    ("HO", "Honolulu på Hawaii", "Pacific/Honolulu", -157.86, 21.31), ("AN", "Anchorage i Alaska", "America/Anchorage", -149.9, 61.2),
+    ("LA", "Los Angeles", "America/Los_Angeles", -118.24, 34.05), ("DE", "Denver i USA", "America/Denver", -104.99, 39.74),
+    ("MC", "Mexico City", "America/Mexico_City", -99.13, 19.43), ("NY", "New York", "America/New_York", -74.0, 40.71),
+    ("LP", "La Paz i Bolivia", "America/La_Paz", -68.15, -16.5), ("BA", "Buenos Aires i Argentina", "America/Argentina/Buenos_Aires", -58.38, -34.6),
+    ("LO", "London", "Europe/London", -0.13, 51.51), ("KA", "Kairo i Egypten", "Africa/Cairo", 31.24, 30.04),
+    ("NA", "Nairobi i Kenya", "Africa/Nairobi", 36.82, -1.29), ("DU", "Dubai i Förenade Arabemiraten", "Asia/Dubai", 55.27, 25.2),
+    ("KI", "Karachi i Pakistan", "Asia/Karachi", 67.0, 24.86), ("ND", "New Delhi i Indien", "Asia/Kolkata", 77.21, 28.61),
+    ("DH", "Dhaka i Bangladesh", "Asia/Dhaka", 90.41, 23.81), ("BK", "Bangkok i Thailand", "Asia/Bangkok", 100.5, 13.76),
+    ("PE", "Peking i Kina", "Asia/Shanghai", 116.4, 39.9), ("TO", "Tokyo i Japan", "Asia/Tokyo", 139.69, 35.69),
+    ("BR", "Brisbane i Australien", "Australia/Brisbane", 153.03, -27.47), ("SU", "Suva i Fiji", "Pacific/Fiji", 178.44, -18.14),
+]
+RISKER_AVEN = {
+    "granser": {"AT": ["Perugraven", "Peru-Chilegraven"], "OR": ["Rift Valley", "Östafrikanska riftdalen"], "MG": ["Marianergropen"], "SU": ["Javagraven"],
+                "SA": ["San Andreas"], "OS": ["Östpacifiska ryggen"], "MA": ["Atlantiska ryggen"], "DH": ["Döda havet"]},
+    "gradlinjer": {"KR": ["Norra vändkretsen"], "ST": ["Södra vändkretsen"], "NM": ["Greenwichmeridianen"], "DA": ["Internationella datumlinjen"]},
+    "plattor": {"ST": ["Pacifiska plattan"], "FI": ["Filippinska havsplattan"], "NZ": ["Nazca"], "CO": ["Kokosplattan", "Cocos"], "KA": ["Karibien"], "JF": ["Juan de Fuca"],
+                "AT": ["Turkiska plattan"], "SC": ["Scotia"], "EU": ["Euroasiatiska plattan", "Eurasien"]},
+    "vulkaner": {"KR": ["Krakatoa"], "HE": ["Saint Helens", "St Helens"], "FU": ["Mount Fuji", "Fujiyama"], "RU": ["Ruiz"], "ER": ["Erebus"], "KL": ["Klyuchevskaya", "Kljutjevskaja Sopka"],
+                 "VE": ["Mount Vesuvius"], "HT": ["Hunga Tonga Hunga Haapai"]},
+    "jordbavningar": {"SU": ["Indonesien", "Indiska oceanen"], "SI": ["Kina"], "KA": ["Pakistan"], "BA": ["Iran"], "CH": ["Nya Zeeland"], "SF": ["Kalifornien"], "LI": ["Portugal"], "VA": ["Valdivia"]},
+    "sarbara": {"AH": ["Somalia"], "MO": ["Moçambique"], "KB": ["Västindien"], "ND": ["Nilens delta"], "MK": ["Mekong"], "IN": ["Pakistan"]},
+}
+
+
 # ---------- Norden ----------
 NORDEN = {"Länder i Norden": "SWE NOR DNK FIN ISL", "Självstyrande områden": "ALD FRO"}
 NO_ORTER = [
@@ -1103,5 +1279,5 @@ KARTOR = {
                 OC_HAV, OC_FLODER, OC_BERG, OC_TOPPAR, OC_AVEN),
     "va": karta("Världen", "i världen", "i världen", VARLDEN, (11, 0), (-180, 180, -90, 90), (-17300, 17300, -8420, 8420),
                 VA_HAV, VA_FLODER, VA_BERG, VA_TOPPAR, VA_AVEN, projektion="equal earth", forval=VA_FORVAL, land_lage={"RUS": (98, 63)},
-                hor_till={"GRL": "DNK"}, varldsdelar=VARLDSDELAR),
+                hor_till={"GRL": "DNK"}, varldsdelar=VARLDSDELAR, risker=True),
 }
