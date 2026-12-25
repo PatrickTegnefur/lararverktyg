@@ -16,14 +16,47 @@ const Regler = (() => {
   const S = () => app.S();
   const elev = id => app.elever().find(e => e.id === id);
   const lista = () => (S().regler[S().rot] ||= []);
-  const giltiga = () => lista().filter(r => elev(r.a) && (!ELEV[r.vad] || elev(r.b)));
+  const egna = () => lista().filter(r => elev(r.a) && (!ELEV[r.vad] || elev(r.b)));
+
+  /* Märkningar: en regel för alla elever med samma märkning. [vad, 1 = ska, -1 = ska inte, text] */
+  const VERKAN = {
+    nara: ['nara', -1, 'Sitter inte nära varandra'], bredvid: ['bredvid', -1, 'Sitter inte bredvid varandra'], grupp: ['grupp', -1, 'Inte i samma grupp'],
+    fram: ['fram', 1, 'Sitter långt fram'], bak: ['bak', 1, 'Sitter långt bak'], kateder: ['kateder', 1, 'Sitter nära katedern'],
+    ejfonster: ['fonster', -1, 'Inte på fönstersidan'], ejdorr: ['dorr', -1, 'Inte nära dörren'], ejbak: ['bak', -1, 'Inte långt bak']
+  };
+  const marken = () => (S().marken[S().rot] ||= []), onskemal = () => (S().onskemal[S().rot] ||= []);
+  const giltigaOnskemal = () => onskemal().filter(o => elev(o.a) && (!ELEV[o.vad] || elev(o.b)));
+  const nummer = text => { let h = 7; for (const c of text) h = (h * 131 + c.charCodeAt(0)) % 35184372088777; return -h; };   // samma text ger alltid samma nummer, så att godkända avsteg känns igen
+  const vilka = r => ELEV[r.vad] ? [r.a, r.b].sort().join('|') : r.a, sak = r => r.vad + '|' + vilka(r);
+  function urMarken() {                        // märkningarna utskrivna som vanliga regler
+    return marken().filter(m => VERKAN[m.verkan]).flatMap(m => {
+      const [vad, sida] = VERKAN[m.verkan], niva = sida * (m.alltid ? 2 : 1), med = m.elever.filter(elev), rad = (a, b) => ({ id: nummer([m.id, m.verkan, a, b].join('|')), a, niva, vad, ...(b ? { b } : {}), marke: m.id });
+      return ELEV[vad] ? med.flatMap((a, i) => med.slice(i + 1).map(b => rad(a, b))) : med.map(a => rad(a));
+    });
+  }
+  function motsager(r, q) {                    // går reglerna r och q inte att uppfylla samtidigt?
+    if (!!ELEV[r.vad] !== !!ELEV[q.vad] || vilka(r) !== vilka(q)) return false;
+    if (r.niva * q.niva < 0) { const [ja, nej] = r.niva > 0 ? [r, q] : [q, r]; return ja.vad === nej.vad || (ja.vad === 'bredvid' && nej.vad === 'nara'); }
+    return r.niva > 0 && !ELEV[r.vad] && r.vad !== q.vad && ['fram', 'bak', 'rad'].includes(r.vad) && ['fram', 'bak', 'rad'].includes(q.vad);
+  }
+  const somRegel = o => ({ id: o.id, a: o.a, niva: 1, vad: o.vad, ...(o.b ? { b: o.b } : {}), onskan: true });
+  /* Alla regler som gäller. Säger de emot varandra vinner lärarens egen regel, sedan märkningen och sist önskemålet. */
+  function giltiga() {
+    const ut = egna(), nya = r => !ut.some(q => sak(q) === sak(r) || motsager(q, r));
+    urMarken().sort((a, b) => Math.abs(b.niva) - Math.abs(a.niva)).forEach(r => { if (nya(r)) ut.push(r); });
+    giltigaOnskemal().filter(o => o.ok).map(somRegel).forEach(r => { if (nya(r)) ut.push(r); });
+    return ut;
+  }
+  const krock = o => [...egna(), ...urMarken()].some(r => motsager(r, somRegel(o)));
   const provsal = () => !!S().rum.find(r => r.id === S().rumId)?.provAv;
-  const galler = () => provsal() ? giltiga().filter(r => !(ELEV[r.vad] && r.niva > 0)) : giltiga();     // vid prov behöver ingen sitta ihop
+  const galler = () => provsal() ? giltiga().filter(r => !r.onskan && !(ELEV[r.vad] && r.niva > 0)) : giltiga();     // vid prov räknas inga önskemål, och ingen behöver sitta ihop
   const forElev = id => giltiga().filter(r => r.a === id || (ELEV[r.vad] && r.b === id));
   function text(r, sedd = r.a) {
     const vad = ELEV[r.vad] ? `${ELEV[r.vad]} ${elev(sedd === r.a ? r.b : r.a).namn}` : r.vad === 'rad' ? (r.fran === r.till ? `på rad ${r.fran}` : `på rad ${r.fran} till ${r.till}`) : PLATS[r.vad];
     return `${NIVA[r.niva]} ${vad}`;
   }
+
+  const kalla = r => r.onskan ? 'önskemål' : r.marke ? marken().find(m => m.id === r.marke)?.namn || '' : '';     // var regeln kommer ifrån
 
   /* ---------- Räkna ----------
      sal = { bankar: [{ id, x, y, par, rad, fonster, dorr, kateder }], rader, finns: { fonster, dorr, kateder } } */
@@ -52,7 +85,7 @@ const Regler = (() => {
   const SKILLNAD = [12, 6, 2, 0, 0], PROVNARA = 160;        // kostnad när siffrorna skiljer 0, 1, 2 ... och hur nära (cm) bänkarna räknas som grannar
   function provmodell(sal, alla) {
     const B = sal.bankar, val = provval(), s = alla.map(e => siffror()[e.id] || 0), nara = [];
-    const egen = alla.map(e => giltiga().some(r => r.a === e.id && !ELEV[r.vad] && (r.niva > 0 || ['fram', 'bak', 'rad'].includes(r.vad))));   // en egen regel om platsen går före
+    const egen = alla.map(e => galler().some(r => r.a === e.id && !ELEV[r.vad] && (r.niva > 0 || ['fram', 'bak', 'rad'].includes(r.vad))));   // en egen regel om platsen går före
     B.forEach((a, i) => B.forEach((b, j) => { const l = Math.hypot(a.x - b.x, a.y - b.y); if (j > i && l < NARA) nara.push([i, j, l < PROVNARA ? 1 : .5]); }));
     return vem => {
       let k = 0;
@@ -162,7 +195,7 @@ const Regler = (() => {
       ${ELEV[ny.vad] ? `<select class="falt" data-r="b" aria-label="Annan elev">${namn(ny.b)}</select>` : ny.vad === 'rad' ? `${rad('fran')}<span>till</span>${rad('till')}` : ''}
       <button class="pt-knapp" type="button" data-r-spara ${klar ? '' : 'disabled'}>Lägg till</button></div>`;
   }
-  const brickor = id => forElev(id).map(r => `<button type="button" class="bricka ${r.niva > 0 ? 'ja' : 'nej'} ${Math.abs(r.niva) === 2 ? 'stark' : ''}" data-bort="${r.id}" aria-label="Ta bort regeln: ${app.esc(text(r, id))}">${app.esc(text(r, id))} <span aria-hidden="true">✕</span></button>`).join('');
+  const brickor = id => forElev(id).filter(r => !r.marke && !r.onskan).map(r => `<button type="button" class="bricka ${r.niva > 0 ? 'ja' : 'nej'} ${Math.abs(r.niva) === 2 ? 'stark' : ''}" data-bort="${r.id}" aria-label="Ta bort regeln: ${app.esc(text(r, id))}">${app.esc(text(r, id))} <span aria-hidden="true">✕</span></button>`).join('');
 
   function koppla(el, efter) {
     el.addEventListener('change', e => { const f = e.target.dataset.r; if (!f) return; ny[f] = ['fran', 'till'].includes(f) ? +e.target.value : e.target.value; if (ny.till < ny.fran) ny[f === 'fran' ? 'till' : 'fran'] = ny[f]; efter(); el.querySelector(`[data-r="${f}"]`)?.focus(); });
@@ -179,21 +212,61 @@ const Regler = (() => {
   }
 
   function rita() {
-    if (S().flik !== 'regler') return;
     $('r-dolt').hidden = S().oppet; $('r-inne').hidden = !S().oppet;
-    if (!S().oppet) { ['r-ny', 'r-lista', 'r-prov'].forEach(id => $(id).innerHTML = ''); return; }     // reglerna finns inte ens på sidan förrän läraren öppnar dem
+    if (!S().oppet || S().flik !== 'regler') { ['r-ny', 'r-lista', 'r-prov', 'r-marken', 'r-onskemal'].forEach(id => $(id).innerHTML = ''); return; }     // reglerna finns inte ens på sidan förrän läraren öppnar dem
     const pv = provval(), knappar = (del, namn) => `<div class="sifferrad"><span id="r-${del}">${namn}</span><div role="group" aria-labelledby="r-${del}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="siffra" data-prov="${del}" data-n="${n}" aria-pressed="${pv[del].includes(n)}">${n}</button>`).join('')}</div></div>`;
     $('r-prov').innerHTML = `<label class="kryss"><input type="checkbox" id="r-olika" ${pv.olika ? 'checked' : ''}> Olika siffror nära varandra, samma siffra långt ifrån</label>${knappar('fram', 'Samla långt fram')}${knappar('bak', 'Samla långt bak')}`;
-    const esc = app.esc, alla = app.elever(), med = alla.filter(e => forElev(e.id).length), utanKon = alla.filter(e => !e.kon);
+    const esc = app.esc, alla = app.elever(), med = alla.filter(e => forElev(e.id).length || marken().some(m => m.elever.includes(e.id))), utanKon = alla.filter(e => !e.kon);
     if (filter === 'kon' && !utanKon.length) filter = 'alla';
     const visa = filter === 'med' ? med : filter === 'kon' ? utanKon : alla;
-    $('r-ny').innerHTML = byggare();
+    $('r-ny').innerHTML = byggare(); ritaMarken(); ritaOnskemal();
     $('r-filter').innerHTML = [['alla', `Alla ${alla.length}`], ['med', `Med regler ${med.length}`], ...(utanKon.length ? [['kon', `Utan flicka/pojke ${utanKon.length}`]] : [])].map(([v, t]) => `<button class="pt-pill" type="button" data-f="${v}" aria-pressed="${v === filter}">${t}</button>`).join('');
     $('r-varva').checked = !!S().varva[S().rot];
-    $('r-lista').innerHTML = visa.map(e => `<li><button type="button" class="namnknapp" data-valj="${e.id}" title="Skriv en regel för ${esc(e.namn)}">${esc(e.namn)}</button><select class="falt" data-kon="${e.id}" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(KON).map(([v, t]) => val(v, t, e.kon || '')).join('')}</select><select class="falt" data-siffra="${e.id}" aria-label="Siffra vid prov, ${esc(e.namn)}">${val('', 'Siffra', siffror()[e.id] || '')}${[1, 2, 3, 4, 5].map(n => val(n, n, siffror()[e.id] || '')).join('')}</select><div class="brickor">${brickor(e.id)}</div></li>`).join('') || '<li class="pt-muted">Ingen elev har någon regel än.</li>';
+    $('r-lista').innerHTML = visa.map(e => `<li><button type="button" class="namnknapp" data-valj="${e.id}" title="Skriv en regel för ${esc(e.namn)}">${esc(e.namn)}</button><select class="falt" data-kon="${e.id}" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(KON).map(([v, t]) => val(v, t, e.kon || '')).join('')}</select><select class="falt" data-siffra="${e.id}" aria-label="Siffra vid prov, ${esc(e.namn)}">${val('', 'Siffra', siffror()[e.id] || '')}${[1, 2, 3, 4, 5].map(n => val(n, n, siffror()[e.id] || '')).join('')}</select><div class="brickor">${marken().map(m => `<button type="button" class="marke" data-marke="${m.id}" data-elev="${e.id}" aria-pressed="${m.elever.includes(e.id)}">${esc(m.namn)}</button>`).join('')}${brickor(e.id)}</div></li>`).join('') || '<li class="pt-muted">Ingen elev har någon regel än.</li>';
+  }
+  function ritaMarken() {
+    const esc = app.esc;
+    $('r-marken').innerHTML = marken().map(m => `<div class="markrad" data-id="${m.id}"><input class="falt" data-m="namn" value="${esc(m.namn)}" maxlength="20" aria-label="Märkningens namn">
+      <select class="falt" data-m="verkan" aria-label="Vad ${esc(m.namn)} betyder">${Object.entries(VERKAN).map(([v, [, , t]]) => val(v, t, m.verkan)).join('')}</select>
+      <select class="falt" data-m="alltid" aria-label="Hur viktigt">${val('', 'helst', m.alltid ? '1' : '')}${val('1', 'alltid', m.alltid ? '1' : '')}</select>
+      <button type="button" class="bort" data-mbort aria-label="Ta bort märkningen ${esc(m.namn)}">✕</button></div>`).join('') + '<button class="pt-knapp pt-knapp--sekundar" type="button" data-mny>Ny märkning</button>';
+  }
+  const nyOnskan = { a: '', vad: 'bredvid', b: '' };
+  function ritaOnskemal() {
+    const esc = app.esc, namn = nu => '<option value="">Välj elev</option>' + app.elever().map(e => val(e.id, esc(e.namn), nu)).join(''), o = nyOnskan, klar = elev(o.a) && (!ELEV[o.vad] || (elev(o.b) && o.b !== o.a)), alla = giltigaOnskemal();
+    $('r-onskemal').innerHTML = `<div class="mening"><select class="falt" data-o="a" aria-label="Elev">${namn(o.a)}</select><span>vill sitta</span>
+      <select class="falt" data-o="vad" aria-label="Var"><optgroup label="En annan elev">${Object.entries(ELEV).map(([v, t]) => val(v, t, o.vad)).join('')}</optgroup><optgroup label="En plats i salen">${Object.entries(PLATS).filter(([v]) => v !== 'rad').map(([v, t]) => val(v, t, o.vad)).join('')}</optgroup></select>
+      ${ELEV[o.vad] ? `<select class="falt" data-o="b" aria-label="Annan elev">${namn(o.b)}</select>` : ''}<button class="pt-knapp pt-knapp--sekundar" type="button" data-ony ${klar ? '' : 'disabled'}>Lägg till</button></div>
+      <ul class="onskelista">${alla.map(q => {
+        const bada = ELEV[q.vad] && alla.some(x => x.a === q.b && x.b === q.a), emot = krock(q);
+        return `<li data-id="${q.id}"><span><b>${esc(elev(q.a).namn)}</b> ${ELEV[q.vad] ? ELEV[q.vad] + ' ' + esc(elev(q.b).namn) : PLATS[q.vad]}${bada ? '<small>Båda vill</small>' : ''}${emot ? '<small class="emot">Räknas inte, krockar med en regel</small>' : ''}</span><button type="button" class="pt-pill" data-ook aria-pressed="${q.ok}">${q.ok ? 'Godkänt' : 'Godkänn'}</button><button type="button" class="bort" data-obort aria-label="Ta bort önskemålet från ${esc(elev(q.a).namn)}">✕</button></li>`; }).join('')}</ul>`;
+  }
+  function kopplaMarken() {
+    const nytt = () => Date.now() * 100 + (++nr % 100), iRad = e => +e.target.closest('[data-id]')?.dataset.id;
+    $('r-marken').addEventListener('change', e => {
+      const m = marken().find(x => x.id === iRad(e)), f = e.target.dataset.m; if (!m || !f) return; app.minns();
+      if (f === 'namn') m.namn = e.target.value.trim() || m.namn; else if (f === 'alltid') m.alltid = !!e.target.value; else m[f] = e.target.value;
+      app.rita(); $('r-marken').querySelector(`[data-id="${m.id}"] [data-m="${f}"]`)?.focus();
+    });
+    $('r-marken').addEventListener('click', e => {
+      if (e.target.closest('[data-mny]')) { app.minns(); const finns = marken().some(m => m.namn === 'Pratsam'), m = { id: nytt(), namn: finns ? 'Ny märkning' : 'Pratsam', verkan: 'nara', alltid: false, elever: [] }; marken().push(m); app.rita(); $('r-marken').querySelector(`[data-id="${m.id}"] input`).select(); }
+      if (e.target.closest('[data-mbort]')) { app.minns(); S().marken[S().rot] = marken().filter(m => m.id !== iRad(e)); app.rita(); }
+    });
+    $('r-lista').addEventListener('click', e => {
+      const b = e.target.closest('[data-marke]'); if (!b) return; app.minns(); const m = marken().find(x => x.id === +b.dataset.marke), id = b.dataset.elev;
+      m.elever = m.elever.includes(id) ? m.elever.filter(x => x !== id) : [...m.elever, id]; app.rita(); $('r-lista').querySelector(`[data-marke="${m.id}"][data-elev="${id}"]`)?.focus();
+    });
+    $('r-onskemal').addEventListener('change', e => { const f = e.target.dataset.o; if (!f) return; nyOnskan[f] = e.target.value; ritaOnskemal(); $('r-onskemal').querySelector(`[data-o="${f}"]`)?.focus(); });
+    $('r-onskemal').addEventListener('click', e => {
+      const o = nyOnskan, id = iRad(e), hittad = onskemal().find(x => x.id === id);
+      if (e.target.closest('[data-ony]')) { const ny_ = { id: nytt(), a: o.a, vad: o.vad, ...(ELEV[o.vad] ? { b: o.b } : {}), ok: false }; app.minns(); S().onskemal[S().rot] = [...onskemal().filter(x => !(x.a === ny_.a && x.vad === ny_.vad && x.b === ny_.b)), ny_]; o.a = o.b = ''; app.rita(); $('r-onskemal').querySelector('[data-o="a"]').focus(); }
+      if (hittad && e.target.closest('[data-ook]')) { app.minns(); hittad.ok = !hittad.ok; app.rita(); $('r-onskemal').querySelector(`[data-id="${id}"] [data-ook]`)?.focus(); }
+      if (hittad && e.target.closest('[data-obort]')) { app.minns(); S().onskemal[S().rot] = onskemal().filter(x => x !== hittad); app.rita(); }
+    });
   }
   function start(a) {
     app = a; koppla($('r-ny'), app.rita); koppla($('r-lista'), app.rita);
+    kopplaMarken();
     $('r-oppna').onclick = () => { S().oppet = true; app.rita(); };
     $('r-dolj').onclick = () => { S().oppet = false; app.rita(); };
     $('r-lista').addEventListener('change', e => { const id = e.target.dataset.siffra; if (!elev(id)) return; app.minns(); if (e.target.value) siffror()[id] = +e.target.value; else delete siffror()[id]; app.rita(); $('r-lista').querySelector(`[data-siffra="${id}"]`)?.focus(); });
@@ -208,5 +281,5 @@ const Regler = (() => {
     $('r-lista').addEventListener('change', e => { const id = e.target.dataset.kon; if (elev(id)) { Klasser.andraElev(S().klass, id, { kon: e.target.value }); $('r-lista').querySelector(`[data-kon="${id}"]`)?.focus(); } });
     $('r-lista').addEventListener('click', e => { const b = e.target.closest('[data-valj]'); if (b) { ny.a = b.dataset.valj; rita(); $('r-ny').scrollIntoView({ block: 'center' }); $('r-ny').querySelector('[data-r="niva"]').focus({ preventScroll: true }); } });
   }
-  return { start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, ratta, likaSiffror, siffra: id => siffror()[id], harSiffror: () => app.elever().some(e => siffror()[e.id]), finns: () => giltiga().length > 0, arElev: r => !!ELEV[r.vad] };
+  return { kalla, start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, ratta, likaSiffror, siffra: id => siffror()[id], harSiffror: () => app.elever().some(e => siffror()[e.id]), finns: () => giltiga().length > 0, arElev: r => !!ELEV[r.vad] };
 })();

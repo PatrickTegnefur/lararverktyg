@@ -46,7 +46,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=21`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=22`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge
@@ -66,3 +66,4 @@ Namn, regler och placeringar sparas bara i webbläsaren (localStorage) eller i e
 
 - Skriv aldrig in känsliga uppgifter, till exempel om stöd eller diagnoser. En regel säger var eleven sitter ("långt fram"), aldrig varför.
 - Regler ska aldrig kunna synas för elever. De är dolda tills läraren väljer Visa reglerna, och döljs igen när sidan laddas om eller visas för klassen. De följer inte med på utskrifter, bilder eller i Excel-filer.
+- Märkningar (till exempel "Pratsam") och elevernas önskemål är regler och skyddas på samma sätt. Ett önskemål räknas först när läraren har godkänt det, och lärarens egna regler går alltid före.
