@@ -49,7 +49,7 @@ const Utskrift = (() => {
       const [rx, ry, rw, rh] = rak ? [bx, by, bw, bh] : [X(b.u) - 45 * sx, Y(b.v) - 30 * sy, 90 * sx, 60 * sy];
       ut += `<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${rw.toFixed(2)}" height="${rh.toFixed(2)}" rx="1" fill="#fff" stroke="${b.e ? BLACK : '#C9C6D3'}" stroke-width=".3" ${sned}/>`;
       if (!b.e) return;
-      const { rader, st } = passa(b.e.namn, rw - 1.4, Math.min(3.6, rh / 3)); rader.forEach((r, j) => ut += text(rx + rw / 2, ry + .8 + st * (.55 + j * 1.05), st, r, `class="mitt" font-weight="500" ${sned}`));
+      const hogst = Math.min(3.6, rh / 3), { rader, st } = rak ? passa(b.e.namn, rw - 1.4, hogst) : { rader: [b.e.namn], st: Math.min(hogst, Rum.passaRad(b.e.namn, rw - 1.4)) }; rader.forEach((r, j) => ut += text(rx + rw / 2, ry + .8 + st * (.55 + j * 1.05), st, r, `class="mitt" font-weight="500" ${sned}`));
       const sy2 = valda(), ss = Math.min(5, rh * .36, (rw - 1.5) / Math.max(1, sy2.length)), steg = Math.min(ss * 1.35, (rw - 1.5) / Math.max(1, sy2.length));
       if (sy2.length) ut += `<g ${sned}>${sy2.map((id, j) => symbol(id, rx + rw / 2 + (j - (sy2.length - 1) / 2) * steg, ry + rh - .6 - ss / 2, ss * .92)).join('')}</g>`;
     });

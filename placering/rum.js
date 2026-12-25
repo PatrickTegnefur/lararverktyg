@@ -85,28 +85,65 @@ const Rum = (() => {
   }
 
   /* ---------- Färdiga möbleringar ---------- */
+  const MALL = {                               // vad de två valen betyder, största antal, och vad som är förvalt
+    par:     { namn: 'Bänkpar i kolumner', kol: ['Kolumner', 4], rader: ['Rader', 6], std: [3, 5] },
+    langa:   { namn: 'Långa rader', kol: ['Bänkar per rad', 12], rader: ['Rader', 6], std: [8, 4] },
+    enstaka: { namn: 'Enstaka bänkar, till exempel vid prov', kol: ['Bänkar per rad', 8], rader: ['Rader', 6], std: [6, 5] },
+    fyra:    { namn: 'Grupper om fyra', kol: ['Kolumner', 4], rader: ['Rader', 4], std: [3, 3] },
+    sex:     { namn: 'Grupper om sex', kol: ['Kolumner', 4], rader: ['Rader', 4], std: [2, 3] },
+    halv:    { namn: 'Halvcirkel', rader: ['Bågar', 4], std: [1, 3] },
+    u:       { namn: 'Hästsko', kol: ['Bredd', 4], rader: ['Djup', 6], std: [4, 6] }
+  };
+  const BAGE = { mitt: 170, radie: 270, steg: 130 };       // halvcirkelns mitt räknat från tavlan, inre bågens radie och avståndet mellan bågarna
+  function salmatt(r) { const f = framat(r), b = box(r.pts), tvar = Math.abs(f.n.x) > Math.abs(f.n.y); return { f, b, djup: tvar ? b.x2 - b.x1 : b.y2 - b.y1, bredd: tvar ? b.y2 - b.y1 : b.x2 - b.x1 }; }
+  function ryms(r, typ) {                      // hur många kolumner och rader som får plats i salen
+    const { djup, bredd } = salmatt(r), k = (w, lucka) => (bredd - 40 + lucka) / (w + lucka), grupp = (djup - 97 - 170) / 160 + 1;
+    const [kol, rader] = { par: [k(180, 40), (djup - 230) / 100 + 1], langa: [k(90, 0), (djup - 230) / 100 + 1], enstaka: [k(90, 35), (djup - 230) / 100 + 1], fyra: [k(180, 40), grupp], sex: [k(270, 40), grupp],
+      halv: [1, (djup - BAGE.mitt - BAGE.radie - 50) / BAGE.steg + 1], u: [(bredd - 130) / 180, (djup - 220) / 90] }[typ];
+    return { kol: Math.max(1, Math.min(MALL[typ].kol?.[1] || 1, Math.floor(kol))), rader: Math.max(1, Math.min(MALL[typ].rader[1], Math.floor(rader))) };
+  }
   function mobleraOm(r, m) {
-    const f = framat(r), n = f.n, t = { x: n.y, y: -n.x }, b = box(r.pts), mitt = { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2 };
-    const sida = (mitt.x - f.x) * t.x + (mitt.y - f.y) * t.y;
-    const djup = Math.abs(n.x) > Math.abs(n.y) ? b.x2 - b.x1 : b.y2 - b.y1;
-    const nyfarg = bankfarg(r), ut = [], satt = (u, v, rot = 0, par = null) => ut.push({ id: nyttId('b'), x: Math.round(f.x + n.x * v + t.x * (u + sida)), y: Math.round(f.y + n.y * v + t.y * (u + sida)), rot: (Math.round(f.rot) + rot + 360) % 360, par });
-    const steg = max => m.rader < 2 ? 0 : Math.min(max, (djup - 180 - 60) / (m.rader - 1));
-    if (m.typ === 'par') {
-      for (let i = 0; i < m.rader; i++) for (let k = 0; k < m.kol; k++) {
-        const u = (k - (m.kol - 1) / 2) * 265, par = nyttId('p');
-        satt(u - BW / 2, 180 + i * steg(130), 0, par); satt(u + BW / 2, 180 + i * steg(130), 0, par);
-      }
-    } else if (m.typ === 'fyra') {
-      for (let i = 0; i < m.rader; i++) for (let k = 0; k < m.kol; k++) {
-        const u = (k - (m.kol - 1) / 2) * 265, v = 190 + i * steg(230), par = nyttId('p');
-        satt(u - BW / 2, v, 180, par); satt(u + BW / 2, v, 180, par); satt(u - BW / 2, v + BH, 0, par); satt(u + BW / 2, v + BH, 0, par);
-      }
-    } else {
-      const bak = m.kol * 2, halv = bak * BW / 2 + 25;
-      for (let i = 0; i < m.rader; i++) { satt(-halv, 165 + i * BW, 90); satt(halv, 165 + i * BW, 270); }
-      for (let k = 0; k < bak; k++) satt((k - (bak - 1) / 2) * BW, 165 + m.rader * BW + 10, 0);
+    const { f, b, djup, bredd } = salmatt(r), n = f.n, t = { x: n.y, y: -n.x }, mitt = { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2 };
+    const sida = (mitt.x - f.x) * t.x + (mitt.y - f.y) * t.y, max = ryms(r, m.typ), kol = Math.min(m.kol, max.kol), rader = Math.min(m.rader, max.rader);
+    const nyfarg = bankfarg(r), ut = [], satt = (u, v, rot = 0, par = null) => ut.push({ id: nyttId('b'), x: Math.round(f.x + n.x * v + t.x * (u + sida)), y: Math.round(f.y + n.y * v + t.y * (u + sida)), rot: (Math.round(f.rot + rot) + 720) % 360, par });
+    const stegV = (hogst, plats) => rader < 2 ? 0 : Math.min(hogst, plats / (rader - 1)), stegU = (hogst, w) => kol < 2 ? 0 : Math.min(hogst, (bredd - 40 - w) / (kol - 1));
+    const varje = gor => { for (let i = 0; i < rader; i++) for (let k = 0; k < kol; k++) gor(i, k); };
+    if (m.typ === 'par') varje((i, k) => {
+      const u = (k - (kol - 1) / 2) * stegU(265, 180), v = 180 + i * stegV(130, djup - 240), par = nyttId('p');
+      satt(u - BW / 2, v, 0, par); satt(u + BW / 2, v, 0, par);
+    });
+    if (m.typ === 'langa') {                   // två och två är bänkkamrater, så att regler och grupper fungerar som vanligt
+      const par = {}; varje((i, k) => satt((k - (kol - 1) / 2) * BW, 180 + i * stegV(130, djup - 240), 0, k === kol - 1 && kol % 2 ? null : par[i + '|' + (k >> 1)] ||= nyttId('p')));
     }
-    r.bankar = ut.map(b => ({ ...b, farg: nyfarg }));
+    if (m.typ === 'enstaka') varje((i, k) => satt((k - (kol - 1) / 2) * stegU(150, 90), 180 + i * stegV(130, djup - 240)));
+    if (m.typ === 'fyra' || m.typ === 'sex') { // två rader mitt emot varandra
+      const per = m.typ === 'sex' ? 3 : 2;
+      varje((i, k) => {
+        const u = (k - (kol - 1) / 2) * stegU(per * BW + 85, per * BW), v = 170 + i * stegV(230, djup - 97 - 170), par = nyttId('p');
+        for (const [dv, rot] of [[0, 180], [BH, 0]]) for (let q = 0; q < per; q++) satt(u + (q - (per - 1) / 2) * BW, v + dv, rot, par);
+      });
+    }
+    if (m.typ === 'halv') for (let i = 0; i < rader; i++) {        // så många bänkar som får plats på varje båge, vända mot mitten
+      const R = BAGE.radie + i * BAGE.steg, v = 2 * Math.asin(47 / (R - BH / 2)), ytterst = Math.min(75 * Math.PI / 180, Math.asin(Math.min(1, (bredd / 2 - 50) / R))), antal = Math.floor(2 * ytterst / v) + 1;
+      for (let k = 0; k < antal; k++) { const a = (k - (antal - 1) / 2) * v; satt(R * Math.sin(a), BAGE.mitt + R * Math.cos(a), -a * 180 / Math.PI); }
+    }
+    if (m.typ === 'u') {
+      const bak = kol * 2, halv = bak * BW / 2 + 25;
+      for (let i = 0; i < rader; i++) { satt(-halv, 165 + i * BW, 90); satt(halv, 165 + i * BW, 270); }
+      for (let k = 0; k < bak; k++) satt((k - (bak - 1) / 2) * BW, 165 + rader * BW + 10, 0);
+    }
+    r.bankar = ut.map(q => ({ ...q, farg: nyfarg }));
+  }
+  function mobleraMedElever(r, m) {            // de som sitter ihop följer med till de nya bänkarna, i alla klasser som har en placering här
+    const klasser = Klasser.alla().map(k => ({ nyckel: r.id + '|' + k.id, finns: id => k.elever.some(e => e.id === id), id: k.id })).filter(k => Object.values(S().plats[k.nyckel] || {}).some(k.finns));
+    klasser.forEach(k => k.ihop = sittIhop(r, k.id, k.finns)); mobleraOm(r, m);
+    Object.keys(S().plats).filter(k => k.startsWith(r.id + '|')).forEach(k => { delete S().plats[k]; delete S().las[k]; delete S().ok[k]; });
+    klasser.forEach(k => S().plats[k.nyckel] = laggUt(k.ihop, k.finns, r).ut);
+  }
+  function tommaBankar(r) {                    // bänkar där ingen elev sitter, i någon klass. Bakifrån, och det blir alltid kvar en bänk till varje elev.
+    const har = Klasser.alla().filter(k => k.elever.some(e => Object.values(S().plats[r.id + '|' + k.id] || {}).includes(e.id))), f = framat(r), v = b => (b.x - f.x) * f.n.x + (b.y - f.y) * f.n.y;
+    const upptagna = new Set(Klasser.alla().flatMap(k => Object.entries(S().plats[r.id + '|' + k.id] || {}).filter(([, id]) => k.elever.some(e => e.id === id)).map(([b]) => b)));
+    return har.length ? r.bankar.filter(b => !upptagna.has(b.id)).sort((a, b) => v(b) - v(a)).slice(0, Math.max(0, r.bankar.length - Math.max(...har.map(k => k.elever.length)))) : [];
   }
 
   function standardsal(namn) {                 // tre kolumner med bänkpar, fem rader
@@ -219,13 +256,13 @@ const Rum = (() => {
     paraIhop(paraIhop(alla.filter(q => !q.b.par), 115, q => q.b), 260, mitt).forEach(g => ut[nr++] = g);   // lösa bänkar, till exempel i en hästsko
     return Object.values(ut).map(g => g.map(e => e.map(q => q.b.id)));
   }
-  function sittIhop(r, klass = S().klass) {    // vilka som sitter ihop i en sal just nu
+  function sittIhop(r, klass = S().klass, finns = elev) {    // vilka som sitter ihop i en sal just nu
     const p = S().plats[r.id + '|' + klass] || {};
-    return enheter(r).map(g => g.map(e => e.map(b => p[b]).filter(elev)).filter(e => e.length)).filter(g => g.length);
+    return enheter(r).map(g => g.map(e => e.map(b => p[b]).filter(id => finns(id))).filter(e => e.length)).filter(g => g.length);
   }
-  function placeraSom(grupper, kalla) {        // par hålls ihop i första hand, sedan grupper. Den som inte får plats ligger i listan.
-    const lediga = enheter(rum()).map((g, i) => ({ i, fri: true, e: g.map(e => [...e]) })), ut = {}, rest = [], antal = l => l.flat().length;
-    const lista = grupper.map(g => g.map(e => e.filter(elev)).flatMap(e => e.length > 2 ? Array.from({ length: Math.ceil(e.length / 2) }, (_, i) => e.slice(i * 2, i * 2 + 2)) : [e]).filter(e => e.length).sort((a, b) => b.length - a.length)).filter(g => g.length);
+  function laggUt(grupper, finns, r) {         // par hålls ihop i första hand, sedan grupper. Den som inte får plats ligger i listan.
+    const lediga = enheter(r).map((g, i) => ({ i, fri: true, e: g.map(e => [...e]) })), ut = {}, rest = [], antal = l => l.flat().length;
+    const lista = grupper.map(g => g.map(e => e.filter(id => finns(id))).flatMap(e => e.length > 2 ? Array.from({ length: Math.ceil(e.length / 2) }, (_, i) => e.slice(i * 2, i * 2 + 2)) : [e]).filter(e => e.length).sort((a, b) => b.length - a.length)).filter(g => g.length);
     const satt = (par, e) => { const plats = e.find(x => x.length === par.length) || e.find(x => x.length > par.length); if (plats) par.forEach(id => ut[plats.shift()] = id); return !!plats; };
     lista.forEach((g, i) => {
       const n = antal(g), kostnad = m => Math.abs(m.i - i) + Math.abs(antal(m.e) - n) + (antal(m.e) < n ? 100 : 0);
@@ -234,6 +271,10 @@ const Rum = (() => {
     });
     let delade = 0; const kvar = lediga.flatMap(m => m.e);
     rest.forEach(par => { if (!satt(par, kvar)) { if (par.length > 1) delade++; par.forEach(id => satt([id], kvar)); } });
+    return { ut, delade };
+  }
+  function placeraSom(grupper, kalla) {
+    const { ut, delade } = laggUt(grupper, elev, rum());
     minns(); S().plats[nyckel()] = ut; S().las[nyckel()] = {}; S().ok[nyckel()] = [];
     const utan = app.elever().length - Object.keys(ut).length;
     besked = `Placerat ${kalla}. ${rum().bankar.length < app.elever().length ? 'Salen har för få bänkar.' : delade ? `${delade} par fick delas.` : 'Alla par sitter ihop.'}${utan ? ` ${utan} utan plats ligger i listan.` : ''}`; rita();
@@ -305,8 +346,9 @@ const Rum = (() => {
       Object.entries(g).forEach(([nr, bb]) => {
         if (!bb.some(k => s[k.id])) return;
         const B = box(bb.filter(k => s[k.id]).flatMap(k => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => { const q = vrid(a * BW / 2, c * BH / 2 + (c > 0 ? stol : 0), k.rot); return { x: k.x + q.x, y: k.y + q.y }; })));
+        const tatt = r.bankar.some(q => !bb.includes(q) && bb.some(k => avst(k, q) < BW + 8)), luft = tatt ? 0 : 13;     // i långa rader ligger grupperna kant i kant
         const [yta, kant] = GRUPPFARG[(nr - 1) % GRUPPFARG.length], ut = stol > 13 ? 10 : 0, x = vand ? B.x2 + 4 + ut : B.x1 - 4 - ut, y = vand ? B.y2 + 2 + ut : B.y1 - 2 - ut;
-        h += `<g class="gruppyta"><rect x="${B.x1 - 13}" y="${B.y1 - 11}" width="${B.x2 - B.x1 + 26}" height="${B.y2 - B.y1 + 20}" rx="16" fill="${yta}" stroke="${kant}" stroke-width="3"/></g>`;
+        h += `<g class="gruppyta"><rect x="${B.x1 - luft}" y="${B.y1 - 11}" width="${B.x2 - B.x1 + 2 * luft}" height="${B.y2 - B.y1 + 20}" rx="16" fill="${yta}" stroke="${kant}" stroke-width="3"/></g>`;
         brickor += `<g class="gruppyta" transform="translate(${x} ${y})${vand ? ' rotate(180)' : ''}"><circle r="14" fill="${kant}"/><text font-size="16" style="fill:#fff">${nr}</text></g>`;
       });
     }
@@ -321,7 +363,7 @@ const Rum = (() => {
       if (e && st < 12.5) {                    // bänken står på tvären: skriv långa namn längs bänken i stället
         ({ rader, st } = passaNamn(e.namn, BW - 8)); const tot = (k.rot + (vand ? 180 : 0)) % 360; tv = tot > 90 && tot <= 270 ? 180 : 0;
       }
-      const bakom = vrid(0, BH / 2 + 36, k.rot), trangt = !inuti({ x: k.x + bakom.x, y: k.y + bakom.y }, r.pts);   // bänken står mot väggen: symbolerna hamnar framför i stället
+      const trangt = [-40, 40].some(u => { const q = vrid(u, BH / 2 + 34, k.rot); return !inne({ x: k.x + q.x, y: k.y + q.y }, r.pts); });   // bänken står mot väggen: symbolerna hamnar framför i stället
       const symb = e ? Utskrift.vidBank(k.rot + (vand ? 180 : 0), BW, trangt ? -BH / 2 - 30 : BH / 2 + 4) : '';
       h += `<g data-k="${k.id}" class="${kl.join(' ')}" transform="translate(${k.x} ${k.y}) rotate(${k.rot})" style="--skiva:${farg(k)}">${symb && !trangt ? '' : `<rect class="stol" x="-19" y="${BH / 2 - 4}" width="38" height="17" rx="7"/>`}${symb}<rect class="skiva" x="${-BW / 2 + 1}" y="${-BH / 2}" width="${BW - 2}" height="${BH}" rx="6"/>`;
       if (e) h += `<g transform="rotate(${tv})">${rader.map((t, j) => `<text y="${(j - (rader.length - 1) / 2) * st * 1.1 - (marks && (!e.har || e.sen) ? 9 : 0)}" font-size="${st.toFixed(1)}">${esc(t)}</text>`).join('')}${marks && !e.har ? '<text y="19" font-size="14">borta</text>' : marks && e.sen ? `<text y="19" font-size="14">sen ${esc(e.sen)}</text>` : narvaro() ? '' : !ren() && las()[e.id] === k.id ? '<text y="22" font-size="10">låst</text>' : fel.has(e.id) ? '<text y="22" font-size="10" style="fill:#B64900">! regel</text>' : ''}</g>`;
@@ -425,12 +467,13 @@ const Rum = (() => {
     if (bygger()) {
       const r = rum(), tal = (n, a) => Array.from({ length: a }, (_, i) => val(i + 1, i + 1, n)).join('');
       const palett = lista => `<div class="palett">${lista.map(([v, t]) => `<button type="button" data-l="${v}">${ikon(v)}<span>${t}</span></button>`).join('')}</div>`;
+      const far = ryms(r, mall.typ), tomma = tommaBankar(r); mall.kol = Math.min(mall.kol, far.kol); mall.rader = Math.min(mall.rader, far.rader);
       const mal = farglagg(), nu = new Set(mal.lista.map(k => k.farg || '')), std = standardfarg(mal.lista[0]);
       const prov = [['', { namn: 'Som från början', farg: std }], ...Object.entries(FARG).filter(([, f]) => f.farg !== std)];
       p.innerHTML = `<details data-del="bank" ${oppna.bank ? 'open' : ''}><summary>Bänkar</summary>${palett(['bank', 'par'].map(v => [v, FAST[v]]))}
-        <div><label class="pt-etikett" for="m-typ">Färdig möblering</label><select class="falt" id="m-typ">${val('par', 'Bänkpar i kolumner', mall.typ)}${val('fyra', 'Grupper om fyra', mall.typ)}${val('u', 'Hästsko', mall.typ)}</select></div>
-        <div class="tvaspalt" style="margin-top:12px"><div><label class="pt-etikett" for="m-kol">Kolumner</label><select class="falt" id="m-kol">${tal(mall.kol, 4)}</select></div><div><label class="pt-etikett" for="m-rader">Rader</label><select class="falt" id="m-rader">${tal(mall.rader, 6)}</select></div></div>
-        <button class="pt-knapp pt-knapp--sekundar" type="button" id="m-gor" title="Ersätter bänkarna i salen. Du kan ångra." style="width:100%">Möblera om</button></details>
+        <div><label class="pt-etikett" for="m-typ">Färdig möblering</label><select class="falt" id="m-typ">${Object.entries(MALL).map(([v, q]) => val(v, q.namn, mall.typ)).join('')}</select></div>
+        <div class="tvaspalt" style="margin-top:12px">${MALL[mall.typ].kol ? `<div><label class="pt-etikett" for="m-kol">${MALL[mall.typ].kol[0]}</label><select class="falt" id="m-kol">${tal(mall.kol, far.kol)}</select></div>` : ''}<div><label class="pt-etikett" for="m-rader">${MALL[mall.typ].rader[0]}</label><select class="falt" id="m-rader">${tal(mall.rader, far.rader)}</select></div></div>
+        <button class="pt-knapp pt-knapp--sekundar" type="button" id="m-gor" title="Ersätter bänkarna i salen. Du kan ångra." style="width:100%">Möblera om</button><p class="pt-muted" style="margin:8px 0 0">De som sitter ihop följer med.</p>${tomma.length ? `<button class="pt-knapp pt-knapp--sekundar hel" type="button" id="m-tomma" style="margin-top:12px" title="Bänkar där ingen elev sitter, i någon klass. Du kan ångra.">Ta bort ${tomma.length} ${tomma.length === 1 ? 'tom bänk' : 'tomma bänkar'}</button>` : ''}</details>
         <details data-del="farg" ${oppna.farg ? 'open' : ''}><summary>Färg</summary><p class="pt-muted" style="margin:0 0 8px">${mal.text}</p>
         <div class="golvval slat" id="m-farg">${prov.map(([v, f]) => `<button type="button" data-v="${v}" aria-pressed="${nu.size === 1 && nu.has(v)}" aria-label="${f.namn}" title="${f.namn}" style="background:${f.farg}"></button>`).join('')}</div></details>
         <details data-del="inred" ${oppna.inred ? 'open' : ''}><summary>Inredning</summary>${palett([...['dorr', 'fonster', 'tavla', 'vagg'].map(v => [v, FAST[v]]), ...Object.entries(MOBEL).map(([v, m]) => [v, m.kort || m.namn])])}</details>
@@ -440,8 +483,9 @@ const Rum = (() => {
       $('m-ny').onclick = nySal;
       $('m-golv').onclick = e => { const b = e.target.closest('button'); if (b) { minns(); rum().golv = b.dataset.v; rita(); } };
       $('m-farg').onclick = e => { const b = e.target.closest('button'); if (b) { minns(); farglagg().lista.forEach(k => k.farg = b.dataset.v || undefined); rita(); } };
-      $('m-typ').onchange = e => mall.typ = e.target.value; $('m-kol').onchange = e => mall.kol = +e.target.value; $('m-rader').onchange = e => mall.rader = +e.target.value;
-      $('m-gor').onclick = () => { minns(); sel.clear(); mobleraOm(rum(), mall); rita(); };
+      $('m-typ').onchange = e => { mall.typ = e.target.value; [mall.kol, mall.rader] = MALL[mall.typ].std; rita(); $('m-typ').focus(); }; if ($('m-kol')) $('m-kol').onchange = e => mall.kol = +e.target.value; $('m-rader').onchange = e => mall.rader = +e.target.value;
+      $('m-gor').onclick = () => { minns(); sel.clear(); mobleraMedElever(rum(), mall); rita(); };
+      if ($('m-tomma')) $('m-tomma').onclick = () => { minns(); sel.clear(); const bort = new Set(tommaBankar(rum()).map(b => b.id)); rum().bankar = rum().bankar.filter(b => !bort.has(b.id)); rita(); };
       $('m-namn').onchange = e => { if (e.target.value.trim()) { minns(); rum().namn = e.target.value.trim(); rita(); } };
       return;
     }
@@ -685,7 +729,6 @@ const Rum = (() => {
     $('sparaplats').onclick = sparaPlacering; $('skrivut').onclick = () => { slapp(); besked = ''; Utskrift.oppna(); S().flik = 'utskrift'; app.rita(); };
     document.fonts?.load('500 16px Lexend').then(() => rita());
   }
-  const inuti = (p, pts) => pts.reduce((v, a, i) => { const b = pts[(i + 1) % pts.length]; return (a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x ? !v : v; }, false);   // ligger punkten i rummet?
   const passaRad = (namn, bredd) => { matt.font = '500 100px Lexend, sans-serif'; return bredd / (matt.measureText(namn).width / 100); };   // största storleken på en rad
   return { framat, passaNamn, passaRad, salnamn: () => rum().namn, harPlacering: () => Object.keys(sitter()).length > 0, standardsal, demosal, start, rita, minns, avsteg, avmarkera: () => { sel.clear(); slapp(); besked = ''; }, glomHistorik: () => { historik = []; drag = null; sel.clear(); } };
 })();

@@ -90,6 +90,7 @@
 .tva.stort { grid-template-columns: minmax(0, 1fr); }
 .visning .pt-main { max-width: none; padding-top: 16px; } .visning .flikar, .visning .pt-banner, .visning .pt-sidfot { display: none; }
 .avsteg + .sparade { margin-top: 0; padding-top: 0; border-top: 0; }
+.tvaspalt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .avstegval { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .sparade { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); } .sparade ul { list-style: none; margin: 0; padding: 0; }
 .sparade li { display: flex; align-items: center; } .sparade .namnknapp { flex: 1; } .sparade small { display: block; color: var(--muted); font-weight: 300; }
