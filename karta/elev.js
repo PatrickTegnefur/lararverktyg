@@ -154,6 +154,7 @@ function hittad(text) {
   if (ganger === 1) Minne.notera(typ, id, !o.fel);
   if (o.fel) o.missade.add(id);
   vy.klass(id, 'visa', false); vy.land(id, false);
+  vy.visaSvar(id, 'ratt');
   if (['stader', 'orter', 'lan'].includes(typ)) text += ` ${plats(typ, id).info}.`;
   if (o.fel && ganger < 3) {
     o.ko.splice(Math.min(3, o.ko.length), 0, id);    // kommer tillbaka om några frågor
@@ -171,7 +172,9 @@ function svara(id) {
   if (!mal) return;
   if (id === mal) return hittad(`Rätt, det var ${namnPa(typ, id)}.`);
   if (plats(typ, id).inom === mal) return hittad(`Rätt! Du klickade på ${namnPa(typ, id)}, som räknas till ${namnPa(typ, mal)}.`);
-  if (o.lage !== 'svar' && o.klara.has(id)) return sagSvar(`Det där är ${namnPa(typ, id)}, som du redan har hittat.`);
+  const hittadForut = o.lage !== 'svar' && o.klara.has(id);
+  vy.visaSvar(id, hittadForut ? 'ej' : 'fel', namnPa(typ, id));
+  if (hittadForut) return sagSvar(`Det där är ${namnPa(typ, id)}, som du redan har hittat.`);
   o.fel++;
   if (o.fel < 2) return sagSvar(`Det där är ${namnPa(typ, id)}. Prova igen!`, false);
   vy.klass(mal, 'visa'); vy.synlig(mal);
@@ -196,7 +199,7 @@ function svaraFlerval(id, knapp) {
   const o = ovning, mal = o.ko[0], typ = o.u.typ;
   if (id === mal) return hittad(`Rätt, det var ${namnPa(typ, id)}.`);
   o.fel++;
-  knapp.disabled = true;
+  knapp.disabled = true; knapp.classList.add('fel');
   if (o.fel < 2) return sagSvar(`Det är inte ${namnPa(typ, id)}. Prova igen!`, false);
   $('flervalsruta').querySelectorAll('button').forEach(k => { k.disabled = k.textContent !== namnPa(typ, mal); });
   vy.klass(mal, 'visa'); vy.synlig(mal);
