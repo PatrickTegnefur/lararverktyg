@@ -9,6 +9,7 @@ Vilka länder, hav, floder och berg som är med väljs i underlag.py.
    Landskapen kommer från https://github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data)
 3. python skapa-karta.py MAPPEN          alla kartor
    python skapa-karta.py MAPPEN af as    bara Afrika och Asien
+   python skapa-karta.py MAPPEN projektioner    världen till kartprojektioner/
 """
 import copy
 import json
@@ -501,7 +502,43 @@ def gor_varldsdelar(blad, mapp):
             for kod, namn, info in u.VARLDSDELAR]
 
 
+def gor_projektioner(mapp):
+    """Världen som longitud och latitud till kartprojektioner/, som själv räknar om till olika projektioner.
+    Länderna i u.JAMFOR får finare kust och sin verkliga yta i kvadratkilometer."""
+    former = varldens_lander(mapp)
+    afrika = unary_union([former[kod] for kod in [*u.alla(u.AFRIKA).split(), "SAH", "SOL"] if kod in former]).buffer(0.01).buffer(-0.01)
+
+    def yta(g):
+        """Ytan på en sfär: cylinderprojektionen (longitud, sin latitud) är ytriktig."""
+        platt = transform(segmentize(g, 0.5), lambda p: np.column_stack([np.radians(p[:, 0]), np.sin(np.radians(p[:, 1]))]))
+        return platt.area * 6371.007**2
+
+    def ringar(g, minst, decimaler):
+        return [[round(t, decimaler) for punkt in polygon.exterior.coords[:-1] for t in punkt] for polygon in bitar(g) if polygon.area > minst]
+
+    koder = [k for k in former if bitar(former[k])]
+    enkla = coverage_simplify([MultiPolygon(bitar(former[k])) for k in koder], 0.35)
+    varlden = [r for g in enkla for r in ringar(g, 0.15, 1)]
+    lander = {}
+    for kod, namn in u.JAMFOR.items():
+        g = afrika if kod == "AFR" else former[kod]
+        minst = g.area / 400
+        if kod == "RUS":        # Tjuktjerhalvön ligger på andra sidan datumlinjen
+            g = unary_union([g.intersection(box(0, -90, 180, 90)), affinity.translate(g.intersection(box(-180, -90, 0, 90)), 360)])
+        lander[kod] = {"namn": namn, "yta": round(yta(g)), "ringar": ringar(g.simplify(0.25 if g.area > 500 else 0.06), minst, 2)}
+        print(f"  {namn}: {yta(g):,.0f} km2, {sum(map(len, lander[kod]['ringar'])) // 2} punkter")
+    ut = Path(__file__).parent.parent / "kartprojektioner" / "varlden.js"
+    ut.write_text("/* Skapad av karta/skapa-karta.py. Kartdata: Natural Earth (fri att använda). Longitud och latitud i grader. */\n"
+                  + "const VARLDEN = " + json.dumps({"ytor": varlden, "lander": lander}, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print(f"  {ut.name}: {ut.stat().st_size // 1024} kB")
+
+
 def main(mapp, koder):
+    if not koder or "projektioner" in koder:
+        gor_projektioner(mapp)
+        koder = [k for k in koder if k != "projektioner"]
+        if not koder and len(sys.argv) > 2:
+            return
     for kod in koder or u.KARTOR:
         blad = Blad(kod)
         k = blad.karta

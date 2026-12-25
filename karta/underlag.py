@@ -1029,6 +1029,13 @@ SE_AVEN = {
 }
 
 
+# ---------- Kartprojektioner ----------
+# Länder som går att dra och jämföra i kartprojektioner/
+JAMFOR = {"AFR": "Afrika", "GRL": "Grönland", "SWE": "Sverige", "NOR": "Norge", "FIN": "Finland", "ISL": "Island", "GBR": "Storbritannien",
+          "RUS": "Ryssland", "KAZ": "Kazakstan", "MNG": "Mongoliet", "CHN": "Kina", "IND": "Indien", "IRN": "Iran", "SAU": "Saudiarabien",
+          "COD": "Kongo-Kinshasa", "DZA": "Algeriet", "CMR": "Kamerun", "MDG": "Madagaskar", "CUB": "Kuba", "BRA": "Brasilien",
+          "CAN": "Kanada", "MEX": "Mexiko", "AUS": "Australien"}
+
 # ---------- USA ----------
 # Delstat: (namn, huvudstad som den heter i Natural Earth, svenskt namn på huvudstaden om det skiljer)
 DELSTATER = {
