@@ -2,7 +2,6 @@
 :root { --bla-yta: var(--bla-ljus); --lila-yta: var(--lila-ljus); }
 :root[data-theme="dark"] { --bla-yta: #2B4560; --lila-yta: #463768; }
 
-
 .kompakt { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .kompakt .grupp { margin: 0; }
 .verktyg { display: grid; gap: 4px; }
@@ -31,16 +30,16 @@
 }
 .rad:hover .r, .rad:active .r { transform: var(--till); }
 
-/* ---------- Toppdelen ---------- */
-.topp { position: relative; isolation: isolate; overflow: hidden; margin-top: -64px; height: 300px; background: var(--banner); color: var(--banner-text); }
-.veck { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: #fff; }
-:root[data-theme="dark"] .topp { background: linear-gradient(180deg, #212121, #1B1A21); }
-:root[data-theme="dark"] .veck { opacity: .28; }
-
-/* Bannern är genomskinlig över toppdelen och får sin färg när man skrollar */
-.pt-banner { transition: box-shadow .25s; }
-:root[data-theme="dark"] .topp { margin-top: -67px; }   /* bannern har 3 px linje i mörkt tema */
-.pt-banner:not(.fast) { background: transparent; box-shadow: none; border-image: none !important; }
+/* ---------- Toppdelen ----------
+   Bannern har fast höjd och egen bakgrund, så att korten glider in under den.
+   Toppdelen börjar under bannern. Båda visar varsin bit av samma bild (--topp hög), så skarven syns inte. */
+:root { --topp: 300px; --toppbild: url("veck-ljus.svg"), linear-gradient(120deg, #66C7C2 0%, #FDD785 50%, #EC6095 100%); }
+:root[data-theme="dark"] { --toppbild: url("veck-mork.svg"), linear-gradient(180deg, #212121, #1B1A21); }
+.pt-banner, .topp { background-image: var(--toppbild); background-size: 100% var(--topp); background-repeat: no-repeat; }
+.pt-banner { height: 64px; background-position: 0 0; transition: box-shadow .25s; }
+.topp { height: calc(var(--topp) - 64px); background-position: 0 -64px; }
+/* Skugga och linje under bannern visas först när man har skrollat */
+.pt-banner:not(.skrollad) { box-shadow: none; border-bottom: 0 !important; }
 
 .pt-main { position: relative; margin-top: -130px; padding-top: 0; }
 .kompakt .grupp { border-color: transparent; border-radius: var(--radius-lg); padding: 26px; }
@@ -56,6 +55,6 @@
 .pt-main .demorad { border: 1.5px solid var(--gul-djup); border-radius: var(--radius-md); margin-bottom: 20px; }
 
 @media (max-width: 480px) {
-  .topp { height: 255px; }
+  :root { --topp: 255px; }
   .kompakt .grupp { padding: 20px; }
 }

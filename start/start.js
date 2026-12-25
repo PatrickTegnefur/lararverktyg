@@ -22,7 +22,7 @@
   // demo.js lägger sin rad under bannern. Här flyttas den ned till korten, så att toppdelen hänger ihop med bannern.
   document.addEventListener('DOMContentLoaded', () => { const d = document.querySelector('.demorad'); if (d) $('sida').before(d); });
 
-  // Bannern får sin färg när toppdelen har skrollats bort
-  const banner = document.querySelector('.pt-banner');
-  new IntersectionObserver(([t]) => banner.classList.toggle('fast', !t.isIntersecting), { rootMargin: '-64px 0px 0px' }).observe($('topp'));
+  // Bannern får skugga när man har skrollat
+  const banner = document.querySelector('.pt-banner'), skugga = () => banner.classList.toggle('skrollad', scrollY > 2);
+  addEventListener('scroll', skugga, { passive: true }); skugga();
 })();
