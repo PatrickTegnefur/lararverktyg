@@ -6,6 +6,7 @@
      klick      funktion som får koden för platsen man klickar på
    vy.klass(id, namn, pa)  sätter eller tar bort en klass på en plats
    vy.etikett(id, text)    skriver ett namn vid en plats
+   vy.visaSvar(id, sort, text)  färgar platsen en stund: 'ratt' grön, 'fel' röd, 'ej' grå. Med text visas namnet också
    vy.land(id, pa)         markerar landet som en huvudstad ligger i
    vy.synlig(id)           flyttar kartan om platsen är utanför bild */
 function svgElement(namn, attribut, foralder) {
@@ -38,7 +39,7 @@ function ritaPlatser(svg, typ, ids, lagg) {
 function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
   const B = KARTA.bredd, H = KARTA.hojd, MAX = KARTA.kod === 'va' ? 24 : 10;
   const gar = klickbara && new Set(klickbara);
-  const klick = id => { if (!gar || gar.has(id)) valj(id); };
+  const klick = id => { if (!gar || gar.has(id)) valj(id); else if (gar.size) visaSvar(id, 'ej'); };
   ruta.replaceChildren();
   const svg = svgElement('svg', { class: 'karta', role: 'group', 'aria-label': 'Karta: ' + KARTA.namn }, ruta);
   ruta.style.setProperty('--kvot', B / H);
@@ -76,6 +77,45 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     const halva = e.getComputedTextLength() / 2 + 6 * enhet, prick = punkter.some(q => q.id === id), sjo = arNara() && p.form === 'sjo';   // små sjöar ska inte döljas av namnet
     e.setAttribute('x', Math.min(Math.max(p.x, v.x + halva), v.x + B / v.zoom - halva));
     e.setAttribute('y', p.y + (prick ? -12 * enhet : sjo ? -22 * enhet : storlek * 0.35));
+  }
+
+  function etikett(id, text) {
+    clearTimeout(skyltTid);
+    if (!skylt) skylt = { e: svgElement('text', { class: 'skylt', 'text-anchor': 'middle' }, svg) };
+    skylt.id = id; skylt.e.textContent = text;
+    placeraSkylt(enhetPerPixel());
+  }
+
+  /* ---------- Svar direkt på kartan ---------- */
+  const SVARSTID = 1600;            // samma tid som animationen svarston i karta.css
+  let skyltTid = 0;
+  /* En färgad kopia läggs ovanpå platsen och tonar bort, så platsens egen färg behöver inte ändras */
+  function visaSvar(id, sort, text) {
+    svg.querySelectorAll('.svarston').forEach(e => e.remove());
+    for (const e of delar.get(id) || []) {
+      if (e.matches('.flodtraff')) continue;
+      const kopia = svgElement(e.tagName, { class: `${e.classList[0]} svarston svarston--${sort}` });
+      for (const a of ['d', 'cx', 'cy', 'r']) if (e.hasAttribute(a)) kopia.setAttribute(a, e.getAttribute(a));
+      e.after(kopia);
+      setTimeout(() => kopia.remove(), SVARSTID);
+    }
+    if (skylt) skylt.e.textContent = '';
+    if (text) {
+      etikett(id, text);
+      skyltTid = setTimeout(() => { skylt.e.textContent = ''; }, SVARSTID);
+    }
+  }
+  /* En ring där man klickade, så att det alltid syns att klicket gick fram */
+  function ring(p, enhet) {
+    const e = svgElement('circle', { class: 'ring', cx: p.x, cy: p.y, r: 28 * enhet }, svg);
+    setTimeout(() => e.remove(), 450);
+  }
+  /* Platsen under fingret eller musknappen markeras redan innan man släpper */
+  let tryckt = null;
+  function tryck(id) {
+    if (tryckt) delar.get(tryckt).forEach(e => e.classList.remove('tryckt'));
+    tryckt = id && (!gar || gar.has(id)) ? id : null;
+    if (tryckt) delar.get(tryckt).forEach(e => e.classList.add('tryckt'));
   }
 
   /* ---------- Zoom ---------- */
@@ -118,8 +158,8 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
   svg.addEventListener('pointerdown', e => {
     if (e.button) return;
     fingrar.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (fingrar.size === 1) { drog = false; start = { x: e.clientX, y: e.clientY }; }
-    if (fingrar.size === 2) { drog = true; avstand = tva().d; }
+    if (fingrar.size === 1) { drog = false; start = { x: e.clientX, y: e.clientY }; tryck(traff(e)); }
+    if (fingrar.size === 2) { drog = true; avstand = tva().d; tryck(null); }
   });
   svg.addEventListener('pointermove', e => {
     const f = fingrar.get(e.pointerId);
@@ -131,13 +171,13 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
       if (avstand) zooma(t.d / avstand, tillKarta(t.x, t.y));
       avstand = t.d;
     } else if (v.zoom > 1 && (drog || Math.hypot(f.x - start.x, f.y - start.y) > 8)) {
-      if (!drog) { drog = true; svg.setPointerCapture(e.pointerId); }
+      if (!drog) { drog = true; tryck(null); svg.setPointerCapture(e.pointerId); }
       const enhet = enhetPerPixel();
       v.x -= (f.x - fore.x) * enhet; v.y -= (f.y - fore.y) * enhet;
       rita();
     }
   });
-  const slapp = e => { fingrar.delete(e.pointerId); avstand = 0; };
+  const slapp = e => { fingrar.delete(e.pointerId); avstand = 0; tryck(null); };
   for (const h of ['pointerup', 'pointercancel', 'pointerleave']) svg.addEventListener(h, slapp);
   svg.addEventListener('wheel', e => {
     if (!e.ctrlKey && v.zoom === 1 && e.deltaY > 0) return;   // låt sidan rulla
@@ -159,8 +199,8 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     return id;
   }
 
-  svg.addEventListener('click', e => {
-    if (drog) { drog = false; return; }
+  /* Vilken plats ligger under klicket? */
+  function traff(e) {
     const p = tillKarta(e.clientX, e.clientY), enhet = enhetPerPixel();
     const yta = e.target.closest('[data-id]');
     /* Prickar är små: ta den närmaste inom räckhåll i stället för att kräva en perfekt träff */
@@ -172,7 +212,12 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
       const d = Math.hypot(c.cx.baseVal.value - p.x, c.cy.baseVal.value - p.y);
       if (d <= bast) { bast = d; narmast = id; }
     }
-    const id = typ === 'floder' ? narmsteFlod(p, 12 * enhet) : narmast || (yta && yta.dataset.id);
+    return typ === 'floder' ? narmsteFlod(p, 12 * enhet) : narmast || (yta && yta.dataset.id);
+  }
+  svg.addEventListener('click', e => {
+    if (drog) { drog = false; return; }
+    const id = traff(e);
+    if (!gar || gar.size) ring(tillKarta(e.clientX, e.clientY), enhetPerPixel());
     if (id) klick(id);
   });
 
@@ -181,11 +226,7 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
   rita();
   return {
     klass(id, namn, pa = true) { (delar.get(id) || []).forEach(e => e.classList.toggle(namn, pa)); },
-    etikett(id, text) {
-      if (!skylt) skylt = { e: svgElement('text', { class: 'skylt', 'text-anchor': 'middle' }, svg) };
-      skylt.id = id; skylt.e.textContent = text;
-      placeraSkylt(enhetPerPixel());
-    },
+    etikett, visaSvar,
     land(id, pa) { const l = svg.querySelector(`[data-land="${id}"]`); if (l) l.classList.toggle('hemland', pa); },
     synlig(id) {
       const p = mittpunkt(id), b = B / v.zoom, h = H / v.zoom, m = 0.08;
