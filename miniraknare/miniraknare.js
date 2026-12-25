@@ -233,6 +233,8 @@ function andraVal(namn, varde) { val[namn] = varde; sparaVal(); visaVal(); rita(
 
 decimalKnapp.onchange = e => { andraVal('decimaler', e.target.checked); ritaHistorik(); };
 doljKnapp.onclick = () => {
+  // Håll platsen lika hög, så att fönstret och knappen står kvar när knappsatsen fälls ihop
+  $('plats').style.minHeight = val.dolj || liten ? '' : raknare.offsetHeight + 'px';
   andraVal('dolj', !val.dolj);
   if (liten) try { liten.resizeTo(liten.outerWidth, val.dolj ? 230 : 540); } catch { /* alla webbläsare tillåter inte det */ }
   rita();
@@ -250,6 +252,7 @@ function tavla() {                             // stor räknare som fyller skär
   if (liten) liten.close();
   const pa = !val.tavla;
   andraVal('tavla', pa);
+  $('plats').style.minHeight = '';
   visaMer(false);
   if (pa) document.documentElement.requestFullscreen?.().catch(() => {});
   else if (document.fullscreenElement) document.exitFullscreen();
@@ -295,6 +298,6 @@ function foljTema() {                          // det lilla fönstret har samma 
 }
 new MutationObserver(() => { foljTema(); rita(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-storlek'] });
 
-window.addEventListener('resize', rita);
+window.addEventListener('resize', () => { $('plats').style.minHeight = ''; rita(); });
 document.fonts?.ready.then(rita);
 visaVal(); ritaHistorik(); rita();

@@ -19,7 +19,10 @@
 .ikon { width: max(44px, 2.75em); height: max(44px, 2.75em); padding: 0; font-size: 1em; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; cursor: pointer; }
 .ikon:hover, .ikon[aria-expanded="true"]#mer { background: var(--surface2); color: var(--text); }
 .ikon svg { width: max(20px, 1.25em); transition: transform .15s; }
-.utan-knappar #dolj svg { transform: rotate(180deg); }
+/* Knappen som visar och döljer knappsatsen */
+.knappsats { width: auto; grid-auto-flow: column; gap: .4em; padding: 0 .9em; border: 1.5px solid var(--border); background: var(--surface2); color: var(--text); }
+.knappsats:hover { border-color: var(--accent); }
+.utan-knappar .pil { transform: rotate(180deg); }
 .vaxel { display: flex; align-items: center; gap: .6em; min-height: 44px; font-size: max(13px, .9em); cursor: pointer; }
 .vaxel input { appearance: none; position: relative; width: 2.9em; height: 1.6em; margin: 0; border: 1.5px solid var(--gra); border-radius: 999px; background: var(--surface2); font-size: 1em; cursor: pointer; transition: background .15s; }
 .vaxel input::before { content: ""; position: absolute; top: 50%; left: .2em; width: 1em; height: 1em; border-radius: 50%; background: var(--gra); transform: translateY(-50%); transition: left .15s; }
