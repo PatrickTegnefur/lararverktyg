@@ -7,8 +7,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `klasser/` | Klasslistor: klistra in eller läs in från Excel, redigera, spara som Excel, säkerhetskopiera |
 | `namn/` | Namnplockare, även som litet fönster ovanpå andra program |
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
-| `karta/` | Kartövningar: välj karta (Sverige, Norden, USA, en världsdel eller hela världen) och till exempel landskap, städer, sjöar, länder, huvudstäder, flaggor, hav, floder, berg, vulkaner, jordbävningar, koordinater eller tidszoner, dela som länk eller skriv ut med facit |
-| `kartprojektioner/` | Färdig elevövning: jämför Mercator och Equal Earth, dra länder över kartan och gissa vilket land som är störst |
+| `karta/`, `kartprojektioner/` | Leder vidare till kartAD (github.com/PatrickTegnefur/kartad), så att gamla länkar fungerar. Ta inte bort dem |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
@@ -29,17 +28,6 @@ Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klassli
 
 Lägg till ett verktyg genom att kopiera ett block i `start/verktyg.js`. Verktyg i andra repon får sin adress i `SIDOR` överst i filen.
 
-## Kartövningar
-
-Läraren och eleven använder samma sida, `karta/`. Hela övningen ligger i länken efter `#`, så inget skickas till någon server.
-Eleven kan välja mellan lägena Lär, Flerval, Klicka, Svår och Skriv (`karta/elev.js`). Repetition och personbästa (`karta/minne.js`) sparas bara i elevens webbläsare, utan namn.
-Den som kan läsa länken kan se vilka platser som ingår, så verktyget passar övning bättre än prov.
-
-`karta/platser.js` beskriver allt som går att öva på. Flaggorna i `karta/flaggor/` kommer från github.com/hjnilsson/country-flags (fria att använda).
-`karta/kartor/` innehåller färdig kartdata från Natural Earth (fri att använda), en fil per karta. De är gjorda med `karta/skapa-karta.py`, som bara behövs om kartorna ska ändras. Jordplattorna på världskartan kommer från Peter Bird (2003) via github.com/fraxen/tectonicplates (licens ODC-BY, källan ska anges). Vilka länder, hav, floder och berg som är med, och vad de heter, står i `karta/underlag.py`. Samma skript gör `kartprojektioner/varlden.js`.
-Sveriges landskap kommer från github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data). Åarna i södra Sverige finns inte i Natural Earth. De är förenklade linjer som följer orterna längs ån och står i `EGNA_FLODER` i `underlag.py`.
-Där står också namn, huvudstäder och grupper. Krim ritas som en del av Ukraina och Golanhöjderna som en del av Syrien, till skillnad från i originaldatan.
-
 ## Fjärrstyrning
 
 Namnplockaren har snabbtangenter. `namn/namnplockare.ahk` (AutoHotkey 2) skickar dem till det lilla fönstret medan ett annat program är framme,
@@ -47,7 +35,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=25`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=26`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

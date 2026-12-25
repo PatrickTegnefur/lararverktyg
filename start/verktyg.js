@@ -3,7 +3,8 @@
    larare är tom, eftersom de verktygen ligger i mapparna bredvid den här sidan. */
 const SIDOR = {
   larare:  '',
-  begrepp: 'https://patricktegnefur.github.io/begreppad/'
+  begrepp: 'https://patricktegnefur.github.io/begreppad/',
+  kartor:  'https://patricktegnefur.github.io/kartad/'
 };
 
 const GRUPPER = [
@@ -15,7 +16,7 @@ const GRUPPER = [
   ] },
   { id: 'undervisning', namn: 'Undervisning', farg: 'lila', verktyg: [
     { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
-    { namn: 'Kartövningar', ikon: 'karta', lank: SIDOR.larare + 'karta/', kort: 'Länder, städer och flaggor' },
+    { namn: 'kartAD', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
     { namn: 'begreppAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Korsord, quiz och memory' }
   ] }
 ];
