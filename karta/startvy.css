@@ -68,11 +68,11 @@
 @keyframes in { from { opacity: 0; transform: translateY(26px); } }
 @media (max-width: 860px) { .globplats { display: none; } }
 @media (max-width: 700px) {
-  :root { --topp: 270px; }
+  :root { --topp: 340px; }
   .pt .topp h2 { margin-bottom: 14px; }
   .filter button { padding: 6px 14px; font-size: 1rem; }
-  .glob { width: 200px; height: 200px; right: 12px; top: 126px; }
-  .globplats { display: block; right: auto; left: 16px; bottom: 14px; }
+  .glob { width: 204px; height: 204px; right: 12px; top: 138px; }
+  .globplats { display: block; right: auto; left: 16px; bottom: 20px; }
   .genvagar, .teman { gap: 16px; }
   .tema__bild { height: 150px; }
 }

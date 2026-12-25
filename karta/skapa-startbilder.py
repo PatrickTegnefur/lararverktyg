@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 from shapely.geometry import LineString, Polygon, box
+from shapely.geometry.polygon import orient
 from shapely.ops import linemerge, unary_union
 
 HAR = Path(__file__).parent
@@ -74,14 +75,14 @@ def bild(kod):
 
 
 def glob():
-    """Världens landytor som longitud och latitud, grovt förenklade."""
+    """Världens landytor som longitud och latitud, grovt förenklade och motsols, som startvy.js räknar med."""
     text = (HAR.parent / "kartprojektioner" / "varlden.js").read_text(encoding="utf-8")
     ytor = json.loads(text[text.index("{"):text.rindex("}") + 1])["ytor"]
     land = unary_union([Polygon(list(zip(y[::2], y[1::2]))).buffer(.05) for y in ytor])
     ut = []
     for p in polygoner(land):
         if p.area > 4:
-            ut.append([round(t) if abs(t - round(t)) < .05 else round(t, 1) for xy in p.simplify(.7).exterior.coords[:-1] for t in xy])
+            ut.append([round(t) if abs(t - round(t)) < .05 else round(t, 1) for xy in orient(p.simplify(.7)).exterior.coords[:-1] for t in xy])
     return ut
 
 

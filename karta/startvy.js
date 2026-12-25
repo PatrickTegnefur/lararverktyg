@@ -22,7 +22,7 @@ const Startvy = (() => {
   ];
   const FILTER = { alla: 'Alla', nara: 'Nära oss', varlden: 'Världen', teman: 'Teman' };
   /* Här kan jordgloben stanna: namn, longitud, latitud */
-  const PLATSER = [['Stockholm', 18, 59], ['Kilimanjaro', 37, -3], ['Mount Everest', 87, 28], ['Amazonfloden', -58, -3], ['Tokyo', 140, 36], ['Kairo', 31, 30],
+  const PLATSER = [['Stockholm', 18, 59], ['Kilimanjaro', 37, -3], ['Mount Everest', 87, 28], ['Amazonfloden', -58, -3], ['Tokyo', 139, 36], ['Kairo', 31, 30],
     ['New York', -74, 41], ['Sydney', 151, -34], ['Reykjavik', -22, 64], ['Kapstaden', 18, -34], ['Machu Picchu', -73, -13], ['Himalaya', 83, 29]];
   let filter = 'alla';
 
@@ -72,6 +72,39 @@ const Startvy = (() => {
   /* ---------- Jordgloben: snurrar fram till en plats och stannar. Går att dra, och ett klick ger en ny plats. ---------- */
   const duk = $('globduk'), RAD = Math.PI / 180, lugn = matchMedia('(prefers-reduced-motion: reduce)');
   let lon = 0, lat = 20, mal = null, bildruta = 0;
+  /* Landytan klipps vid globens kant. Varje bit som syns ritas, och där landet försvinner runt kanten följs kanten
+     till nästa ställe där landet kommer fram igen. Det stämmer eftersom alla ytor i startbilder.js går motsols. */
+  function ritaLand(c, r, y, punkt) {
+    const p = [], n = y.length / 2;
+    for (let i = 0; i < n; i++) p.push(punkt(y[2 * i], y[2 * i + 1]));
+    const linje = (q, forsta) => c[forsta ? 'moveTo' : 'lineTo'](q[0] * r, q[1] * r);
+    const gomd = p.findIndex(q => q[2] <= 0);
+    if (gomd < 0) { p.forEach((q, i) => linje(q, !i)); return c.closePath(); }
+    const kant = (a, b) => {       // där sträckan mellan a och b korsar globens kant
+      const t = a[2] / (a[2] - b[2]), x = a[0] + t * (b[0] - a[0]), z = a[1] + t * (b[1] - a[1]), l = Math.hypot(x, z) || 1;
+      return [x / l, z / l, 0];
+    };
+    const bitar = [];
+    for (let i = 0, bit = null; i < n; i++) {
+      const a = p[(gomd + i) % n], b = p[(gomd + i + 1) % n];
+      if (a[2] <= 0 && b[2] > 0) bitar.push(bit = [kant(a, b), b]);
+      else if (a[2] > 0) bit.push(b[2] > 0 ? b : kant(a, b));
+    }
+    const vinkel = q => Math.atan2(q[1], q[0]), kvar = new Set(bitar);
+    for (const forsta of bitar) {
+      if (!kvar.has(forsta)) continue;
+      for (let bit = forsta, start = true; ; start = false) {
+        bit.forEach((q, i) => linje(q, start && !i));
+        kvar.delete(bit);
+        const ut = vinkel(bit[bit.length - 1]), steg = b => ((ut - vinkel(b[0])) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+        const nasta = bitar.reduce((a, b) => (steg(b) < steg(a) ? b : a));
+        c.arc(0, 0, r, ut, vinkel(nasta[0]), true);
+        if (!kvar.has(nasta)) break;
+        bit = nasta;
+      }
+      c.closePath();
+    }
+  }
   function ritaGlob() {
     const R = duk.clientWidth / 2, skala = Math.min(2, devicePixelRatio || 1), c = duk.getContext('2d'), stil = getComputedStyle(duk);
     if (!R) return;
@@ -91,17 +124,9 @@ const Startvy = (() => {
     for (let b = -60; b <= 60; b += 30) for (let l = 0, ny = true; l <= 360; l += 6) ny = linje(punkt(l, b), ny);
     c.lineWidth = 1; c.strokeStyle = farg('--glob-nat'); c.stroke();
     c.fillStyle = farg('--glob-land');
-    for (const y of STARTBILDER.glob) {
-      let syns = false;
-      c.beginPath();
-      for (let i = 0; i < y.length; i += 2) {
-        const p = punkt(y[i], y[i + 1]);
-        if (p[2] > 0) syns = true;
-        const k = p[2] > 0 ? r : 1.02 * r / Math.hypot(p[0], p[1]);     // baksidan läggs längs kanten
-        c.lineTo(p[0] * k, p[1] * k);
-      }
-      if (syns) c.fill();
-    }
+    c.beginPath();
+    for (const y of STARTBILDER.glob) ritaLand(c, r, y, punkt);
+    c.fill();
     c.restore();
     c.beginPath(); c.arc(0, 0, r, 0, 7); c.lineWidth = 3; c.strokeStyle = farg('--glob-land'); c.stroke();
     if (mal) {
