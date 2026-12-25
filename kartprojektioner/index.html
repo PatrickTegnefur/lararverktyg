@@ -1,89 +1,15 @@
 <!DOCTYPE html>
-<html lang="sv" data-profil="ad" data-stil="platt">
+<html lang="sv">
 <head>
   <meta charset="UTF-8">
   <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; connect-src 'none'; form-action 'none'; base-uri 'none'">
-  <!-- Läser tema och textstorlek innan sidan ritas. -->
-  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kartprojektioner</title>
-  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
-  <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
-  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=26">
-  <link rel="stylesheet" href="projektioner.css?v=26">
-  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <!-- Sidan har flyttat till kartAD. Allt efter # följer med, så att delade övningar öppnas som förut. -->
+  <script>location.replace('https://patricktegnefur.github.io/kartad/kartprojektioner/' + location.hash);</script>
 </head>
-<body class="pt">
-  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
-
-  <header class="pt-banner">
-    <span class="pt-banner__logo"><span class="pt-logga" aria-hidden="true"></span></span>
-    <span class="pt-banner__avdelare" aria-hidden="true"></span>
-    <h1 class="pt-banner__titel">Kartprojektioner</h1>
-    <div class="pt-banner__knappar">
-      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
-      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
-    </div>
-  </header>
-
-  <main class="pt-main projektioner">
-    <div class="pt-sidhuvud">
-      <h2>Hur stort är Grönland egentligen?</h2>
-      <p>Jorden är rund men kartan är platt. Därför blir något alltid fel på en världskarta. Här ser du vad.</p>
-    </div>
-
-    <section class="pt-kort" aria-labelledby="r-vaxla">
-      <h3 id="r-vaxla">1. Samma värld, två kartor</h3>
-      <div class="valrad">
-        <div class="pt-pillar" role="group" aria-label="Kartprojektion">
-          <button class="pt-pill" type="button" data-projektion="0" aria-pressed="true">Mercator</button>
-          <button class="pt-pill" type="button" data-projektion="1" aria-pressed="false">Equal Earth</button>
-        </div>
-        <label class="kryss"><input type="checkbox" id="cirklar"> Visa cirklar som är lika stora i verkligheten</label>
-      </div>
-      <svg class="varld" id="varld" viewBox="0 0 1000 745" role="img" aria-label="Världskarta med Grönland och Afrika markerade"></svg>
-      <p class="besked" id="om-projektion" role="status"></p>
-    </section>
-
-    <section class="pt-kort" aria-labelledby="r-dra">
-      <h3 id="r-dra">2. Dra ett land över kartan</h3>
-      <p>Det här är Mercators karta. Dra landet mot ekvatorn och se vad som händer, eller tryck där du vill lägga det.</p>
-      <div class="pt-pillar" id="lander" role="group" aria-label="Välj land"></div>
-      <svg class="varld" id="dra" viewBox="0 0 1000 745"></svg>
-      <p class="besked" id="om-land" role="status"></p>
-      <div class="pt-knapprad">
-        <button class="pt-knapp" type="button" id="till-ekvatorn">Till ekvatorn</button>
-        <button class="pt-knapp pt-knapp--sekundar" type="button" id="hem">Tillbaka hem</button>
-      </div>
-    </section>
-
-    <section class="pt-kort" aria-labelledby="r-quiz">
-      <div class="pt-rad"><h3 id="r-quiz">3. Vilket är störst på riktigt?</h3><p class="pt-num" id="raknare"></p></div>
-      <p id="quizfraga">Så här ser de ut på Mercators karta. Tryck på det du tror är störst i verkligheten.</p>
-      <div class="par" id="par"></div>
-      <p class="pt-feedback" id="svar" role="status"></p>
-      <div class="pt-knapprad"><button class="pt-knapp" type="button" id="nasta" hidden></button></div>
-    </section>
-
-    <section class="pt-kort" aria-labelledby="r-varfor">
-      <h3 id="r-varfor">Varför ser kartorna olika ut?</h3>
-      <p><b>Mercator</b> gjordes 1569 för sjöfarten. En rak linje på kartan är en rak kompasskurs, och formerna stämmer på nära håll. Priset är att allt nära polerna blir alldeles för stort.</p>
-      <p><b>Equal Earth</b> kom 2018 och är ytriktig. Alla länder har rätt storlek jämfört med varandra. Priset är att formerna blir lite tillplattade eller utdragna.</p>
-      <p>I september 2026 röstade FN för en resolution som uppmuntrar länder att använda ytriktiga kartor. Equal Earth nämns särskilt.</p>
-      <p><b>Fundera på:</b> Vilka länder ser viktiga ut på Mercators karta? Kan en karta påverka hur vi tänker om världen?</p>
-    </section>
-    <p class="pt-muted kalla">Kartdata: Natural Earth. Ytorna är beräknade ur kartdatan och avrundade.</p>
-  </main>
-
-  <footer class="pt-sidfot">
-    <span>Skapad av Patrick Tegnefur</span>
-    <img class="pt-sidfot__skola bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
-    <img class="pt-sidfot__skola bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
-  </footer>
-
-  <script src="varlden.js?v=26"></script>
-  <script src="projektioner.js?v=26"></script>
+<body>
+  <p>Sidan har flyttat till <a href="https://patricktegnefur.github.io/kartad/kartprojektioner/">kartAD</a>.</p>
 </body>
 </html>
