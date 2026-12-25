@@ -9,6 +9,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `karta/` | Kartövningar: välj karta (Sverige, Norden, en världsdel eller hela världen) och till exempel landskap, städer, sjöar, länder, huvudstäder, flaggor, hav, floder eller berg, dela som länk eller skriv ut med facit |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
+| `start/` | Startsidan. `verktyg.js` är listan med alla verktyg, `temabyte.js` det animerade temabytet |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
 `app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar närvaron (`placering/?narvaro`).
@@ -21,6 +22,11 @@ Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klassli
 - Varje verktyg är en vanlig HTML-sida. Inget behöver byggas eller installeras.
 - Utseendet kommer från PT Design 2.0 (`https://patricktegnefur.github.io/brand/`).
 - `gemensamt/klasser.js` är det enda stället som läser och sparar klasser. Nya verktyg använder den i stället för att spara själva.
+
+## Startsidan
+
+Lägg till ett verktyg genom att kopiera ett block i `start/verktyg.js`. Verktyg i andra repon får sin adress i `SIDOR` överst i filen.
+Fågeln i bannern byter tema. Bläck och stänk växlar slumpvis, och skolans färger kommer ungefär var tionde gång (`valjEffekt` i `start/temabyte.js`).
 
 ## Kartövningar
 
