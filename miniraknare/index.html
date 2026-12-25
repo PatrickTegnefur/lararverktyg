@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Miniräknare</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=16">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="miniraknare.css?v=16">
+</head>
+<body class="pt">
+  <div class="pt-bubblor" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <img class="bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Till alla lärarverktyg">
+      <img class="bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Till alla lärarverktyg">
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Miniräknare</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <div class="raknarsida">
+      <div class="plats" id="plats">
+        <section class="raknare" id="raknare" aria-label="Miniräknare">
+          <div class="fonster">
+            <div class="uttryck" id="uttryck"></div>
+            <div class="svar" id="svar" role="status"></div>
+            <button class="fallknapp" type="button" id="dolj"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+          </div>
+          <div class="knappar">
+            <button type="button" data-gor="rensa" class="hjalp" aria-label="Rensa">C</button>
+            <button type="button" data-gor="(" class="hjalp" aria-label="Vänsterparentes">(</button>
+            <button type="button" data-gor=")" class="hjalp" aria-label="Högerparentes">)</button>
+            <button type="button" data-gor="radera" class="hjalp" aria-label="Radera sista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/></svg></button>
+            <button type="button" data-gor="²" class="hjalp" aria-label="Upphöjt till två">x²</button>
+            <button type="button" data-gor="√" class="hjalp" aria-label="Roten ur">√</button>
+            <button type="button" data-gor="±" class="hjalp" aria-label="Byt tecken">±</button>
+            <button type="button" data-gor="÷" class="op" aria-label="Dividerat med">÷</button>
+            <button type="button" data-gor="7">7</button>
+            <button type="button" data-gor="8">8</button>
+            <button type="button" data-gor="9">9</button>
+            <button type="button" data-gor="·" class="op" aria-label="Gånger">·</button>
+            <button type="button" data-gor="4">4</button>
+            <button type="button" data-gor="5">5</button>
+            <button type="button" data-gor="6">6</button>
+            <button type="button" data-gor="−" class="op" aria-label="Minus">−</button>
+            <button type="button" data-gor="1">1</button>
+            <button type="button" data-gor="2">2</button>
+            <button type="button" data-gor="3">3</button>
+            <button type="button" data-gor="+" class="op" aria-label="Plus">+</button>
+            <button type="button" data-gor="0" class="bred">0</button>
+            <button type="button" data-gor="," aria-label="Decimalkomma">,</button>
+            <button type="button" data-gor="=" class="lika" aria-label="Lika med">=</button>
+          </div>
+        </section>
+        <div class="pt-kort" id="borta" hidden>
+          <p>Räknaren ligger i det lilla fönstret. Låt den här fliken vara öppen.</p>
+          <button class="pt-knapp" type="button" id="tillbaka">Hämta tillbaka den</button>
+        </div>
+      </div>
+
+      <aside class="pt-kort sidan">
+        <div class="block">
+          <div class="rubrikrad"><h2>Tidigare uträkningar</h2><button class="pt-knapp pt-knapp--diskret pt-knapp--liten" type="button" id="toem">Töm</button></div>
+          <p class="pt-muted" id="tom">Här hamnar uträkningarna när du trycker på =.</p>
+          <p class="pt-muted bara-sida" id="historiktext">Tryck på uttrycket för att ändra i det, eller på svaret för att räkna vidare med det.</p>
+          <ul class="historik" id="historik"></ul>
+        </div>
+        <div class="block bara-sida">
+          <h2>Visning</h2>
+          <label class="kryss"><input type="checkbox" id="decimaler"> Fler decimaler (15 i stället för 7)</label>
+          <p id="popuptext">Det lilla fönstret lägger sig ovanpå andra program, till exempel PowerPoint. Tavelläget fyller hela skärmen.</p>
+          <div class="pt-rad">
+            <button class="pt-knapp" type="button" id="popup">Öppna litet fönster</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="tavla">Tavelläge</button>
+          </div>
+        </div>
+        <details class="block bara-sida">
+          <summary>Snabbtangenter</summary>
+          <dl class="tangenter">
+            <dt><kbd>Enter</kbd></dt><dd>Lika med, en gång till upprepar sista steget</dd>
+            <dt><kbd>*</kbd> <kbd>/</kbd></dt><dd>Gånger och dividerat med</dd>
+            <dt><kbd>K</kbd> <kbd>R</kbd></dt><dd>Kvadrat (x²) och roten ur</dd>
+            <dt><kbd>N</kbd></dt><dd>Byt tecken</dd>
+            <dt><kbd>Esc</kbd> <kbd>C</kbd></dt><dd>Rensa</dd>
+            <dt><kbd>D</kbd></dt><dd>Fler decimaler</dd>
+            <dt><kbd>H</kbd></dt><dd>Dölj eller visa knapparna</dd>
+            <dt><kbd>L</kbd> <kbd>T</kbd></dt><dd>Litet fönster och tavelläge</dd>
+          </dl>
+        </details>
+        <button class="pt-knapp pt-knapp--sekundar" type="button" id="avsluta">Avsluta tavelläge</button>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="pt-sidfot">
+    <img src="https://patricktegnefur.github.io/brand/logos/pt-logo-bla.png" alt=""> Skapad av Patrick Tegnefur
+  </footer>
+<script src="rakna.js?v=16"></script>
+<script src="miniraknare.js?v=16"></script>
+</body>
+</html>
