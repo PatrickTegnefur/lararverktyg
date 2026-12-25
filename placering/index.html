@@ -12,9 +12,9 @@
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=19">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=21">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
-  <link rel="stylesheet" href="placering.css?v=19">
+  <link rel="stylesheet" href="placering.css?v=21">
   <style id="sidformat"></style>
 </head>
 <body class="pt">
@@ -37,19 +37,32 @@
     <div class="pt-pillar" id="flikar" role="group" aria-label="Del av verktyget"></div>
     <label for="klass">Klass <select class="falt" id="klass"></select></label>
     <label for="rumval" id="salval">Sal <select class="falt" id="rumval"></select></label>
+    <button class="pt-pill" type="button" id="prov" aria-pressed="false" title="En egen möblering och placering vid prov">Vid prov</button>
     <a class="pt-knapp pt-knapp--sekundar" href="../klasser/">Klasslistor</a>
   </div>
 
   <section id="vy-regler" hidden>
+    <div class="pt-kort" id="r-dolt">
+      <h2>Reglerna är dolda</h2>
+      <p>Öppna dem bara när inga elever kan se skärmen. De döljs igen när du laddar om sidan eller visar placeringen för klassen.</p>
+      <button class="pt-knapp" type="button" id="r-oppna" style="margin-top:12px">Visa reglerna</button>
+    </div>
+    <div id="r-inne" hidden>
     <div class="pt-kort" style="margin-bottom:20px">
-      <h2>Ny regel</h2>
+      <div class="pt-rad" style="justify-content:space-between"><h2>Ny regel</h2><button class="pt-pill" type="button" id="r-dolj">Dölj reglerna</button></div>
       <div id="r-ny"></div>
       <p class="pt-muted" style="margin:12px 0 0">"Bredvid" är bänken intill. "Nära" är även bänkarna framför, bakom och på andra sidan gången. "I samma grupp" är de fyra som arbetar ihop: rad 1 med rad 2, rad 3 med rad 4. Regler mellan två elever gäller åt båda håll.</p>
+    </div>
+    <div class="pt-kort" style="margin-bottom:20px">
+      <h2>Vid prov</h2>
+      <p class="pt-muted">Ge eleverna en siffra från 1 till 5 i listan nedanför. Du bestämmer vad den betyder. Siffrorna används bara när Vid prov är valt, och syns aldrig för klassen, på utskrifter eller i Excel-filer. Regler om att två elever ska sitta ihop gäller inte vid prov.</p>
+      <div id="r-prov"></div>
     </div>
     <div class="pt-kort">
       <div class="pt-rad" style="justify-content:space-between"><div class="pt-pillar" id="r-filter" role="group" aria-label="Visa elever"></div>
       <label class="kryss"><input type="checkbox" id="r-varva"> Blanda helst flickor och pojkar i bänkparen</label></div>
       <ul id="r-lista" class="regellista"></ul>
+    </div>
     </div>
   </section>
 
@@ -89,12 +102,12 @@
     <img class="pt-sidfot__skola bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
     <img class="pt-sidfot__skola bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
   </footer>
-<script src="../gemensamt/demo.js?v=19"></script>
-<script src="../gemensamt/klasser.js?v=19"></script>
-<script src="../gemensamt/excel.js?v=19"></script>
-<script src="regler.js?v=19"></script>
-<script src="utskrift.js?v=19"></script>
-<script src="rum.js?v=19"></script>
-<script src="placering.js?v=19"></script>
+<script src="../gemensamt/demo.js?v=21"></script>
+<script src="../gemensamt/klasser.js?v=21"></script>
+<script src="../gemensamt/excel.js?v=21"></script>
+<script src="regler.js?v=21"></script>
+<script src="utskrift.js?v=21"></script>
+<script src="rum.js?v=21"></script>
+<script src="placering.js?v=21"></script>
 </body>
 </html>
