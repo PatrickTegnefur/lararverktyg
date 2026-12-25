@@ -22,7 +22,7 @@ const Demo = (() => {
     ].map(([a, niva, vad, x], i) => regel(a, niva, vad, x, i + 1));
     const halva = (nr, fran, till) => ({ id: 'demo7-g' + nr, namn: '7A grupp ' + nr, av: 'demo7', idn: k7.elever.slice(fran, till).map(e => e.id) });
     minne.setItem('lv-klasser', JSON.stringify([k7, k8, halva(1, 0, 13), halva(2, 13)]));
-    minne.setItem('lv-placering', JSON.stringify({ regler: { demo7: regler }, varva: { demo7: true, demo8: true } }));
+    minne.setItem('lv-placering', JSON.stringify({ regler: { demo7: regler }, varva: { demo7: true, demo8: true }, siffror: Object.fromEntries([k7, k8].map(k => [k.id, Object.fromEntries(k.elever.map((e, i) => [e.id, [3, 1, 4, 2, 5, 3, 2][(i * 3) % 7]]))])) }));
   }
 
   function avsluta() {

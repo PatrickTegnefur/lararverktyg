@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const FLIKAR = { placering: 'Placering', narvaro: 'Närvaro', regler: 'Regler', klassrum: 'Klassrum', utskrift: 'Skriv ut' };
-  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, ok: {}, sparade: {}, forslag: {}, utskrift: {}, nyplats: false, grupper: true };   // det som sparas
+  const TOM = { rumId: '', rum: [], plats: {}, las: {}, regler: {}, varva: {}, siffror: {}, prov: {}, ok: {}, sparade: {}, forslag: {}, utskrift: {}, nyplats: false, grupper: true };   // det som sparas
   let S, sparat = '', lista = null;
 
   const attSpara = () => JSON.stringify(Object.fromEntries(Object.keys(TOM).map(k => [k, S[k]])));
@@ -42,7 +42,9 @@
   window.addEventListener('storage', e => { if (e.storageArea === Klasser.MINNE && e.key === Klasser.PLACERING) { Rum.glomHistorik(); hamta(); rita(); } });   // ändrat i en annan flik
 
   const app = { S: () => S, satt: x => S = x, elever, esc, rita, spara, parNamn, grannarForut, klassnamn: () => Klasser.aktiv()?.namn || '', minns: () => Rum.minns() };
-  hamta(); S.klass = Klasser.aktiv()?.id || ''; S.rot = Klasser.klassAv(S.klass);
+  hamta(); S.rumId = S.rum.find(r => r.id === S.rumId).provAv || S.rumId;          // sidan öppnas alltid med den ordinarie placeringen
+  if (!S.rum.some(r => r.id === S.rumId)) S.rumId = S.rum[0].id;
+  S.klass = Klasser.aktiv()?.id || ''; S.rot = Klasser.klassAv(S.klass);
   if (new URLSearchParams(location.search).has('narvaro')) { S.flik = 'narvaro'; valjRum(S.klass); }   // länken som slutar på ?narvaro
   Regler.start(app); Utskrift.start(app); Rum.start(app); rita();
   if (Demo.pa && !Object.keys(S.plats[S.rumId + '|' + S.klass] || {}).length) { $('slumpa').click(); Rum.glomHistorik(); rita(); }

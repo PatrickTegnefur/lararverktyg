@@ -17,6 +17,8 @@ const Regler = (() => {
   const elev = id => app.elever().find(e => e.id === id);
   const lista = () => (S().regler[S().rot] ||= []);
   const giltiga = () => lista().filter(r => elev(r.a) && (!ELEV[r.vad] || elev(r.b)));
+  const provsal = () => !!S().rum.find(r => r.id === S().rumId)?.provAv;
+  const galler = () => provsal() ? giltiga().filter(r => !(ELEV[r.vad] && r.niva > 0)) : giltiga();     // vid prov behöver ingen sitta ihop
   const forElev = id => giltiga().filter(r => r.a === id || (ELEV[r.vad] && r.b === id));
   function text(r, sedd = r.a) {
     const vad = ELEV[r.vad] ? `${ELEV[r.vad]} ${elev(sedd === r.a ? r.b : r.a).namn}` : r.vad === 'rad' ? (r.fran === r.till ? `på rad ${r.fran}` : `på rad ${r.fran} till ${r.till}`) : PLATS[r.vad];
@@ -33,18 +35,39 @@ const Regler = (() => {
   function parOk(r, b, c) { const inom = r.vad === 'grupp' ? !!b.grupp && b.grupp === c.grupp : Math.hypot(b.x - c.x, b.y - c.y) < (r.vad === 'nara' ? NARA : BREDVID); return r.niva > 0 ? inom : !inom; }
   const pos = (sal, sitter) => Object.fromEntries(sal.bankar.filter(b => sitter[b.id]).map(b => [sitter[b.id].id, b]));
   function bryts(r, p, sal) { const b = p[r.a], c = p[r.b]; return ELEV[r.vad] ? !!(b && c && !parOk(r, b, c)) : !!b && platsOk(r, b, sal) === false; }
-  const avsteg = (sal, sitter) => { const p = pos(sal, sitter); return giltiga().filter(r => bryts(r, p, sal)); };
+  const avsteg = (sal, sitter) => { const p = pos(sal, sitter); return galler().filter(r => bryts(r, p, sal)); };
   function likaPar(sal, sitter) {              // bänkpar med två flickor eller två pojkar
     const g = {}; sal.bankar.forEach(b => { if (b.par) (g[b.par] ||= []).push(sitter[b.id]?.kon); });
     return Object.values(g).filter(k => ['f', 'p'].some(x => k.filter(y => y === x).length > Math.max(1, k.length / 2))).length;
   }
   function provaBank(e, b, sal, sitter) {      // hur skulle eleven ha det på den här bänken, om alla andra sitter kvar?
     const p = pos(sal, sitter); Object.keys(p).forEach(i => { if (p[i] === b) delete p[i]; }); p[e.id] = b;
-    const br = forElev(e.id).filter(r => bryts(r, p, sal)); return br.some(r => Math.abs(r.niva) === 2) ? 2 : br.length ? 1 : 0;
+    const br = galler().filter(r => (r.a === e.id || r.b === e.id) && bryts(r, p, sal)); return br.some(r => Math.abs(r.niva) === 2) ? 2 : br.length ? 1 : 0;
+  }
+
+  /* ---------- Vid prov ----------
+     Eleverna har en siffra från 1 till 5, och läraren bestämmer vad den betyder. Helst sitter olika siffror nära varandra.
+     Lärarens val för klassen: { olika: true eller false, fram: [siffror], bak: [siffror] } */
+  const siffror = () => (S().siffror[S().rot] ||= {}), provval = () => (S().prov[S().rot] ||= { olika: true, fram: [], bak: [] });
+  const SKILLNAD = [12, 6, 2, 0, 0], PROVNARA = 160;        // kostnad när siffrorna skiljer 0, 1, 2 ... och hur nära (cm) bänkarna räknas som grannar
+  function provmodell(sal, alla) {
+    const B = sal.bankar, val = provval(), s = alla.map(e => siffror()[e.id] || 0), nara = [];
+    const egen = alla.map(e => giltiga().some(r => r.a === e.id && !ELEV[r.vad] && (r.niva > 0 || ['fram', 'bak', 'rad'].includes(r.vad))));   // en egen regel om platsen går före
+    B.forEach((a, i) => B.forEach((b, j) => { const l = Math.hypot(a.x - b.x, a.y - b.y); if (j > i && l < NARA) nara.push([i, j, l < PROVNARA ? 1 : .5]); }));
+    return vem => {
+      let k = 0;
+      if (val.olika) for (const [x, y, w] of nara) { const a = s[vem[x]], b = s[vem[y]]; if (a && b) k += SKILLNAD[Math.abs(a - b)] * w; }
+      if (val.fram.length || val.bak.length) vem.forEach((n, i) => { if (n < 0 || !s[n] || egen[n]) return; if (val.fram.includes(s[n])) k += 40 * (B[i].rad - 1); else if (val.bak.includes(s[n])) k += 40 * (sal.rader - B[i].rad); });
+      return k;
+    };
+  }
+  function likaSiffror(sal, sitter) {          // grannar som har samma siffra
+    const B = sal.bankar.filter(b => siffror()[sitter[b.id]?.id]), s = b => siffror()[sitter[b.id].id]; let n = 0;
+    if (provval().olika) B.forEach((a, i) => B.forEach((b, j) => { if (j > i && s(a) === s(b) && Math.hypot(a.x - b.x, a.y - b.y) < PROVNARA) n++; })); return n;
   }
 
   /* Vad en placering kostar. alla[n] är eleverna, vem[bänk] = n eller -1, var_[n] = bänk. */
-  function modell(sal, alla, regler, nu) {
+  function modell(sal, alla, regler, nu, prov) {
     const B = sal.bankar, nr = new Map(alla.map((e, i) => [e.id, i]));
     const reg = regler.filter(r => nr.has(r.a) && (!ELEV[r.vad] || nr.has(r.b))).map(r => {
       const pris = Math.abs(r.niva) === 2 ? 200 : 20;
@@ -55,7 +78,7 @@ const Regler = (() => {
     if (nu) parvis.forEach(([x, y]) => { const a = nu[B[x].id], b = nu[B[y].id]; if (a && b) forut.add(app.parNamn(a, b)); });   // alla får ny plats: helst också ny granne
     return {
       regler: var_ => { let k = 0; for (const r of reg) if (r.ok ? !r.ok[var_[r.a]] : !r.m[var_[r.a]][var_[r.b]]) k += r.pris; return k; },
-      par: vem => {
+      par: prov ? provmodell(sal, alla) : vem => {        // vid prov räknas siffrorna i stället för bänkkamrater
         let k = 0;
         for (const [x, y] of parvis) {
           const a = vem[x], b = vem[y];
@@ -72,8 +95,8 @@ const Regler = (() => {
   /* Rätta med få flyttar: byt plats på två i taget och gå vidare med de 40 bästa förslagen, högst sex byten.
      Regler väger tyngst, sedan antalet elever som får flytta och sist bänkkamraterna. Låsta elever sitter kvar.
      godkanda = regler som läraren har godkänt att placeringen bryter mot. */
-  function ratta(sal, plats, lasta, godkanda) {
-    const B = sal.bankar, alla = app.elever().filter(e => B.some(b => plats[b.id] === e.id)), m = modell(sal, alla, giltiga().filter(r => !godkanda.includes(r.id)));
+  function ratta(sal, plats, lasta, godkanda, prov) {
+    const B = sal.bankar, alla = app.elever().filter(e => B.some(b => plats[b.id] === e.id)), m = modell(sal, alla, galler().filter(r => !godkanda.includes(r.id)), null, prov);
     const start = B.map(b => alla.findIndex(e => e.id === plats[b.id])), fria = B.map((_, i) => i).filter(i => start[i] < 0 || lasta[alla[start[i]].id] !== B[i].id);
     const prova = vem => { const var_ = []; let flytt = 0; vem.forEach((n, i) => { if (n >= 0) { var_[n] = i; if (start[i] !== n) flytt++; } }); const r = m.regler(var_); return { vem, r, flytt, k: r + flytt * 2 + m.par(vem) * .1 }; };
     let bast = prova(start), lage = [bast], stilla = 0; const sett = new Set([start.join()]);
@@ -93,14 +116,14 @@ const Regler = (() => {
 
   /* Hitta en så bra placering som möjligt. Börja slumpmässigt och byt plats på två i taget.
      Varje avsteg kostar poäng: måste 200, helst 20, samma granne som förut 8, ensam i ett par 5, två lika i ett par 3, samma bänk som nu 100 (bara när alla ska få ny plats). I början godtas även sämre byten, mot slutet bara bättre. */
-  function placera(sal, lasta, nyplats, nu) {  // alla får en plats, även de som är borta i dag
+  function placera(sal, lasta, nyplats, nu, prov) {  // alla får en plats, även de som är borta i dag
     const blanda = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const har = app.elever(), fast = {}, B = sal.bankar;
     har.forEach(e => { const i = B.findIndex(b => b.id === lasta[e.id]); if (i >= 0) fast[i] = e; });
     const lediga = B.map((_, i) => i).filter(i => !fast[i]);
     let kvar = blanda(har.filter(e => !Object.values(fast).includes(e))).sort((a, b) => (forElev(b.id).length > 0) - (forElev(a.id).length > 0));
     const utan = Math.max(0, kvar.length - lediga.length); kvar = kvar.slice(0, lediga.length);
-    const alla = [...Object.values(fast), ...kvar], m = modell(sal, alla, giltiga(), nyplats ? nu : null);
+    const alla = [...Object.values(fast), ...kvar], m = modell(sal, alla, galler(), nyplats ? nu : null, prov);
     const plats0 = new Map(alla.map((e, i) => [e.id, i])), fram = new Set([...lediga].sort((a, b) => B[a].rad - B[b].rad).slice(0, kvar.length)), nf = alla.length - kvar.length;
     const forr = nyplats ? alla.map((e, i) => i < nf ? -1 : B.findIndex(b => nu[b.id] === e.id)) : [];      // bänken eleven har nu
     const kostnad = (vem, var_) => {
@@ -157,20 +180,33 @@ const Regler = (() => {
 
   function rita() {
     if (S().flik !== 'regler') return;
+    $('r-dolt').hidden = S().oppet; $('r-inne').hidden = !S().oppet;
+    if (!S().oppet) { ['r-ny', 'r-lista', 'r-prov'].forEach(id => $(id).innerHTML = ''); return; }     // reglerna finns inte ens på sidan förrän läraren öppnar dem
+    const pv = provval(), knappar = (del, namn) => `<div class="sifferrad"><span id="r-${del}">${namn}</span><div role="group" aria-labelledby="r-${del}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="siffra" data-prov="${del}" data-n="${n}" aria-pressed="${pv[del].includes(n)}">${n}</button>`).join('')}</div></div>`;
+    $('r-prov').innerHTML = `<label class="kryss"><input type="checkbox" id="r-olika" ${pv.olika ? 'checked' : ''}> Olika siffror nära varandra, samma siffra långt ifrån</label>${knappar('fram', 'Samla långt fram')}${knappar('bak', 'Samla långt bak')}`;
     const esc = app.esc, alla = app.elever(), med = alla.filter(e => forElev(e.id).length), utanKon = alla.filter(e => !e.kon);
     if (filter === 'kon' && !utanKon.length) filter = 'alla';
     const visa = filter === 'med' ? med : filter === 'kon' ? utanKon : alla;
     $('r-ny').innerHTML = byggare();
     $('r-filter').innerHTML = [['alla', `Alla ${alla.length}`], ['med', `Med regler ${med.length}`], ...(utanKon.length ? [['kon', `Utan flicka/pojke ${utanKon.length}`]] : [])].map(([v, t]) => `<button class="pt-pill" type="button" data-f="${v}" aria-pressed="${v === filter}">${t}</button>`).join('');
     $('r-varva').checked = !!S().varva[S().rot];
-    $('r-lista').innerHTML = visa.map(e => `<li><button type="button" class="namnknapp" data-valj="${e.id}" title="Skriv en regel för ${esc(e.namn)}">${esc(e.namn)}</button><select class="falt" data-kon="${e.id}" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(KON).map(([v, t]) => val(v, t, e.kon || '')).join('')}</select><div class="brickor">${brickor(e.id)}</div></li>`).join('') || '<li class="pt-muted">Ingen elev har någon regel än.</li>';
+    $('r-lista').innerHTML = visa.map(e => `<li><button type="button" class="namnknapp" data-valj="${e.id}" title="Skriv en regel för ${esc(e.namn)}">${esc(e.namn)}</button><select class="falt" data-kon="${e.id}" aria-label="Flicka eller pojke, ${esc(e.namn)}">${Object.entries(KON).map(([v, t]) => val(v, t, e.kon || '')).join('')}</select><select class="falt" data-siffra="${e.id}" aria-label="Siffra vid prov, ${esc(e.namn)}">${val('', 'Siffra', siffror()[e.id] || '')}${[1, 2, 3, 4, 5].map(n => val(n, n, siffror()[e.id] || '')).join('')}</select><div class="brickor">${brickor(e.id)}</div></li>`).join('') || '<li class="pt-muted">Ingen elev har någon regel än.</li>';
   }
   function start(a) {
     app = a; koppla($('r-ny'), app.rita); koppla($('r-lista'), app.rita);
+    $('r-oppna').onclick = () => { S().oppet = true; app.rita(); };
+    $('r-dolj').onclick = () => { S().oppet = false; app.rita(); };
+    $('r-lista').addEventListener('change', e => { const id = e.target.dataset.siffra; if (!elev(id)) return; app.minns(); if (e.target.value) siffror()[id] = +e.target.value; else delete siffror()[id]; app.rita(); $('r-lista').querySelector(`[data-siffra="${id}"]`)?.focus(); });
+    $('r-prov').addEventListener('change', e => { if (e.target.id === 'r-olika') { app.minns(); provval().olika = e.target.checked; app.rita(); $('r-olika').focus(); } });
+    $('r-prov').addEventListener('click', e => {
+      const b = e.target.closest('[data-prov]'); if (!b) return; app.minns();
+      const n = +b.dataset.n, del = b.dataset.prov, v = provval(), hade = v[del].includes(n); ['fram', 'bak'].forEach(d => v[d] = v[d].filter(x => x !== n)); if (!hade) v[del].push(n);   // en siffra kan bara samlas på ett ställe
+      app.rita(); $('r-prov').querySelector(`[data-prov="${del}"][data-n="${n}"]`).focus();
+    });
     $('r-filter').onclick = e => { const b = e.target.closest('button'); if (b) { filter = b.dataset.f; rita(); } };
     $('r-varva').onchange = e => { app.minns(); S().varva[S().rot] = e.target.checked; app.rita(); };
     $('r-lista').addEventListener('change', e => { const id = e.target.dataset.kon; if (elev(id)) { Klasser.andraElev(S().klass, id, { kon: e.target.value }); $('r-lista').querySelector(`[data-kon="${id}"]`)?.focus(); } });
     $('r-lista').addEventListener('click', e => { const b = e.target.closest('[data-valj]'); if (b) { ny.a = b.dataset.valj; rita(); $('r-ny').scrollIntoView({ block: 'center' }); $('r-ny').querySelector('[data-r="niva"]').focus({ preventScroll: true }); } });
   }
-  return { start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, ratta, finns: () => giltiga().length > 0, arElev: r => !!ELEV[r.vad] };
+  return { start, rita, valj: id => { ny.a = id; filter = 'alla'; }, text, forElev, avsteg, likaPar, provaBank, placera, ratta, likaSiffror, siffra: id => siffror()[id], harSiffror: () => app.elever().some(e => siffror()[e.id]), finns: () => giltiga().length > 0, arElev: r => !!ELEV[r.vad] };
 })();
