@@ -12,7 +12,8 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg, `temabyte.js` det animerade temabytet |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
-`app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar närvaron (`placering/?narvaro`).
+`app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar startsidan. Högerklicka på ikonen i Aktivitetsfältet för att gå direkt till Närvaro.
+Appikonen är PT-loggan (`gemensamt/pt-ikon-*.png`). iPhone använder `pt-ikon-180.png`, och bänkikonen (`ikon-192.png`) hör till genvägarna.
 Närvaron gäller bara samma dag och sparas utan historik.
 
 Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klasslistor med kryssrutor och bilder.
