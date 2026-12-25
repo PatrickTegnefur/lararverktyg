@@ -4,7 +4,7 @@
 const SIDOR = {
   larare:  '',
   begrepp: 'https://patricktegnefur.github.io/begreppad/',
-  kartor:  'https://patricktegnefur.github.io/kartad/'
+  kartor:  'https://patricktegnefur.github.io/adlas/'
 };
 
 const GRUPPER = [
@@ -16,7 +16,7 @@ const GRUPPER = [
   ] },
   { id: 'undervisning', namn: 'Undervisning', farg: 'lila', verktyg: [
     { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
-    { namn: 'kartAD', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
+    { namn: 'ADlas', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
     { namn: 'begreppAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Korsord, quiz och memory' }
   ] }
 ];
