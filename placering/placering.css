@@ -90,6 +90,11 @@
 .tva.stort { grid-template-columns: minmax(0, 1fr); }
 .visning .pt-main { max-width: none; padding-top: 16px; } .visning .flikar, .visning .pt-banner, .visning .pt-sidfot { display: none; }
 .avsteg + .sparade { margin-top: 0; padding-top: 0; border-top: 0; }
+.regelkort { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; margin-bottom: 20px; align-items: start; }
+.markrad { display: grid; grid-template-columns: minmax(0, 1fr) 92px 44px; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); } .markrad input { grid-column: 1 / 3; } .markrad .bort { grid-column: 3; grid-row: 1; } .markrad [data-m="verkan"] { grid-column: 1; }
+#r-marken > .pt-knapp, #r-onskemal .mening, #r-prov { margin-top: 12px; }
+.marke { min-height: 36px; padding: 4px 12px; border: 1px dashed #8A869A; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; } .marke[aria-pressed="true"] { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); }
+.onskelista { list-style: none; margin: 12px 0 0; padding: 0; } .onskelista li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); } .onskelista span { flex: 1; } .onskelista small { display: block; color: var(--muted); } .onskelista .emot { color: var(--rod-djup, #C42C1A); }
 .sifferrad { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; } .sifferrad > span { width: 150px; } .sifferrad > div { display: flex; gap: 6px; }
 .siffra { width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-weight: 500; cursor: pointer; } .siffra[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .provsiffra circle { fill: #100E28; } .sal .provsiffra text { fill: #fff; }

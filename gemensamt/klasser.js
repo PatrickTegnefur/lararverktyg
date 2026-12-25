@@ -62,7 +62,7 @@ const Klasser = (() => {
 
   function taBort(id) {                        // tar även bort klassens grupper, regler och placeringar
     const bort = ra().filter(k => k.id === id || k.av === id).map(k => k.id), p = las(PLACERING, null);
-    if (p) { for (const del of ['regler', 'varva', 'siffror', 'prov', 'sparade', 'plats', 'las', 'ok', 'forslag']) for (const n of Object.keys(p[del] || {})) if (bort.includes(n.split('|').at(-1))) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
+    if (p) { for (const del of ['regler', 'varva', 'siffror', 'prov', 'marken', 'onskemal', 'sparade', 'plats', 'las', 'ok', 'forslag']) for (const n of Object.keys(p[del] || {})) if (bort.includes(n.split('|').at(-1))) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
     skriv(NYCKEL.klasser, ra().filter(k => !bort.includes(k.id)));
   }
   const bytNamn = (id, namn) => andra(id, k => k.namn = namn);
@@ -168,6 +168,8 @@ const Klasser = (() => {
       prov: varje(p.prov, v => ({ olika: v?.olika !== false, fram: lista(v?.fram).filter(Number.isInteger), bak: lista(v?.bak).filter(Number.isInteger) })), ok: varje(p.ok, v => lista(v).filter(Number.isFinite)),
       regler: varje(p.regler, v => lista(v).filter(r => tal(r?.id) && arId(r.a) && [2, 1, -1, -2].includes(r.niva)
         && (['bredvid', 'nara', 'grupp'].includes(r.vad) ? arId(r.b) : r.vad === 'rad' ? tal(r.fran, r.till) : ['fram', 'bak', 'kateder', 'fonster', 'dorr'].includes(r.vad)))),
+      marken: varje(p.marken, v => lista(v).filter(m => tal(m?.id) && typeof m.namn === 'string' && typeof m.verkan === 'string').map(m => ({ id: m.id, namn: m.namn.slice(0, 20), verkan: m.verkan, alltid: !!m.alltid, elever: lista(m.elever).filter(arId) }))),
+      onskemal: varje(p.onskemal, v => lista(v).filter(o => tal(o?.id) && arId(o.a) && (['bredvid', 'nara', 'grupp'].includes(o.vad) ? arId(o.b) : ['fram', 'bak', 'kateder', 'fonster', 'dorr'].includes(o.vad))).map(o => ({ id: o.id, a: o.a, vad: o.vad, ...(o.b ? { b: o.b } : {}), ok: !!o.ok }))),
       forslag: Object.fromEntries(Object.entries(objekt(p.forslag)).filter(([, v]) => /^\d{4}-\d\d-\d\d$/.test(v?.datum)).map(([k, v]) => [k, { datum: v.datum, grupper: lista(v.grupper).map(g => lista(g).map(par => lista(par).filter(arId))) }])),
       sparade: varje(p.sparade, v => lista(v).filter(q => arId(q?.id) && /^\d{4}-\d\d-\d\d$/.test(q.datum) && arId(q.rumId)).map(q => ({ ...q, plats: idn(q.plats), las: idn(q.las), par: lista(q.par).filter(x => typeof x === 'string') })))
     };
@@ -177,7 +179,7 @@ const Klasser = (() => {
     klasser.forEach(k => { const i = lista.findIndex(x => x.id === k.id); i >= 0 ? lista[i] = k : lista.push(k); });
     if (placering) {
       const nu = las(PLACERING, {}), ihop = { ...nu };
-      for (const del of ['regler', 'varva', 'siffror', 'prov', 'sparade', 'plats', 'las', 'ok', 'forslag']) ihop[del] = { ...nu[del], ...placering[del] };
+      for (const del of ['regler', 'varva', 'siffror', 'prov', 'marken', 'onskemal', 'sparade', 'plats', 'las', 'ok', 'forslag']) ihop[del] = { ...nu[del], ...placering[del] };
       ihop.rum = [...(nu.rum || []).filter(r => !placering.rum.some(x => x.id === r.id)), ...placering.rum];
       MINNE.setItem(PLACERING, JSON.stringify(ihop));
     }
