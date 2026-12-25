@@ -1,0 +1,32 @@
+/* Alla verktyg på startsidan. Ett nytt verktyg = ett nytt block i listan.
+   Adresser till andra repon står på ETT ställe, så att ett byte av domän bara ändras här.
+   larare är tom, eftersom de verktygen ligger i mapparna bredvid den här sidan. */
+const SIDOR = {
+  larare:  '',
+  begrepp: 'https://patricktegnefur.github.io/begreppad/'
+};
+
+const GRUPPER = [
+  { id: 'klassen', namn: 'Klassen', farg: 'bla', elever: true, verktyg: [
+    { namn: 'Klasslistor', ikon: 'lista', lank: SIDOR.larare + 'klasser/', kort: 'Lägg in klassen en gång' },
+    { namn: 'Placering', ikon: 'bankar', lank: SIDOR.larare + 'placering/', kort: 'Sal, regler och utskrift',
+      genvag: { namn: 'Närvaro i dag', lank: SIDOR.larare + 'placering/?narvaro' } },
+    { namn: 'Namnplockare', ikon: 'burk', lank: SIDOR.larare + 'namn/', kort: 'Även i ett litet fönster' }
+  ] },
+  { id: 'undervisning', namn: 'Undervisning', farg: 'lila', verktyg: [
+    { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
+    { namn: 'Kartövningar', ikon: 'karta', lank: SIDOR.larare + 'karta/', kort: 'Länder, städer och flaggor' },
+    { namn: 'begreppAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Korsord, quiz och memory' }
+  ] }
+];
+
+/* Ikonerna följer figurreglerna: bläcklinjer och en ljus fyllning (klassen y).
+   Delen med klassen r rör sig när man pekar på raden, och --till säger hur. */
+const IKONER = {
+  lista: '<rect class="y" x="9" y="6" width="30" height="36" rx="4"/><path class="r" style="--till: translateX(3px)" d="M22 16h10M22 24h10M22 32h10"/><path d="M15 16h1M15 24h1M15 32h1"/>',
+  bankar: '<path d="M14 7h20"/><rect class="y r" style="--till: translateY(17px)" x="5" y="15" width="17" height="10" rx="2"/><rect class="y" x="26" y="15" width="17" height="10" rx="2"/><rect class="y r" style="--till: translateY(-17px)" x="5" y="32" width="17" height="10" rx="2"/><rect class="y" x="26" y="32" width="17" height="10" rx="2"/>',
+  burk: '<path d="M19 18L15 5M30 18l5-11"/><path class="r" style="--till: translateY(-6px)" d="M25 22V4"/><path class="y" d="M11 18h26v20a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5z"/><path d="M18 30h12"/>',
+  raknare: '<rect x="9" y="5" width="30" height="38" rx="5"/><rect class="y" x="15" y="11" width="18" height="8" rx="2"/><path class="r" style="--till: scale(1.12)" d="M16 27h1M24 27h1M32 27h1M16 35h1M24 35h1M32 35h1"/>',
+  karta: '<g class="r" style="--till: scaleX(1.12)"><path class="y" d="M5 13l12-5 14 5 12-5v28l-12 5-14-5-12 5z"/><path d="M17 8v28M31 13v28"/></g>',
+  korsord: '<g class="r" style="--till: rotate(90deg)"><path class="y" d="M17 5h14v38H17z"/><path class="y" d="M5 17h38v14H5z"/><path d="M17 17h14v14H17z"/></g>'
+};
