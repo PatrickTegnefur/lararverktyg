@@ -23,6 +23,8 @@ function ritaPlatser(svg, typ, ids, lagg) {
   if (arNatur(typ)) svg.classList.add('natur', ...(arNara() ? ['nara'] : []));
   for (const p of platser) if (p.form === 'hav') lagg(p.id, svgElement('path', { class: 'havsyta', d: p.d }, svg));
   svgElement('path', { class: 'ovrigt', d: KARTA.ovriga }, svg);
+  for (const r of KARTA.ramar || []) svgElement('rect', { class: 'ram', x: r.x, y: r.y, width: r.w, height: r.h }, svg);   // Alaska och Hawaii
+  if (KARTA.ramar) svgElement('text', { class: 'ramtext', x: KARTA.ramar[0].x + 8, y: KARTA.ramar[0].y + 18 }, svg).textContent = 'Alaska och Hawaii: egen skala';
   for (const l of ytorFor(typ)) {
     if (!l.d) continue;
     const yta = svgElement('path', { class: 'land', d: l.d, 'data-land': l.id }, svg);
@@ -122,6 +124,11 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
   let v = { x: 0, y: 0, zoom: 1 };
   const knappar = document.createElement('div');
   knappar.className = 'zoom';
+  if (KARTA.ramar) {
+    const p = document.createElement('p');
+    p.textContent = 'Alaska och Hawaii visas i egen skala.';
+    knappar.append(p);
+  }
   const knapp = (text, namn, gor) => {
     const k = document.createElement('button');
     k.type = 'button'; k.textContent = text; k.setAttribute('aria-label', namn); k.title = namn;
@@ -206,7 +213,7 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     /* Prickar är små: ta den närmaste inom räckhåll i stället för att kräva en perfekt träff */
     /* Utanför Europa ligger markörerna tätt intill små länder (Palestina och Jordanien), så där räknas bara träff på själva markören */
     const iAnnatLand = KARTA.kod !== 'eu' && arLand(typ) && yta && yta.matches('.land');
-    const racka = iAnnatLand ? 0 : { stader: 24, orter: 24, hav: 12, sjoar: 12 }[typ] || 8;
+    const racka = iAnnatLand ? 0 : { stader: 24, statshuvudstader: 24, orter: 24, hav: 12, sjoar: 12 }[typ] || 8;
     let narmast = null, bast = racka * enhet;
     for (const { c, id } of punkter) {
       const d = Math.hypot(c.cx.baseVal.value - p.x, c.cy.baseVal.value - p.y);

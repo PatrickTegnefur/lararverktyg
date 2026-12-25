@@ -138,7 +138,7 @@ function nasta() {
   if (o.lage === 'skriv' || o.lage === 'flerval') {
     $('fraga').textContent = TYPER[typ].fraga;
     if (!flaggor) { vy.klass(mal, 'visa'); vy.synlig(mal); }   // för flaggor vore det en ledtråd
-    if (typ === 'stader') vy.land(mal, true);
+    if (arHuvudstad(typ)) vy.land(mal, true);
   }
   if (o.lage === 'flerval') visaSvarsval(mal);
   else if (o.lage === 'skriv') {
@@ -155,7 +155,7 @@ function hittad(text) {
   if (o.fel) o.missade.add(id);
   vy.klass(id, 'visa', false); vy.land(id, false);
   vy.visaSvar(id, 'ratt');
-  if (['stader', 'orter', 'lan'].includes(typ)) text += ` ${plats(typ, id).info}.`;
+  if (['stader', 'statshuvudstader', 'orter', 'lan'].includes(typ)) text += ` ${plats(typ, id).info}.`;
   if (o.fel && ganger < 3) {
     o.ko.splice(Math.min(3, o.ko.length), 0, id);    // kommer tillbaka om några frågor
   } else {

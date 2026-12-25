@@ -9,7 +9,9 @@ Vilka länder, hav, floder och berg som är med väljs i underlag.py.
    Landskapen kommer från https://github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data)
 3. python skapa-karta.py MAPPEN          alla kartor
    python skapa-karta.py MAPPEN af as    bara Afrika och Asien
+   python skapa-karta.py MAPPEN projektioner    världen till kartprojektioner/
 """
+import copy
 import json
 import math
 import sys
@@ -420,6 +422,65 @@ def gor_orter(blad, mapp):
     return [{"id": o["id"], "namn": o["namn"], "grupp": o["grupp"], "info": o["info"], "x": o["sx"], "y": o["sy"]} for o in orter]
 
 
+def gor_usa(blad, mapp):
+    """Delstater, deras huvudstäder och större städer. Alaska och Hawaii ritas i egna rutor."""
+    former = {f["properties"]["postal"]: shape(f["geometry"]) for f in las(mapp, "lan") if f["properties"]["adm0_a3"] == "USA"}
+    former["HI"] = former["HI"].intersection(box(-161, 18, -154, 23))        # de stora öarna
+    rutor, ramar = {}, []
+    for kod, (mitt, kanter) in blad.karta["rutor"].items():
+        eget = copy.copy(blad)
+        eget.lon0, eget.lat0 = mitt
+        v, h = [(x - blad.vanster) * blad.skala for x in kanter[:2]]
+        n, o = [(blad.upp - y) * blad.skala for y in kanter[2:]]
+        g = transform(eget.lagg_till_ratta(former[kod]), lambda p: np.array([eget.projicera(*q) for q in p]))
+        x0, y0, x1, y1 = g.bounds
+        storlek = min((h - v - 16) / (x1 - x0), (n - o - 16) / (y1 - y0))
+
+        def flytta(lon, lat, eget=eget, s=storlek, fran=((x0 + x1) / 2, (y0 + y1) / 2), till=((v + h) / 2, (n + o) / 2)):
+            x, y = eget.projicera(lon, lat)
+            return (x - fran[0]) * s + till[0], (y - fran[1]) * s + till[1]
+        rutor[kod] = flytta
+        former[kod] = make_valid(transform(eget.lagg_till_ratta(former[kod]), lambda p: np.array([flytta(*q) for q in p])))
+        ramar.append(box(v, o, h, n))
+    former = {kod: g if kod in rutor else blad.till_blad(g) for kod, g in former.items()}
+
+    # Grannländerna förenklas tillsammans med delstaterna, så att gränserna passar. De ritas inte bakom rutorna.
+    grannar = {kod: blad.till_blad(g) for kod, g in varldens_lander(mapp, "fina_lander").items() if kod in ("CAN", "MEX", "CUB", "BHS")}
+    enkla = forenkla({**former, **grannar})
+    ovriga = "".join(bana(enkla[kod].difference(unary_union(ramar))) for kod in [*grannar, "DC"])
+
+    kanda = {(f["properties"]["ADM1NAME"], f["properties"]["NAME"]): f["geometry"]["coordinates"][:2]
+             for f in las(mapp, "orter") if f["properties"]["ADM0_A3"] == "USA"}
+    engelska = {f["properties"]["postal"]: f["properties"]["name"] for f in las(mapp, "lan") if f["properties"]["adm0_a3"] == "USA"}
+
+    def prick(kod, ort, stat, grupp, namn, info):
+        x, y = rutor.get(stat, blad.projicera)(*kanda[engelska[stat], ort])
+        return {"id": kod, "namn": namn, "grupp": grupp, "info": info, "stad": namn, "sx": round(x, 1), "sy": round(y, 1)}
+
+    delstater, huvudstader, orter, namn = [], [], [], {"DC": "District of Columbia"}
+    for grupp, stater in u.DELSTATER.items():
+        for kod, (stat, ort, *svenska) in stater.items():
+            namn[kod], stad = stat, (svenska or [ort])[0]
+            plats = {"id": kod, "namn": stat, "grupp": grupp, "info": f"Huvudstad: {stad}", **blad.mitten(enkla[kod]), "d": bana(enkla[kod])}
+            if enkla[kod].area < 260:
+                plats["liten"] = True
+            delstater.append(plats)
+            huvudstader.append(prick(kod, ort, kod, grupp, stad, f"Huvudstad i {stat}"))
+    for grupp, lista in u.US_ORTER.items():
+        for kod, ort, stat, *svenska in lista:
+            info = "USA:s huvudstad" if stat == "DC" else f"Stad i delstaten {namn[stat]}"
+            orter.append(prick(kod, ort, stat, grupp, (svenska or [ort])[0], info))
+    for lista in (huvudstader, orter):
+        sara_pa_stader(lista, 9)
+        for p in lista:
+            p["x"], p["y"] = p.pop("sx"), p.pop("sy")
+            del p["stad"]
+    sjoar = [blad.till_blad(shape(f["geometry"])).simplify(0.2) for f in las(mapp, "fina_sjoar") if f["geometry"]]
+    return {"lander": [], "ovriga": ovriga, "sjoar": "".join(bana(s) for s in sjoar if s.area > 25),
+            "ramar": [dict(zip("xywh", [round(a, 1) for a in (r.bounds[0], r.bounds[1], r.bounds[2] - r.bounds[0], r.bounds[3] - r.bounds[1])])) for r in ramar],
+            "delstater": delstater, "statshuvudstader": huvudstader, "orter": orter}
+
+
 def gor_varldsdelar(blad, mapp):
     former = varldens_lander(mapp)
     ursprung = {"EU": u.NORDEN_OCH_EUROPA, "AS": u.ASIEN, "AF": u.AFRIKA, "NA": u.NORDAMERIKA, "SA": u.SYDAMERIKA, "OC": u.OCEANIEN}
@@ -441,13 +502,49 @@ def gor_varldsdelar(blad, mapp):
             for kod, namn, info in u.VARLDSDELAR]
 
 
+def gor_projektioner(mapp):
+    """Världen som longitud och latitud till kartprojektioner/, som själv räknar om till olika projektioner.
+    Länderna i u.JAMFOR får finare kust och sin verkliga yta i kvadratkilometer."""
+    former = varldens_lander(mapp)
+    afrika = unary_union([former[kod] for kod in [*u.alla(u.AFRIKA).split(), "SAH", "SOL"] if kod in former]).buffer(0.01).buffer(-0.01)
+
+    def yta(g):
+        """Ytan på en sfär: cylinderprojektionen (longitud, sin latitud) är ytriktig."""
+        platt = transform(segmentize(g, 0.5), lambda p: np.column_stack([np.radians(p[:, 0]), np.sin(np.radians(p[:, 1]))]))
+        return platt.area * 6371.007**2
+
+    def ringar(g, minst, decimaler):
+        return [[round(t, decimaler) for punkt in polygon.exterior.coords[:-1] for t in punkt] for polygon in bitar(g) if polygon.area > minst]
+
+    koder = [k for k in former if bitar(former[k])]
+    enkla = coverage_simplify([MultiPolygon(bitar(former[k])) for k in koder], 0.35)
+    varlden = [r for g in enkla for r in ringar(g, 0.15, 1)]
+    lander = {}
+    for kod, namn in u.JAMFOR.items():
+        g = afrika if kod == "AFR" else former[kod]
+        minst = g.area / 400
+        if kod == "RUS":        # Tjuktjerhalvön ligger på andra sidan datumlinjen
+            g = unary_union([g.intersection(box(0, -90, 180, 90)), affinity.translate(g.intersection(box(-180, -90, 0, 90)), 360)])
+        lander[kod] = {"namn": namn, "yta": round(yta(g)), "ringar": ringar(g.simplify(0.25 if g.area > 500 else 0.06), minst, 2)}
+        print(f"  {namn}: {yta(g):,.0f} km2, {sum(map(len, lander[kod]['ringar'])) // 2} punkter")
+    ut = Path(__file__).parent.parent / "kartprojektioner" / "varlden.js"
+    ut.write_text("/* Skapad av karta/skapa-karta.py. Kartdata: Natural Earth (fri att använda). Longitud och latitud i grader. */\n"
+                  + "const VARLDEN = " + json.dumps({"ytor": varlden, "lander": lander}, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print(f"  {ut.name}: {ut.stat().st_size // 1024} kB")
+
+
 def main(mapp, koder):
+    if not koder or "projektioner" in koder:
+        gor_projektioner(mapp)
+        koder = [k for k in koder if k != "projektioner"]
+        if not koder and len(sys.argv) > 2:
+            return
     for kod in koder or u.KARTOR:
         blad = Blad(kod)
         k = blad.karta
         print(k["namn"])
         karta = {"namn": k["namn"], "i": k["i"], "runt": k["runt"], "bredd": BREDD, "hojd": blad.hojd,
-                 **(gor_sverige if kod == "se" else gor_lander)(blad, mapp),
+                 **{"se": gor_sverige, "us": gor_usa}.get(kod, gor_lander)(blad, mapp),
                  "hav": gor_hav(blad, mapp), "floder": gor_floder(blad, mapp), "berg": gor_berg(blad, mapp)}
         if "orter" in k:
             karta["orter"] = gor_orter(blad, mapp)
@@ -455,7 +552,7 @@ def main(mapp, koder):
             platser = {p["id"]: p for p in karta[typ]}
             for plats, lista in namn.items():
                 platser[plats]["aven"] = lista
-        for typ in ["lander", "landskap", "lan", "orter", "hav", "floder", "berg"]:
+        for typ in ["lander", "landskap", "lan", "delstater", "statshuvudstader", "orter", "hav", "floder", "berg"]:
             plats_koder = [p["id"] for p in karta.get(typ, [])]
             assert len(plats_koder) == len(set(plats_koder)), f"samma kod två gånger bland {typ}"
         if "varldsdelar" in k:

@@ -1029,6 +1029,53 @@ SE_AVEN = {
 }
 
 
+# ---------- Kartprojektioner ----------
+# Länder som går att dra och jämföra i kartprojektioner/
+JAMFOR = {"AFR": "Afrika", "GRL": "Grönland", "SWE": "Sverige", "NOR": "Norge", "FIN": "Finland", "ISL": "Island", "GBR": "Storbritannien",
+          "RUS": "Ryssland", "KAZ": "Kazakstan", "MNG": "Mongoliet", "CHN": "Kina", "IND": "Indien", "IRN": "Iran", "SAU": "Saudiarabien",
+          "COD": "Kongo-Kinshasa", "DZA": "Algeriet", "CMR": "Kamerun", "MDG": "Madagaskar", "CUB": "Kuba", "BRA": "Brasilien",
+          "CAN": "Kanada", "MEX": "Mexiko", "AUS": "Australien"}
+
+# ---------- USA ----------
+# Delstat: (namn, huvudstad som den heter i Natural Earth, svenskt namn på huvudstaden om det skiljer)
+DELSTATER = {
+    "Nordöstra USA": {"ME": ("Maine", "Augusta"), "NH": ("New Hampshire", "Concord"), "VT": ("Vermont", "Montpelier"),
+                      "MA": ("Massachusetts", "Boston"), "RI": ("Rhode Island", "Providence"), "CT": ("Connecticut", "Hartford"),
+                      "NY": ("New York", "Albany"), "NJ": ("New Jersey", "Trenton"), "PA": ("Pennsylvania", "Harrisburg")},
+    "Södra USA": {"DE": ("Delaware", "Dover"), "MD": ("Maryland", "Annapolis"), "VA": ("Virginia", "Richmond"),
+                  "WV": ("West Virginia", "Charleston"), "NC": ("North Carolina", "Raleigh"), "SC": ("South Carolina", "Columbia"),
+                  "GA": ("Georgia", "Atlanta"), "FL": ("Florida", "Tallahassee"), "KY": ("Kentucky", "Frankfort"),
+                  "TN": ("Tennessee", "Nashville"), "AL": ("Alabama", "Montgomery"), "MS": ("Mississippi", "Jackson"),
+                  "AR": ("Arkansas", "Little Rock"), "LA": ("Louisiana", "Baton Rouge"), "OK": ("Oklahoma", "Oklahoma City"),
+                  "TX": ("Texas", "Austin")},
+    "Mellanvästern": {"OH": ("Ohio", "Columbus"), "IN": ("Indiana", "Indianapolis"), "IL": ("Illinois", "Springfield"),
+                      "MI": ("Michigan", "Lansing"), "WI": ("Wisconsin", "Madison"), "MN": ("Minnesota", "St.  Paul", "Saint Paul"),
+                      "IA": ("Iowa", "Des Moines"), "MO": ("Missouri", "Jefferson City"), "ND": ("North Dakota", "Bismarck"),
+                      "SD": ("South Dakota", "Pierre"), "NE": ("Nebraska", "Lincoln"), "KS": ("Kansas", "Topeka")},
+    "Västra USA": {"MT": ("Montana", "Helena"), "ID": ("Idaho", "Boise"), "WY": ("Wyoming", "Cheyenne"), "CO": ("Colorado", "Denver"),
+                   "NM": ("New Mexico", "Santa Fe"), "AZ": ("Arizona", "Phoenix"), "UT": ("Utah", "Salt Lake City"),
+                   "NV": ("Nevada", "Carson City"), "WA": ("Washington", "Olympia"), "OR": ("Oregon", "Salem"),
+                   "CA": ("Kalifornien", "Sacramento"), "AK": ("Alaska", "Juneau"), "HI": ("Hawaii", "Honolulu")},
+}
+# Städer: (kod i länken, namn i Natural Earth, delstat, svenskt namn om det skiljer)
+US_ORTER = {
+    "Nordöstra USA": [("NY", "New York", "NY"), ("PH", "Philadelphia", "PA"), ("BO", "Boston", "MA")],
+    "Södra USA": [("DC", "Washington,  D.C.", "DC", "Washington D.C."), ("AT", "Atlanta", "GA"), ("MI", "Miami", "FL"), ("NO", "New Orleans", "LA"),
+                  ("HO", "Houston", "TX"), ("DA", "Dallas", "TX"), ("SA", "San Antonio", "TX")],
+    "Mellanvästern": [("CH", "Chicago", "IL"), ("DE", "Detroit", "MI"), ("MN", "Minneapolis", "MN"), ("SL", "St. Louis", "MO", "Saint Louis")],
+    "Västra USA": [("DR", "Denver", "CO"), ("PX", "Phoenix", "AZ"), ("LV", "Las Vegas", "NV"), ("LA", "Los Angeles", "CA"), ("SD", "San Diego", "CA"),
+                   ("SF", "San Francisco", "CA"), ("PO", "Portland", "OR"), ("SE", "Seattle", "WA"), ("AN", "Anchorage", "AK"), ("HL", "Honolulu", "HI")],
+}
+# Alaska och Hawaii ligger i egna rutor och i egen skala: (mitt, rutans kanter i km på kartbladet: vänster, höger, ned, upp)
+US_RUTOR = {"AK": ((-154, 62), (-2480, -1180, -1880, -1030)), "HI": ((-157, 20.5), (-1130, -500, -1880, -1440))}
+US_AVEN = {
+    "delstater": {"CA": ["California"], "ND": ["Norra Dakota", "Nord Dakota"], "SD": ["Södra Dakota", "Syd Dakota"], "NC": ["Norra Carolina", "Nord Carolina"],
+                  "SC": ["Södra Carolina", "Syd Carolina"], "WV": ["Västra Virginia"]},
+    "statshuvudstader": {"MN": ["St Paul"]},
+    "orter": {"DC": ["Washington", "Washington DC"], "SL": ["St Louis"], "NY": ["New York City"], "LA": ["LA"]},
+}
+
+
 def karta(namn, i, runt, grupper, mitt, fonster, blad, hav, floder, berg, toppar, aven, **mer):
     """mitt: (longitud, latitud). fonster: vilka longituder och latituder som tas med, longituder räknade från mitten.
     blad: kartbladets kanter i km från mitten (vänster, höger, ned, upp)."""
@@ -1049,6 +1096,7 @@ KARTOR = {
                 AS_HAV, AS_FLODER, AS_BERG, AS_TOPPAR, AS_AVEN, land_lage={"RUS": (100, 63)}),
     "na": karta("Nordamerika", "i Nordamerika", "runt Nordamerika", NORDAMERIKA, (-93, 46), (-120, 120, -5, 88), (-5000, 5000, -4700, 4500),
                 NA_HAV, NA_FLODER, NA_BERG, NA_TOPPAR, NA_AVEN),
+    "us": karta("USA", "i USA", "runt USA", {}, (-96, 38), (-60, 60, 10, 75), (-2500, 2400, -1900, 1560), [], [], [], [], US_AVEN, rutor=US_RUTOR),
     "sa": karta("Sydamerika", "i Sydamerika", "runt Sydamerika", SYDAMERIKA, (-60, -20), (-80, 80, -80, 30), (-4300, 4300, -4600, 4000),
                 SA_HAV, SA_FLODER, SA_BERG, SA_TOPPAR, SA_AVEN),
     "oc": karta("Oceanien", "i Oceanien", "runt Oceanien", OCEANIEN, (155, -15), (-90, 90, -65, 45), (-5000, 4700, -4000, 3500),

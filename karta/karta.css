@@ -11,6 +11,8 @@
 .karta .ovrigt { fill: var(--grannland); stroke: var(--grans); stroke-width: .75; }
 .prov.ej { background: var(--grannland); }
 .karta .sjo { fill: var(--hav); stroke: none; pointer-events: none; }
+.karta .ram { fill: var(--hav); stroke: var(--grans); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.karta .ramtext { display: none; }      /* bara på papper, på skärmen står det bredvid zoomknapparna */
 .karta .land { fill: var(--land); }
 .karta .markor { fill: var(--land); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .karta .stad { fill: var(--text); stroke: var(--surface); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -73,6 +75,7 @@
 @keyframes svarston { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .karta .ring { display: none; } }
 .zoom { display: flex; justify-content: flex-end; gap: 8px; padding: 6px; background: var(--surface); border-top: 1.5px solid var(--border); }
+.zoom p { margin: 0 auto 0 6px; align-self: center; font-size: .85rem; color: var(--muted); }
 .zoom button { width: 44px; height: 44px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 500 1.3rem/1 var(--font-body); cursor: pointer; }
 .zoom button { transition: transform .25s var(--studs); }
 .zoom button:active { transform: scale(.9); transition-duration: .08s; }
@@ -169,8 +172,10 @@
   .hog .bladrad { display: block; }
   .hog .bladrad svg { display: block; width: 100%; max-height: 196mm; border: 0; }
   .hog .bladrad ol, .hog .bladrad ol.lang { columns: 5; column-gap: 4mm; font-size: 9pt; line-height: 1.5; margin-top: 3mm; }
+  .blad .ram { fill: #ececec; stroke: #000; }
   .blad .markor { fill: #fff; stroke: #000; stroke-width: 1.5; }
   .blad .stad { fill: #000; }
   .blad line { stroke: #000; stroke-width: 1; }
-  .blad text { font: 500 15px var(--font-body); fill: #000; stroke: #fff; stroke-width: 4px; paint-order: stroke; text-anchor: middle; dominant-baseline: central; }
+  .blad .ramtext { font: 300 11px var(--font-body); text-anchor: start; dominant-baseline: auto; stroke: none; }
+  .blad text:not(.ramtext) { font: 500 15px var(--font-body); fill: #000; stroke: #fff; stroke-width: 4px; paint-order: stroke; text-anchor: middle; dominant-baseline: central; }
 }
