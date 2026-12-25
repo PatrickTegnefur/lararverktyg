@@ -9,7 +9,7 @@
    "aven": andra namn som godkänns i läget Skriv. */
 const $ = id => document.getElementById(id);
 
-const KARTNAMN = { se: 'Sverige', no: 'Norden', eu: 'Europa', af: 'Afrika', as: 'Asien', na: 'Nordamerika', sa: 'Sydamerika', oc: 'Oceanien', va: 'Världen' };
+const KARTNAMN = { se: 'Sverige', no: 'Norden', eu: 'Europa', af: 'Afrika', as: 'Asien', na: 'Nordamerika', us: 'USA', sa: 'Sydamerika', oc: 'Oceanien', va: 'Världen' };
 const KARTOR = {};
 const VERSION = new URL(document.currentScript.src).search;    // samma ?v= som resten av filerna
 let KARTA = null;
@@ -38,7 +38,12 @@ function bytKarta(kod) {
   TYPER = {
     ...(KARTA.varldsdelar && { varldsdelar: { knapp: 'Världsdelar', titel: 'Världsdelar', antal: ['världsdel vald', 'världsdelar valda'], fraga: 'Vad heter världsdelen?',
       blad: 'Skriv världsdelens nummer på rätt plats på kartan.', platser: KARTA.varldsdelar.map(p => ({ ...p, form: 'land' })) } }),
-    ...(kod === 'se' ? {
+    ...(kod === 'us' ? {
+      delstater: { knapp: 'Delstater', titel: 'USA:s delstater', antal: ['delstat vald', 'delstater valda'], fraga: 'Vad heter delstaten?',
+        blad: 'Skriv delstatens nummer på rätt plats på kartan.', platser: KARTA.delstater.map(p => ({ ...p, form: 'land' })) },
+      statshuvudstader: { knapp: 'Delstaternas huvudstäder', titel: 'Delstaternas huvudstäder', antal: ['huvudstad vald', 'huvudstäder valda'],
+        fraga: 'Vad heter delstatens huvudstad?', blad: 'Skriv huvudstadens nummer vid rätt prick på kartan.', platser: KARTA.statshuvudstader.map(p => ({ ...p, form: 'prick' })) }
+    } : kod === 'se' ? {
       landskap: { knapp: 'Landskap', titel: 'Sveriges landskap', antal: ['landskap valt', 'landskap valda'], fraga: 'Vad heter landskapet?',
         blad: 'Skriv landskapets nummer på rätt plats på kartan.', platser: KARTA.landskap.map(p => ({ ...p, form: 'land' })) },
       lan: { knapp: 'Län', titel: 'Sveriges län', antal: ['län valt', 'län valda'], fraga: 'Vad heter länet?',
@@ -67,6 +72,7 @@ function bytKarta(kod) {
       fraga: oknar ? 'Vad heter det markerade berget eller området?' : 'Vad heter det markerade berget eller bergsområdet?',
       blad: 'Skriv numret på rätt område eller vid rätt bergstopp på kartan.', platser: KARTA.berg.map(p => ({ ...p, form: p.topp ? 'prick' : 'berg' })) }
   };
+  for (const typ of Object.keys(TYPER)) if (!TYPER[typ].platser.length) delete TYPER[typ];     // USA-kartan har inga hav, floder eller berg
   if (europa) TYPER.hav.antal = ['hav eller bukt vald', 'hav och bukter valda'];
   for (const t of Object.values(TYPER)) t.karta = new Map(t.platser.map(p => [p.id, p]));
 }
@@ -74,12 +80,14 @@ function bytKarta(kod) {
 /* Grupper som läraren får lägga till själv */
 const INTE_FORVALDA = ['Småstater', 'Små önationer', 'Självstyrande område', 'Mindre bergsområden', 'Fler städer', 'Fler sjöar'];
 
-const arLand = typ => ['lander', 'flaggor', 'varldsdelar', 'landskap', 'lan'].includes(typ);     // hela landytor går att klicka på
+const arLand = typ => ['lander', 'flaggor', 'varldsdelar', 'landskap', 'lan', 'delstater'].includes(typ);     // hela landytor går att klicka på
 const arStat = typ => ['lander', 'stader', 'flaggor'].includes(typ);          // samma koder: land, huvudstad och flagga hör ihop
+const arHuvudstad = typ => ['stader', 'statshuvudstader'].includes(typ);     // landet eller delstaten markeras när frågan ställs
+const sammaKoder = (a, b) => (arStat(a) && arStat(b)) || [a, b].every(t => ['delstater', 'statshuvudstader'].includes(t));
 const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ);
 const forstaTyp = () => ('lander' in TYPER ? 'lander' : Object.keys(TYPER)[0]);
-/* Den yta som går att klicka på: länder, eller Sveriges landskap och län */
-const ytorFor = typ => (['varldsdelar', 'landskap', 'lan'].includes(typ) ? KARTA[typ] : KARTA.lander);
+/* Den yta som går att klicka på: länder, USA:s delstater, eller Sveriges landskap och län */
+const ytorFor = typ => (['varldsdelar', 'landskap', 'lan'].includes(typ) ? KARTA[typ] : KARTA.delstater || KARTA.lander);
 const plats = (typ, id) => TYPER[typ].karta.get(id);
 const namnPa = (typ, id) => plats(typ, id).namn;
 const mojliga = typ => TYPER[typ].platser.map(p => p.id);

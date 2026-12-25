@@ -133,8 +133,8 @@ function ritaTyper() {
 function valjTyp(nyTyp) {
   if (nyTyp === utkast.typ) return;
   if (utkast.titel === TYPER[utkast.typ].titel) $('titel').value = utkast.titel = TYPER[nyTyp].titel;
-  /* Land, huvudstad och flagga hör ihop, så samma urval behålls mellan dem */
-  utkast.urval = arStat(nyTyp) && arStat(utkast.typ) ? mojliga(nyTyp).filter(id => utkast.urval.includes(id)) : forval(nyTyp);
+  /* Land, huvudstad och flagga hör ihop, liksom delstat och huvudstad, så samma urval behålls mellan dem */
+  utkast.urval = sammaKoder(nyTyp, utkast.typ) ? mojliga(nyTyp).filter(id => utkast.urval.includes(id)) : forval(nyTyp);
   utkast.typ = nyTyp;
   nyKarta();
   document.querySelector(`[data-typ=${nyTyp}]`).focus();
