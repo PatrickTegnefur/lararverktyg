@@ -62,6 +62,9 @@ function starta(u, ids) {
   $('larknappar').hidden = lage !== 'lar';
   document.querySelectorAll('.fragor').forEach(e => { e.hidden = lage === 'lar'; });
   $('inte-med').hidden = arNatur(u.typ);
+  document.querySelectorAll('.risksort').forEach(e => { e.hidden = u.typ !== 'sarbara'; });
+  $('plattlinje').hidden = $('elev-kalla').hidden = !medPlattor(u.typ);
+  $('elev-kalla').textContent = PLATTKALLA + '.';
   visaFlagga(null);
   sagSvar('');
   visaMinne();
@@ -144,7 +147,7 @@ function nasta() {
   else if (o.lage === 'skriv') {
     $('skriv').value = '';
     if (o.fragade.size) $('skriv').focus({ preventScroll: true });
-  } else $('fraga').textContent = flaggor ? 'Klicka på landet med den här flaggan' : 'Klicka på ' + namnPa(typ, mal);
+  } else $('fraga').textContent = flaggor ? 'Klicka på landet med den här flaggan' : `${TYPER[typ].klicka || 'Klicka på'} ${namnPa(typ, mal)}`;
 }
 
 /* Eleven har svarat rätt på den aktuella platsen */
@@ -155,7 +158,7 @@ function hittad(text) {
   if (o.fel) o.missade.add(id);
   vy.klass(id, 'visa', false); vy.land(id, false);
   vy.visaSvar(id, 'ratt');
-  if (['stader', 'statshuvudstader', 'orter', 'lan'].includes(typ)) text += ` ${plats(typ, id).info}.`;
+  if (['stader', 'statshuvudstader', 'orter', 'lan'].includes(typ) || arRisk(typ)) text += ` ${plats(typ, id).info}.`;
   if (o.fel && ganger < 3) {
     o.ko.splice(Math.min(3, o.ko.length), 0, id);    // kommer tillbaka om några frågor
   } else {

@@ -35,7 +35,10 @@ function ritaPlatser(svg, typ, ids, lagg) {
     if (p.form === 'sjo') lagg(p.id, svgElement('path', { class: arNara() ? 'havsyta insjo' : 'havsyta', d: p.d }, svg));
     if (p.form === 'berg') lagg(p.id, svgElement('path', { class: p.oken ? 'bergsyta oken' : 'bergsyta', d: p.d }, svg));
     if (p.form === 'flod') lagg(p.id, svgElement('path', { class: 'flod', d: p.d }, svg));
+    if (p.form === 'risk') lagg(p.id, svgElement('path', { class: 'riskyta ' + p.sort, d: p.d }, svg));
+    if (p.form === 'platta') lagg(p.id, svgElement('path', { class: 'plattyta', d: p.d }, svg));
   }
+  if (medPlattor(typ)) svgElement('path', { class: 'plattgrans', d: KARTA.plattgranser }, svg);
 }
 
 function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
@@ -55,7 +58,7 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     /* Floder är smala: en osynlig bred linje ovanpå gör dem lätta att träffa */
     if (p.form === 'flod') lagg(id, svgElement('path', { class: 'flodtraff', d: p.d }, svg));
     if (p.form !== 'prick' && !p.liten) continue;
-    const c = svgElement('circle', { class: p.form === 'prick' ? 'stad' : 'markor', cx: p.x, cy: p.y }, svg);
+    const c = svgElement('circle', { class: `${p.form === 'prick' ? 'stad' : 'markor'} ${p.sort || ''}`, cx: p.x, cy: p.y }, svg);
     punkter.push({ c, id }); lagg(id, c);
   }
 
@@ -76,7 +79,7 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
   function placeraSkylt(enhet) {
     const { e, id } = skylt, p = mittpunkt(id), storlek = 17 * enhet;
     e.setAttribute('font-size', storlek); e.setAttribute('stroke-width', 5 * enhet);
-    const halva = e.getComputedTextLength() / 2 + 6 * enhet, prick = punkter.some(q => q.id === id), sjo = arNara() && p.form === 'sjo';   // små sjöar ska inte döljas av namnet
+    const halva = e.getComputedTextLength() / 2 + 6 * enhet, prick = punkter.some(q => q.id === id), sjo = (arNara() && p.form === 'sjo') || p.grupp === 'Mindre plattor';   // små ytor ska inte döljas av namnet
     e.setAttribute('x', Math.min(Math.max(p.x, v.x + halva), v.x + B / v.zoom - halva));
     e.setAttribute('y', p.y + (prick ? -12 * enhet : sjo ? -22 * enhet : storlek * 0.35));
   }
@@ -213,7 +216,7 @@ function Kartvy(ruta, { typ, urval, klickbara, klick: valj }) {
     /* Prickar är små: ta den närmaste inom räckhåll i stället för att kräva en perfekt träff */
     /* Utanför Europa ligger markörerna tätt intill små länder (Palestina och Jordanien), så där räknas bara träff på själva markören */
     const iAnnatLand = KARTA.kod !== 'eu' && arLand(typ) && yta && yta.matches('.land');
-    const racka = iAnnatLand ? 0 : { stader: 24, statshuvudstader: 24, orter: 24, hav: 12, sjoar: 12 }[typ] || 8;
+    const racka = iAnnatLand ? 0 : yta && yta.matches('.riskyta') ? 5 : { stader: 24, statshuvudstader: 24, orter: 24, vulkaner: 24, jordbavningar: 24, sarbara: 16, hav: 12, sjoar: 12 }[typ] || 8;
     let narmast = null, bast = racka * enhet;
     for (const { c, id } of punkter) {
       const d = Math.hypot(c.cx.baseVal.value - p.x, c.cy.baseVal.value - p.y);

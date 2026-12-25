@@ -4,7 +4,7 @@
    bytKarta('af') gör Afrika till den aktuella kartan: KARTA är kartans data och TYPER det som går att öva på.
 
    En plats har: id (två bokstäver, används i länken), namn, grupp, x och y (mitten på kartan),
-   form (land, prick, hav, sjo, flod eller berg) och ibland d (SVG-bana), info, flagga, liten, inom och aven.
+   form (land, prick, hav, sjo, flod, berg, platta eller risk) och ibland d (SVG-bana), info, flagga, liten, inom och aven.
    "inom": ett klick på Egeiska havet godkänns också när frågan är Medelhavet.
    "aven": andra namn som godkänns i läget Skriv. */
 const $ = id => document.getElementById(id);
@@ -70,7 +70,18 @@ function bytKarta(kod) {
       : { knapp: 'Floder', titel: `Floder ${i}`, antal: ['flod vald', 'floder valda'], fraga: 'Vad heter floden?', blad: 'Skriv numret vid rätt flod på kartan.' }), platser: KARTA.floder.map(p => ({ ...p, form: 'flod' })) },
     berg: { knapp: oknar ? 'Berg och öknar' : 'Berg', titel: `${oknar ? 'Berg och öknar' : 'Berg'} ${i}`, antal: oknar ? ['område valt', 'berg och öknar valda'] : ['berg valt', 'berg valda'],
       fraga: oknar ? 'Vad heter det markerade berget eller området?' : 'Vad heter det markerade berget eller bergsområdet?',
-      blad: 'Skriv numret på rätt område eller vid rätt bergstopp på kartan.', platser: KARTA.berg.map(p => ({ ...p, form: p.topp ? 'prick' : 'berg' })) }
+      blad: 'Skriv numret på rätt område eller vid rätt bergstopp på kartan.', platser: KARTA.berg.map(p => ({ ...p, form: p.topp ? 'prick' : 'berg' })) },
+    ...(KARTA.plattor && {
+      plattor: { knapp: 'Jordplattor', titel: 'Jordens plattor', antal: ['platta vald', 'plattor valda'], fraga: 'Vad heter plattan?',
+        blad: 'Skriv plattans nummer på rätt plats på kartan.', platser: KARTA.plattor.map(p => ({ ...p, form: 'platta' })) },
+      vulkaner: { knapp: 'Vulkaner', titel: 'Vulkaner i världen', antal: ['vulkan vald', 'vulkaner valda'], fraga: 'Vad heter vulkanen?',
+        blad: 'Skriv vulkanens nummer vid rätt prick. De streckade linjerna är plattgränser.', platser: KARTA.vulkaner.map(p => ({ ...p, form: 'prick' })) },
+      jordbavningar: { knapp: 'Jordbävningar', titel: 'Kända jordbävningar', antal: ['jordbävning vald', 'jordbävningar valda'], fraga: 'Vilken jordbävning var här?', klicka: 'Klicka på jordbävningen',
+        blad: 'Skriv jordbävningens nummer vid rätt prick. De streckade linjerna är plattgränser.', platser: KARTA.jordbavningar.map(p => ({ ...p, form: 'prick' })) },
+      sarbara: { knapp: 'Torka, översvämning och storm', titel: 'Sårbara platser', antal: ['plats vald', 'platser valda'], fraga: 'Vad heter platsen eller området?',
+        blad: 'Skriv numret på rätt plats på kartan. Skriv sedan på baksidan vad varje plats är sårbar för.',
+        platser: KARTA.sarbara.map(p => ({ ...p, form: p.topp ? 'prick' : 'risk', sort: { Torka: 'torka', 'Tropiska stormar': 'storm' }[p.grupp] || 'vatten' })) }
+    })
   };
   for (const typ of Object.keys(TYPER)) if (!TYPER[typ].platser.length) delete TYPER[typ];     // USA-kartan har inga hav, floder eller berg
   if (europa) TYPER.hav.antal = ['hav eller bukt vald', 'hav och bukter valda'];
@@ -84,7 +95,10 @@ const arLand = typ => ['lander', 'flaggor', 'varldsdelar', 'landskap', 'lan', 'd
 const arStat = typ => ['lander', 'stader', 'flaggor'].includes(typ);          // samma koder: land, huvudstad och flagga hör ihop
 const arHuvudstad = typ => ['stader', 'statshuvudstader'].includes(typ);     // landet eller delstaten markeras när frågan ställs
 const sammaKoder = (a, b) => (arStat(a) && arStat(b)) || [a, b].every(t => ['delstater', 'statshuvudstader'].includes(t));
-const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ);
+const arRisk = typ => ['plattor', 'vulkaner', 'jordbavningar', 'sarbara'].includes(typ);
+const medPlattor = typ => arRisk(typ) && typ !== 'sarbara';                   // plattgränserna ritas ut
+const arNatur = typ => ['hav', 'sjoar', 'floder', 'berg'].includes(typ) || arRisk(typ);
+const PLATTKALLA = 'Plattor: Peter Bird (2003) via Hugo Ahlenius, Nordpil (ODC-BY)';
 const forstaTyp = () => ('lander' in TYPER ? 'lander' : Object.keys(TYPER)[0]);
 /* Den yta som går att klicka på: länder, USA:s delstater, eller Sveriges landskap och län */
 const ytorFor = typ => (['varldsdelar', 'landskap', 'lan'].includes(typ) ? KARTA[typ] : KARTA.delstater || KARTA.lander);

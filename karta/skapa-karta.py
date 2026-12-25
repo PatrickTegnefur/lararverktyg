@@ -6,6 +6,7 @@ Vilka länder, hav, floder och berg som är med väljs i underlag.py.
 1. pip install shapely
 2. Ladda ned filerna i KALLOR (Natural Earth, fria att använda) till en mapp från
    https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
+   Plattorna (PB2002_plates.json) kommer från https://github.com/fraxen/tectonicplates (Peter Bird 2003, licens ODC-BY)
    Landskapen kommer från https://github.com/perliedman/svenska-landskap (CC0, bygger på Lantmäteriets data)
 3. python skapa-karta.py MAPPEN          alla kartor
    python skapa-karta.py MAPPEN af as    bara Afrika och Asien
@@ -40,6 +41,7 @@ KALLOR = {
     "toppar": "ne_10m_geography_regions_elevation_points.geojson",
     "floder": "ne_10m_rivers_lake_centerlines.geojson",
     "fler_floder": "ne_10m_rivers_europe.geojson",
+    "plattor": "PB2002_plates.json",
     "grova_floder": "ne_50m_rivers_lake_centerlines.geojson",
 }
 RADIE, BREDD = 6371.0, 1000
@@ -502,6 +504,46 @@ def gor_varldsdelar(blad, mapp):
             for kod, namn, info in u.VARLDSDELAR]
 
 
+def gor_risker(blad, mapp):
+    """Världskartans plattor, vulkaner, jordbävningar och områden med torka, översvämning och storm."""
+    delar = {}
+    for f in las(mapp, "plattor"):
+        delar.setdefault(f["properties"]["Code"], []).append(make_valid(shape(f["geometry"])))
+    ytor = {}
+    for kod, _, koder, _, _ in u.PLATTOR:
+        ihop = blad.lagg_till_ratta(unary_union([g for k in koder.split() for g in delar[k]]))
+        ytor[kod] = blad.till_blad(ihop.buffer(0.05).buffer(-0.05))       # tätar skarven vid datumlinjen
+    ytor = forenkla(ytor)
+    plattor = [{"id": kod, "namn": namn, "grupp": grupp, "info": info, **blad.mitten(ytor[kod]), "d": bana(ytor[kod])}
+               for kod, namn, _, grupp, info in u.PLATTOR]
+    # Varje gräns ritas en gång, och kartans ytterkant räknas inte som en gräns
+    ritat, granser = unary_union(list(ytor.values())).buffer(0.5).buffer(-0.5).boundary.buffer(1.5), []
+    for g in ytor.values():
+        granser.append(g.boundary.difference(ritat))
+        ritat = ritat.union(g.boundary.buffer(0.6))
+    granser = line_merge(unary_union(granser))
+
+    def punkt(lon, lat):
+        x, y = blad.projicera(lon, lat)
+        return {"x": round(x, 1), "y": round(y, 1)}
+
+    former = varldens_lander(mapp)
+    land = unary_union(list(former.values()))
+    sarbara = []
+    for kod, namn, var, grupp, info in u.SARBARA:
+        p = {"id": kod, "namn": namn, "grupp": grupp, "info": info}
+        if isinstance(var, tuple):
+            p |= {**punkt(*var), "topp": True}
+        else:
+            g = former[var] if isinstance(var, str) else Polygon(var).buffer(0.8).buffer(-0.4)
+            yta = blad.till_blad(g if isinstance(var, str) or kod == "KB" else g.intersection(land)).simplify(0.2)
+            p |= {**blad.mitten(yta), "d": bana(yta), "liten": yta.area < 60}
+        sarbara.append(p)
+    return {"plattor": plattor, "plattgranser": linje(granser), "sarbara": sarbara,
+            **{typ: [{"id": kod, "namn": namn, "grupp": grupp, "info": info, **punkt(lon, lat)} for kod, namn, lon, lat, grupp, info in lista]
+               for typ, lista in {"vulkaner": u.VULKANER, "jordbavningar": u.JORDBAVNINGAR}.items()}}
+
+
 def gor_projektioner(mapp):
     """Världen som longitud och latitud till kartprojektioner/, som själv räknar om till olika projektioner.
     Länderna i u.JAMFOR får finare kust och sin verkliga yta i kvadratkilometer."""
@@ -548,11 +590,13 @@ def main(mapp, koder):
                  "hav": gor_hav(blad, mapp), "floder": gor_floder(blad, mapp), "berg": gor_berg(blad, mapp)}
         if "orter" in k:
             karta["orter"] = gor_orter(blad, mapp)
-        for typ, namn in k["aven"].items():
+        if "risker" in k:
+            karta |= gor_risker(blad, mapp)
+        for typ, namn in {**k["aven"], **(u.RISKER_AVEN if "risker" in k else {})}.items():
             platser = {p["id"]: p for p in karta[typ]}
             for plats, lista in namn.items():
                 platser[plats]["aven"] = lista
-        for typ in ["lander", "landskap", "lan", "delstater", "statshuvudstader", "orter", "hav", "floder", "berg"]:
+        for typ in ["lander", "landskap", "lan", "delstater", "statshuvudstader", "orter", "hav", "floder", "berg", "plattor", "vulkaner", "jordbavningar", "sarbara"]:
             plats_koder = [p["id"] for p in karta.get(typ, [])]
             assert len(plats_koder) == len(set(plats_koder)), f"samma kod två gånger bland {typ}"
         if "varldsdelar" in k:
