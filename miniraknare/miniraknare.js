@@ -2,7 +2,7 @@
    Själva räknandet finns i rakna.js. */
 const $ = id => document.getElementById(id);
 const raknare = $('raknare');                  // hela räknaren, flyttas till det lilla fönstret när det är öppet
-const uttryckEl = $('uttryck'), svarEl = $('svar'), doljKnapp = $('dolj');   // hittas inte med $ när räknaren har flyttats
+const uttryckEl = $('uttryck'), svarEl = $('svar'), doljKnapp = $('dolj'), decimalKnapp = $('decimaler'), merKnapp = $('mer');   // hittas inte med $ när räknaren har flyttats
 const MAX_SIFFROR = 20, MAX_HISTORIK = 50;
 
 let uttryck = [];                              // det som skrivs in, se rakna.js
@@ -15,8 +15,9 @@ let liten = null;                              // det lilla fönstret, när det 
 const las = (lager, nyckel, annars) => { try { return JSON.parse(lager.getItem(nyckel)) ?? annars; } catch { return annars; } };
 const skriv = (lager, nyckel, varde) => { try { lager.setItem(nyckel, JSON.stringify(varde)); } catch { /* privat läge */ } };
 
-const val = { decimaler: false, dolj: false, tavla: false, ...las(localStorage, 'lv-miniraknare', {}) };
-const sparaVal = () => skriv(localStorage, 'lv-miniraknare', val);
+// Bara decimalerna sparas. Sidan ska alltid öppnas som en vanlig miniräknare, med knappar och utan något runt om.
+const val = { decimaler: las(localStorage, 'lv-miniraknare', {}).decimaler === true, dolj: false, tavla: false };
+const sparaVal = () => skriv(localStorage, 'lv-miniraknare', { decimaler: val.decimaler });
 
 // Historiken finns kvar tills fliken stängs. BigInt kan inte sparas direkt, så talen görs om till text.
 const packa = v => typeof v === 'object' ? { n: String(v.n), d: String(v.d), ungefar: v.ungefar } : v;
@@ -190,7 +191,7 @@ const TANGENTER = {
   '.': ',', '-': '−', '*': '·', '×': '·', '/': '÷', 'Enter': '=', 'Backspace': 'radera', 'Escape': 'rensa', 'Delete': 'rensa',
   '^': '²', k: '²', r: '√', n: '±', c: 'rensa'
 };
-const VISNING = { d: () => $('decimaler').click(), h: () => doljKnapp.click(), l: oppnaLiten, t: tavla };
+const VISNING = { d: () => decimalKnapp.click(), h: () => doljKnapp.click(), l: oppnaLiten, t: tavla, m: () => visaMer($('sidan').hidden) };
 
 function tangent(e) {
   if (e.ctrlKey || e.altKey && !e.getModifierState('AltGraph') || e.metaKey) return;
@@ -221,29 +222,39 @@ $('toem').onclick = () => { historik = []; sparaHistorik(); ritaHistorik(); };
 
 /* ---------- Visning: decimaler, dölj knappar, tavelläge ---------- */
 function visaVal() {
-  $('decimaler').checked = val.decimaler;
+  decimalKnapp.checked = val.decimaler;
   raknare.classList.toggle('utan-knappar', val.dolj);
   doljKnapp.setAttribute('aria-expanded', !val.dolj);
   doljKnapp.setAttribute('aria-label', val.dolj ? 'Visa knapparna' : 'Dölj knapparna'); doljKnapp.title = doljKnapp.getAttribute('aria-label');
   document.body.classList.toggle('tavla', val.tavla);
+  $('tavla').textContent = val.tavla ? 'Avsluta tavelläge' : 'Tavelläge';
 }
 function andraVal(namn, varde) { val[namn] = varde; sparaVal(); visaVal(); rita(); }
 
-$('decimaler').onchange = e => { andraVal('decimaler', e.target.checked); ritaHistorik(); };
+decimalKnapp.onchange = e => { andraVal('decimaler', e.target.checked); ritaHistorik(); };
 doljKnapp.onclick = () => {
   andraVal('dolj', !val.dolj);
-  if (liten) try { liten.resizeTo(liten.outerWidth, val.dolj ? 210 : 520); } catch { /* alla webbläsare tillåter inte det */ }
+  if (liten) try { liten.resizeTo(liten.outerWidth, val.dolj ? 230 : 540); } catch { /* alla webbläsare tillåter inte det */ }
   rita();
 };
+
+function visaMer(visa) {                       // historik och inställningar är dolda tills man ber om dem
+  $('sidan').hidden = !visa;
+  document.body.classList.toggle('mer', visa);
+  merKnapp.setAttribute('aria-expanded', visa);
+  rita();
+}
+merKnapp.onclick = () => visaMer($('sidan').hidden);
 
 function tavla() {                             // stor räknare som fyller skärmen
   if (liten) liten.close();
   const pa = !val.tavla;
   andraVal('tavla', pa);
+  visaMer(false);
   if (pa) document.documentElement.requestFullscreen?.().catch(() => {});
   else if (document.fullscreenElement) document.exitFullscreen();
 }
-$('tavla').onclick = $('avsluta').onclick = tavla;
+$('tavla').onclick = tavla;
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && val.tavla) andraVal('tavla', false); });
 
 /* ---------- Det lilla fönstret ----------
@@ -253,11 +264,12 @@ if (!KAN_LIGGA_OVERST) $('popuptext').textContent = 'Den här webbläsaren kan i
 
 async function oppnaLiten() {
   if (liten) return liten.close();
-  const matt = { width: 300, height: val.dolj ? 180 : 480 };
+  const matt = { width: 300, height: val.dolj ? 200 : 500 };
   let w = null;
   try { w = KAN_LIGGA_OVERST ? await documentPictureInPicture.requestWindow(matt) : window.open('', 'miniraknare', `width=${matt.width},height=${matt.height}`); } catch { /* visas nedan */ }
   if (!w) { $('popuptext').textContent = 'Webbläsaren stoppade fönstret. Tillåt popupfönster för sidan och försök igen.'; return; }
   if (val.tavla) tavla();
+  visaMer(false);
   liten = w;
   const d = w.document;
   d.documentElement.lang = 'sv'; d.title = 'Miniräknare';

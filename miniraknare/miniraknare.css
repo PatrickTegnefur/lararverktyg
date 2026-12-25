@@ -1,6 +1,11 @@
-/* Miniräknaren. Alla mått i räknaren är i em, så att den växer med textstorleken. */
-.raknarsida { display: grid; gap: 24px; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); align-items: start; }
-.raknare { display: flex; flex-direction: column; gap: .75em; padding: 1em; background: var(--surface); border: 1.5px solid var(--kant); border-radius: var(--radius-md); box-shadow: var(--shadow-kort); }
+/* Miniräknaren. Bara räknaren syns när sidan öppnas. Historik och inställningar (.sidan) öppnas med knappen till vänster.
+   Alla mått i räknaren är i em, så att den växer med textstorleken och krymper i ett lågt fönster. */
+.pt-main { max-width: none; padding: 16px; display: grid; align-items: center; }
+.raknarsida { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 24px; }
+.plats { flex: none; }
+.raknare { position: relative; display: flex; flex-direction: column; gap: .5em; width: 25em; max-width: calc(100vw - 32px); padding: 1.1em 1em 1em; font-size: clamp(10px, 2.6vh, 1rem); background: var(--surface); border: 1.5px solid var(--kant); border-radius: var(--radius-md); box-shadow: var(--shadow-kort); overflow: hidden; }
+.raknare::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--banner-line); }
+.sidan { width: 380px; max-height: calc(100vh - 32px); overflow: auto; }
 
 /* Fönstret har fast höjd, så att knapparna aldrig flyttar sig */
 .fonster { position: relative; padding: .6em .9em; background: var(--surface2); border: 1.5px solid var(--border); border-radius: var(--radius-sm); text-align: right; font-variant-numeric: tabular-nums; }
@@ -10,9 +15,16 @@
 .saknas { color: var(--muted); opacity: .6; }
 .rot { white-space: nowrap; }
 .rot > span { display: inline-block; margin-left: -.08em; padding: 0 .12em; border-top: .07em solid currentColor; line-height: 1.12; }
-.fallknapp { position: absolute; left: 4px; bottom: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; }
-.fallknapp svg { width: 20px; transition: transform .15s; }
-.utan-knappar .fallknapp svg { transform: rotate(180deg); }
+.reglage { display: flex; align-items: center; justify-content: space-between; color: var(--muted); }
+.ikon { width: max(44px, 2.75em); height: max(44px, 2.75em); padding: 0; font-size: 1em; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; cursor: pointer; }
+.ikon:hover, .ikon[aria-expanded="true"]#mer { background: var(--surface2); color: var(--text); }
+.ikon svg { width: max(20px, 1.25em); transition: transform .15s; }
+.utan-knappar #dolj svg { transform: rotate(180deg); }
+.vaxel { display: flex; align-items: center; gap: .6em; min-height: 44px; font-size: max(13px, .9em); cursor: pointer; }
+.vaxel input { appearance: none; position: relative; width: 2.9em; height: 1.6em; margin: 0; border: 1.5px solid var(--gra); border-radius: 999px; background: var(--surface2); font-size: 1em; cursor: pointer; transition: background .15s; }
+.vaxel input::before { content: ""; position: absolute; top: 50%; left: .2em; width: 1em; height: 1em; border-radius: 50%; background: var(--gra); transform: translateY(-50%); transition: left .15s; }
+.vaxel input:checked { background: var(--accent); border-color: var(--accent); }
+.vaxel input:checked::before { left: 1.5em; background: var(--on-accent); }
 
 .knappar { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5em; }
 .utan-knappar .knappar { display: none; }
@@ -34,39 +46,35 @@
 .historik button:hover { background: var(--surface2); }
 .rubrikrad { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; }
 .rubrikrad h2 { margin: 0; }
-.kryss { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
-.kryss input { width: 22px; height: 22px; accent-color: var(--accent); }
 .tangenter { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; }
 .tangenter dd { margin: 0; }
 kbd { display: inline-block; min-width: 28px; padding: 2px 7px; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface2); font: 500 .85rem var(--font-body); text-align: center; }
-#avsluta { display: none; }
 
-@media (max-width: 860px) { .raknarsida { grid-template-columns: minmax(0, 1fr); } .plats { width: 100%; max-width: 440px; margin: 0 auto; } }
+/* Räknaren står kvar på sin plats när sidorutan öppnas, om det finns rum bredvid */
+@media (min-width: 1240px) { body:not(.tavla) .sidan { position: absolute; left: calc(50% + 12.5rem + 24px); top: 0; max-height: 100%; } }
+@media (max-height: 500px) { .raknare .ikon { height: 32px; } .raknare .vaxel { min-height: 32px; } .pt-main { padding: 8px 16px; } }
+@media (max-width: 860px) {
+  .raknarsida { flex-direction: column; align-items: center; }
+  .sidan { width: 25rem; max-width: 100%; max-height: none; }
+}
 
-/* Tavelläge: räknaren fyller höjden och historiken ligger bredvid */
-.tavla .pt-banner, .tavla .pt-sidfot, .tavla .bara-sida { display: none; }
-.tavla .pt-main { max-width: none; padding: 2vh; }
-.tavla .raknarsida { grid-template-columns: auto minmax(0, 1fr); gap: 2vh; }
-.tavla .raknare { font-size: min(2.6vh, 2.3vw); width: 27em; }
+/* Tavelläge: räknaren fyller höjden */
+.tavla .pt-main { padding: 2vh; }
+.tavla .raknare { width: 27em; max-width: 96vw; font-size: min(2.45vh, 3.4vw); }
 .tavla .raknare:not(.utan-knappar) { height: 96vh; }
 .tavla .knappar { flex: 1; }
-.tavla .sidan { height: 96vh; display: flex; flex-direction: column; }
-.tavla .sidan .block:first-child { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.tavla .historik { flex: 1; max-height: none; }
+.tavla .sidan { flex: 1; max-width: 60em; max-height: 96vh; }
+.tavla.mer .raknare { font-size: min(2.45vh, 2.2vw); }
+.tavla .historik { max-height: 60vh; }
 .tavla .historik button { font-size: max(1rem, min(2.8vh, 2.2vw)); }
-.tavla #avsluta { display: inline-flex; align-self: flex-end; margin-top: 16px; }
-@media (max-width: 860px) {
-  .tavla .raknarsida { grid-template-columns: minmax(0, 1fr); }
-  .tavla .plats { max-width: none; }
-  .tavla .raknare { width: 100%; font-size: min(2.4vh, 4.4vw); }
-  .tavla .raknare:not(.utan-knappar) { height: 82vh; }
-  .tavla .sidan { height: auto; }
-}
+@media (max-width: 860px) { .tavla.mer .raknare { font-size: min(2.45vh, 3.4vw); } .tavla .sidan { max-height: none; } }
 
 /* Litet fönster */
 .liten { height: 100vh; overflow: hidden; }
-.liten .raknare { height: 100vh; font-size: min(2.75vh, 5vw); padding: .7em; border: 0; border-radius: 0; box-shadow: none; }
-.liten .raknare.utan-knappar { font-size: min(8.5vh, 5.4vw); }
+.liten .raknare { width: 100%; max-width: none; height: 100vh; font-size: min(2.5vh, 5vw); padding: 1em .7em .7em; border: 0; border-radius: 0; box-shadow: none; }
+.liten .raknare.utan-knappar { font-size: min(7.6vh, 5.4vw); }
 .liten .knappar { flex: 1; }
-.liten .fallknapp { width: 32px; height: 32px; }
+.liten #mer { display: none; }
+.liten .ikon { height: 32px; }
+.liten .vaxel { min-height: 32px; }
 summary { min-height: 44px; display: list-item; align-content: center; font-weight: 500; cursor: pointer; }
