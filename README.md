@@ -9,7 +9,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `karta/` | Kartövningar: välj karta (Sverige, Norden, en världsdel eller hela världen) och till exempel landskap, städer, sjöar, länder, huvudstäder, flaggor, hav, floder eller berg, dela som länk eller skriv ut med facit |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
-| `start/` | Startsidan. `verktyg.js` är listan med alla verktyg, `temabyte.js` det animerade temabytet |
+| `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
 `app.webmanifest` gör att webbläsaren kan installera verktygen som en app i Aktivitetsfältet. Appen öppnar startsidan. Högerklicka på ikonen i Aktivitetsfältet för att gå direkt till Närvaro.
@@ -27,7 +27,6 @@ Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klassli
 ## Startsidan
 
 Lägg till ett verktyg genom att kopiera ett block i `start/verktyg.js`. Verktyg i andra repon får sin adress i `SIDOR` överst i filen.
-Fågeln i bannern byter tema. Bläck och stänk växlar slumpvis, och skolans färger kommer ungefär var tionde gång (`valjEffekt` i `start/temabyte.js`).
 
 ## Kartövningar
 
@@ -47,7 +46,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=16`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=17`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

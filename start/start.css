@@ -2,7 +2,6 @@
 :root { --bla-yta: var(--bla-ljus); --lila-yta: var(--lila-ljus); }
 :root[data-theme="dark"] { --bla-yta: #2B4560; --lila-yta: #463768; }
 
-
 .kompakt { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .kompakt .grupp { margin: 0; }
 .verktyg { display: grid; gap: 4px; }
@@ -20,61 +19,27 @@
 .elevrad { margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .pt .elevrad p { color: var(--muted); font-size: .95rem; margin-bottom: 8px; }
 
-/* PT-loggan är hemknapp, skolans logga står i sidfoten */
-.hem { border-radius: 50%; transition: transform .3s var(--studs); }
-.ptlogo { display: block; width: 44px; height: 44px; }
-.hem:active { transform: scale(.9); }
-@media (hover: hover) { .hem:hover { transform: scale(1.08) rotate(-6deg); } }
-.pt-sidfot { gap: 16px; }
-.pt-sidfot img { width: auto; height: 34px; border-radius: 0; }
-
-/* Skolans fågel byter tema: bläck i ljust, skolans färger i mörkt. Märket visar vad som händer. */
-.fagelknapp { position: relative; width: 72px; height: 48px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 12px; transition: transform .3s var(--studs); -webkit-tap-highlight-color: transparent; }
-.fagelknapp:active { transform: scale(.88) rotate(-6deg); }
-.fagelknapp .fagel { position: absolute; left: 2px; top: 1px; width: 58px; height: 46px; overflow: visible; }
-.fagel path { fill: currentColor; fill-opacity: var(--o); }
-:root[data-theme="dark"] .fagel path { fill: var(--f); fill-opacity: 1; }
-.vinge { transform-box: view-box; transform-origin: 109px 72px; transition: transform .3s var(--studs); }
-.flyger .fagel { animation: flyg .9s ease-in-out; }
-.flyger .vinge { animation: flaxa .3s ease-in-out 3; }
-@keyframes flaxa { 50% { transform: rotate(-38deg) scaleY(.55); } }
-@keyframes flyg { 40% { transform: translate(5px, -6px) rotate(-8deg); } }
-.marke { position: absolute; right: 0; bottom: 1px; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: var(--surface); fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; box-shadow: 0 1px 4px rgba(16,14,40,.3); }
-@media (hover: hover) { .fagelknapp:hover { transform: translateY(-2px) scale(1.05); } .fagelknapp:hover .vinge { transform: rotate(-16deg); } }
-
-/* ---------- Små rörelser på knappar, ikoner och reglage ---------- */
-:root { --studs: cubic-bezier(.3,1.7,.5,1); }
-.pt-knapp, .pt-ikonknapp, .pt-pill { transition: transform .25s var(--studs), box-shadow .2s, background .2s, border-color .2s, opacity .2s; }
-.pt-knapp:active, .pt-ikonknapp:active, .pt-pill:active { transform: scale(.94); transition-duration: .08s; }
+/* ---------- Små rörelser i raderna ---------- */
 .rad:active:not(:has(.genvag:active)) { background: var(--surface2); transform: scale(.98); }
-.pt-ikonknapp { overflow: hidden; }
-.pt-ikonknapp svg { animation: vrid .7s var(--studs); }
-@keyframes vrid { from { transform: rotate(-120deg) scale(.3); opacity: 0; } }
-.pt-ikonknapp [style] { display: inline-block; transition: transform .3s var(--studs); }
-.pt-ikonknapp[aria-pressed="true"] [style] { transform: scale(1.2); }
 /* Varje ikon har en del som rör sig (klassen r) */
 .ikon .r { transition: transform .35s var(--studs); transform-box: fill-box; transform-origin: center; }
 
 @media (hover: hover) {
-  .pt-knapp:hover { transform: translateY(-2px); box-shadow: 0 6px 16px var(--shadow-color); }
-  .pt-ikonknapp:hover { transform: scale(1.06); }
-  .pt-ikonknapp:hover svg { transform: rotate(18deg); }
-  .pt-ikonknapp svg { transition: transform .35s var(--studs); }
   .rad:hover { background: var(--surface2); }
   .rad:hover .pil { transform: translateX(4px); opacity: 1; }
 }
 .rad:hover .r, .rad:active .r { transform: var(--till); }
 
-/* ---------- Toppdelen ---------- */
-.topp { position: relative; isolation: isolate; overflow: hidden; margin-top: -64px; height: 300px; background: var(--banner); color: var(--banner-text); }
-.veck { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: #fff; }
-:root[data-theme="dark"] .topp { background: linear-gradient(180deg, #212121, #1B1A21); }
-:root[data-theme="dark"] .veck { opacity: .28; }
-
-/* Bannern är genomskinlig över toppdelen och får sin färg när man skrollar */
-.pt-banner { transition: box-shadow .25s; }
-:root[data-theme="dark"] .topp { margin-top: -67px; }   /* bannern har 3 px linje i mörkt tema */
-.pt-banner:not(.fast) { background: transparent; box-shadow: none; border-image: none !important; }
+/* ---------- Toppdelen ----------
+   Bannern har fast höjd och egen bakgrund, så att korten glider in under den.
+   Toppdelen börjar under bannern. Båda visar varsin bit av samma bild (--topp hög), så skarven syns inte. */
+:root { --topp: 300px; --toppbild: url("veck-ljus.svg"), linear-gradient(120deg, #66C7C2 0%, #FDD785 50%, #EC6095 100%); }
+:root[data-theme="dark"] { --toppbild: url("veck-mork.svg"), linear-gradient(180deg, #212121, #1B1A21); }
+.pt-banner, .topp { background-image: var(--toppbild); background-size: 100% var(--topp); background-repeat: no-repeat; }
+.pt-banner { height: 64px; background-position: 0 0; transition: box-shadow .25s; }
+.topp { height: calc(var(--topp) - 64px); background-position: 0 -64px; }
+/* Skugga och linje under bannern visas först när man har skrollat */
+.pt-banner:not(.skrollad) { box-shadow: none; border-bottom: 0 !important; }
 
 .pt-main { position: relative; margin-top: -130px; padding-top: 0; }
 .kompakt .grupp { border-color: transparent; border-radius: var(--radius-lg); padding: 26px; }
@@ -84,16 +49,12 @@
 .forsta .grupp { animation: in .6s cubic-bezier(.2,.8,.2,1) backwards; animation-delay: calc(var(--i) * 90ms); }
 @keyframes in { from { opacity: 0; transform: translateY(28px); } }
 
-@media (prefers-reduced-motion: reduce) { .forsta .grupp, .pt-ikonknapp svg, .flyger * { animation: none; } .rad, .rad *, .pt-knapp, .pt-ikonknapp { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .forsta .grupp { animation: none; } }
 
 /* Demoraden (gemensamt/demo.js) ligger här ovanför korten, inte under bannern */
 .pt-main .demorad { border: 1.5px solid var(--gul-djup); border-radius: var(--radius-md); margin-bottom: 20px; }
 
-/* Bannern på en rad även i mobilen */
 @media (max-width: 480px) {
-  .pt-banner { flex-wrap: nowrap; gap: 10px; padding: 8px 12px; }
-  .pt-banner__avdelare { display: none; }
-  .topp { height: 255px; }
+  :root { --topp: 255px; }
   .kompakt .grupp { padding: 20px; }
-  .pt-kort { padding: 18px; }
 }
