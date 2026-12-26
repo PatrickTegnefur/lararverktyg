@@ -21,6 +21,11 @@ body.pt.liten { min-height: 0; height: 100vh; overflow: hidden; }
 .pt .timer p { margin: 0; max-width: 100%; line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pt .timer .namn { flex: none; font: 700 max(16px, min(8cqw, 12cqh))/1.2 var(--font-head); }
 .pt .timer .tid { flex: none; font-size: min(27cqw, 38cqh); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+button.tid, input.tid { padding: 0; border: 0; background: none; color: inherit; font-family: var(--font-body); text-align: center; }
+button.tid:enabled { cursor: text; }
+button.tid:disabled { color: inherit; }
+input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surface2); }
+@media (hover: hover) { button.tid:enabled:hover { border-radius: var(--radius-sm); background: var(--surface2); } }
 .pt .timer .sedan { flex: none; color: var(--muted); font-size: max(13px, min(5cqw, 7.5cqh)); }
 .pt .timer p:empty { display: none; }
 .timer[data-flera="nej"][data-namn="nej"] .tid { font-size: min(30cqw, 50cqh); }
@@ -70,8 +75,8 @@ body.pt.liten { min-height: 0; height: 100vh; overflow: hidden; }
 .delar li { display: flex; align-items: center; gap: 8px; }
 .farg { flex: none; width: 20px; height: 20px; border: 1.5px solid var(--text); border-radius: 6px; }
 .delar .falt { flex: 1; font-weight: 500; }
-.min { flex: none; width: 4.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.delar .min { flex: none; width: 4em; padding-inline: 4px; text-align: center; font-variant-numeric: tabular-nums; }
 .pt .bort { border-color: transparent; background: none; color: var(--muted); }
 .pt .summa { margin: 16px auto 0; text-align: center; color: var(--muted); }
-@media (max-width: 480px) { .delar li { gap: 4px; } .min { width: 3.7em; font-size: .9rem; } .farg { width: 14px; } .delar .falt { padding: 8px; } }
+@media (max-width: 480px) { .delar li { gap: 4px; } .delar .min { width: 4em; padding-inline: 2px; } .min + span { display: none; } .farg { width: 14px; } .delar .falt { padding: 8px; } }
 @media (prefers-reduced-motion: reduce) { .timer.puls { animation: none; } .knappar { transition: none; } }

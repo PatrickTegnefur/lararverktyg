@@ -4,7 +4,7 @@ const FORSLAG = ['Eget', 'Par', 'Grupp', 'Alla', 'Paus'];
 /* Samma arbetssätt har alltid samma färg. Egna namn får färg i tur och ordning. */
 const FARGER = { eget: 'teal', ensam: 'teal', par: 'gul', alla: 'rosa', grupp: 'bla', paus: 'gra' };
 const EXTRA = ['orange', 'lila'];
-const HOGST_MIN = 120, HOGST_DELAR = 8, NYCKEL = 'lv-klasstimer';
+const HOGST_DELAR = 8, NYCKEL = 'lv-klasstimer';
 
 /* Elementen hämtas en gång, så att de går att nå även när timern ligger i det lilla fönstret. */
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
@@ -34,7 +34,7 @@ function rita() {
 
   text(el.tid, tid);
   text(el.namn, klar ? 'Tiden är slut' : flera() ? namnet(k.i) : '');
-  text(el.sedan, !flera() || klar ? '' : Klocka.sista(k) ? 'Sista delen' : `Sedan ${namnet(k.i + 1)}, ${Math.round(k.langd[k.i + 1] / MINUT)} min`);
+  text(el.sedan, !flera() || klar ? '' : Klocka.sista(k) ? 'Sista delen' : `Sedan ${namnet(k.i + 1)}, ${skrivTid(k.langd[k.i + 1] / MINUT)} min`);
   text(el.start, klar ? 'Börja om' : gar ? 'Pausa' : k.borjat ? 'Fortsätt' : 'Starta');
   document.title = k.borjat ? `${tid} ${flera() && !klar ? namnet(k.i) : 'Klasstimer'}` : 'Klasstimer';
 
@@ -47,13 +47,14 @@ function rita() {
   });
 
   Object.assign(el.timer.dataset, { flera: flera() ? 'ja' : 'nej', namn: el.namn.textContent ? 'ja' : 'nej', gar: gar ? 'ja' : 'nej' });
+  el.tid.disabled = gar;                          // tiden går att skriva när klockan står still
   el.nasta.disabled = Klocka.sista(k);
   el.minus.disabled = kvar <= MINUT;
   el.om.disabled = !k.borjat;
   el.val.hidden = k.borjat;                       // under passet syns bara timern
   if (flera() && !k.borjat) {
     const summa = minuter().reduce((a, b) => a + b, 0);
-    text(el.summa, `${summa} min. Startar du nu är ni klara ${klockslag.format(nu + summa * MINUT)}.`);
+    text(el.summa, `${skrivTid(summa)} min. Startar du nu är ni klara ${klockslag.format(nu + summa * MINUT)}.`);
   }
 }
 
@@ -66,11 +67,11 @@ function ritaVal() {
       <span class="farg" style="background: var(--${fargen(i)})"></span>
       <input class="falt" data-i="${i}" maxlength="24" aria-label="Namn på del ${i + 1}" autocomplete="off">
       <button class="rund" type="button" data-i="${i}" data-gor="-1" aria-label="En minut mindre">−</button>
-      <span class="min">${d.min} min</span>
+      <input class="falt min" data-tid="${i}" value="${skrivTid(d.min)}" maxlength="6" autocomplete="off" aria-label="Minuter för del ${i + 1}"><span>min</span>
       <button class="rund" type="button" data-i="${i}" data-gor="1" aria-label="En minut till">+</button>
       <button class="rund bort" type="button" data-i="${i}" data-gor="bort" aria-label="Ta bort del ${i + 1}" ${val.delar.length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </li>`).join('');
-  el.delar.querySelectorAll('input').forEach((f, i) => { f.value = val.delar[i].namn; });
+  el.delar.querySelectorAll('input[data-i]').forEach((f, i) => { f.value = val.delar[i].namn; });
 }
 
 /* Planen har ändrats: spara den och ställ klockan på början. */
@@ -85,10 +86,11 @@ function startaPausa() {
 }
 function borjaOm() { k = Klocka.ny(minuter()); rita(); }
 function nasta() { Klocka.nasta(k, Date.now()); rita(); }
+const stega = (min, m) => min + m > 0 && min + m <= HOGST_MIN ? min + m : min;
 function andra(m) {
   if (k.borjat) { Klocka.andra(k, m, Date.now()); return rita(); }
   const d = flera() ? val.delar[0] : val;          // före start ändras själva planen
-  d.min = Math.min(HOGST_MIN, Math.max(1, d.min + m));
+  d.min = stega(d.min, m);
   nyPlan();
 }
 
@@ -103,15 +105,40 @@ el.delar.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const i = +b.dataset.i, gor = b.dataset.gor;
   if (gor === 'bort') val.delar.splice(i, 1);
-  else val.delar[i].min = Math.min(HOGST_MIN, Math.max(1, val.delar[i].min + +gor));
+  else val.delar[i].min = stega(val.delar[i].min, +gor);
   nyPlan();
   el.delar.querySelector(`[data-i="${Math.min(i, val.delar.length - 1)}"][data-gor="${gor}"]`).focus();
 };
 el.delar.oninput = e => {
+  if (e.target.dataset.tid) return;
   const i = +e.target.dataset.i;
   val.delar[i].namn = e.target.value; spara(); rita();
   el.delar.querySelectorAll('.farg')[i].style.background = `var(--${fargen(i)})`;
 };
+
+el.delar.onchange = e => {
+  const i = e.target.dataset.tid; if (!i) return;
+  val.delar[i].min = tolkaTid(e.target.value) ?? val.delar[i].min;   // går det inte att tolka kommer den gamla tiden tillbaka
+  e.target.value = skrivTid(val.delar[i].min);
+  spara(); k = Klocka.ny(minuter()); rita();
+};
+
+/* ---------- Skriva tiden direkt i timern (Enter sparar, Esc ångrar) ---------- */
+el.tid.onclick = () => {
+  el.skriv.value = el.tid.textContent.replace(/:00$/, '');
+  el.tid.hidden = true; el.skriv.hidden = false; el.skriv.focus(); el.skriv.select();
+};
+function skrivKlart(anvand) {
+  if (el.skriv.hidden) return;
+  const oandrad = el.skriv.value === el.tid.textContent.replace(/:00$/, ''), min = tolkaTid(el.skriv.value);
+  el.skriv.hidden = true; el.tid.hidden = false;
+  if (!anvand || oandrad || !min) return;
+  if (k.borjat) { Klocka.stall(k, min); return rita(); }
+  (flera() ? val.delar[0] : val).min = min;
+  nyPlan();
+}
+el.skriv.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); skrivKlart(e.key === 'Enter'); el.start.focus(); } };
+el.skriv.onblur = () => skrivKlart(true);
 
 /* ---------- Ljud ---------- */
 let ljud = null;

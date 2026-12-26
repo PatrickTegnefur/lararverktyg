@@ -31,7 +31,8 @@
       <section class="timer" id="timer" aria-label="Timer">
         <div class="inre">
           <p class="namn" id="namn" role="status"></p>
-          <p class="tid" id="tid" role="timer"></p>
+          <button class="tid" type="button" id="tid" title="Skriv en tid"></button>
+          <input class="tid" id="skriv" hidden inputmode="text" maxlength="6" autocomplete="off" aria-label="Skriv en tid, till exempel 7 eller 7:30">
           <div class="stapel" id="stapel" aria-hidden="true"></div>
           <p class="sedan" id="sedan"></p>
           <div class="knappar">
