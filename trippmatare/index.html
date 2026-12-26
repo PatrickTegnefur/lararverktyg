@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trippmätaren</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=28">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="trippmatare.css?v=28">
+</head>
+<body class="pt">
+  <header class="topp">
+    <a class="ikon" href="../"><span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span></a>
+    <h1 class="pt-dold">Trippmätaren</h1>
+    <button class="ikon" type="button" id="slack" aria-pressed="false" aria-label="Släck mätaren" title="Släck mätaren"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M9 15c0-2-3-3.5-3-7a6 6 0 0 1 12 0c0 3.5-3 5-3 7z"/></svg></button>
+    <button class="ikon" type="button" id="skriv" aria-label="Skriv ett tal" title="Skriv ett tal"><svg viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></svg></button>
+    <button class="ikon" type="button" id="noll" aria-label="Nollställ" title="Nollställ"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4"/></svg></button>
+    <button class="ikon" type="button" id="helskarm" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </header>
+
+  <main>
+    <div class="matare" id="matare"></div>
+    <p class="pt-dold" id="upplast" role="status"></p>
+    <p class="rakning" id="rakning" role="status"></p>
+    <div class="gangra" id="gangra"></div>
+  </main>
+
+  <dialog id="ruta" aria-label="Skriv ett tal">
+    <form id="form">
+      <input class="falt" id="tal" inputmode="decimal" autocomplete="off" aria-label="Tal" aria-describedby="fel" placeholder="34,5">
+      <button class="pt-knapp" type="submit">Visa</button>
+    </form>
+    <p id="fel" role="alert"></p>
+  </dialog>
+<script src="tal.js?v=28"></script>
+<script src="trippmatare.js?v=28"></script>
+</body>
+</html>

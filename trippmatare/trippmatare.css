@@ -1,0 +1,80 @@
+/* Trippmätaren: ett rent verktyg för tavlan. Bara talet och räkneknapparna syns.
+   Bredden på ett hjul (--b) räknas ut i trippmatare.js, så att mätaren fyller skärmen. */
+body.pt { min-height: 100vh; min-height: 100dvh; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(12px, 3vh, 36px); padding: 0 16px clamp(16px, 5vh, 56px); }
+
+/* Tysta knappar högst upp */
+.topp { display: flex; align-items: center; padding: 8px 12px; }
+.topp a { margin-right: auto; }
+.pt .ikon { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer; }
+.ikon svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ikon .pt-logga { width: 36px; height: 36px; }
+@media (hover: hover) { .pt .ikon:hover, .steg:hover { color: var(--text); background: var(--surface); } }
+
+/* En kolumn: namn, pil upp, hjul, pil ned */
+.matare { position: relative; display: flex; align-items: flex-end; max-width: 100%; overflow-x: auto; padding: 4px; }
+.kol { flex: none; width: var(--b); display: flex; flex-direction: column; text-align: center; }
+.kol.grupp { width: calc(var(--b) * 1.15); padding-left: calc(var(--b) * .15); }
+.kol.forst, .kol.sist { width: calc(var(--b) + 6px); }
+.kol.komma { width: calc(var(--b) * .45); }
+.namn { padding: 0 2px 4px; font-size: clamp(13px, calc(var(--b) * .155), 1.6rem); font-weight: 500; line-height: 1.2; hyphens: manual; }
+.smal .namn { align-self: center; writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 0 0; white-space: nowrap; }
+.steg { display: grid; place-items: center; height: max(44px, calc(var(--b) * .4)); margin: 0 3px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--gra); cursor: pointer; touch-action: manipulation; }
+.steg svg { width: clamp(20px, calc(var(--b) * .26), 40px); fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.steg:active { transform: scale(.9); }
+.kol.komma::after { content: ""; height: max(44px, calc(var(--b) * .4)); }
+
+/* Höljet är bläck i båda temana */
+.hus { margin: 4px 0; padding: 8px 2px; height: calc(var(--b) * 1.25 + 16px); background: #100E28; }
+.kol.grupp .hus { margin-left: calc(var(--b) * -.15); padding-left: calc(var(--b) * .15 + 2px); }
+.kol.forst .hus { border-radius: var(--radius-md) 0 0 var(--radius-md); padding-left: 8px; }
+.kol.sist .hus { border-radius: 0 var(--radius-md) var(--radius-md) 0; padding-right: 8px; }
+.kol.komma .hus { position: relative; z-index: 3; padding: 0; color: #FDD785; font: 500 calc(var(--b) * .95)/calc(var(--b) * 1.45) var(--font-body); }
+:root[data-theme="dark"] .hus { box-shadow: 0 0 0 1.5px var(--border); clip-path: inset(-2px 0); }
+.hjul { position: relative; height: 100%; overflow: hidden; border-radius: 6px; background: #fff; }
+.siffra { position: absolute; inset: 0; display: grid; place-items: center; color: #100E28; font: 500 calc(var(--b) * .88)/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.tyst .siffra, .lop.tyst { color: #A9A6B8; }      /* nollorna runt talet finns alltid där, men svagt */
+.bana { position: absolute; z-index: 2; overflow: hidden; border-radius: 6px; }   /* här glider siffrorna, bakom decimaltecknet */
+.flyttar .hjul .siffra { visibility: hidden; }
+.siffra.lop { inset: auto; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1.5px #100E28; }
+.hjul.ny .siffra { animation: ny .45s; }       /* en svag nolla som nu behövs i talet */
+@keyframes ny { from { color: #A9A6B8; } }
+@keyframes ny-slackt { from { opacity: 0; } }
+.hjul.nekar { animation: neka .25s; }
+@keyframes neka { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* Släckt mätare: bara talet är kvar, och siffrorna står på exakt samma plats */
+.hus, .hjul { transition: background .5s; }
+.namn, .steg, .kol.komma .hus { transition: opacity .5s, background .5s, color .5s; }
+.tonar .siffra { transition: opacity .5s, color .5s; }
+:root .slackt .hus, :root[data-theme="dark"] .slackt .hus, .slackt .hjul, .slackt .lop { background: transparent; box-shadow: none; }
+.slackt .namn, .slackt .steg { opacity: 0; pointer-events: none; }
+.slackt .siffra, .slackt .kol.komma .hus { color: var(--text); }
+.slackt .tyst .siffra, .slackt .lop.tyst, .slackt .heltal .kol.komma .hus { opacity: 0; }
+.slackt .hjul.ny .siffra { animation-name: ny-slackt; }
+.pt .ikon[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+
+.pt .rakning { display: flex; align-items: center; justify-content: center; gap: .35em; min-height: 2.6em; margin: 0; max-width: none; font-size: clamp(1.3rem, 5vh, 3.2rem); font-weight: 500; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
+.pt .rakning.besked { font-size: 1.25rem; min-height: 0; height: calc(clamp(1.3rem, 5vh, 3.2rem) * 2.6); }
+
+/* Gånger till vänster och delat till höger, åt samma håll som siffrorna flyttar */
+.gangra { display: flex; justify-content: center; gap: clamp(24px, 6vw, 96px); width: 100%; }
+.gangra div { display: flex; gap: 10px; }
+.gangra button { min-width: clamp(84px, 9vw, 150px); min-height: clamp(52px, 8vh, 84px); padding: 0 14px; border: 1.5px solid var(--kant); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: 500 clamp(1.15rem, 3vh, 1.9rem)/1 var(--font-body); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.gangra button:active { transform: scale(.95); }
+@media (hover: hover) { .gangra button:hover { border-color: var(--accent); } }
+@media (max-width: 760px) {
+  .gangra { flex-direction: column; gap: 10px; }
+  .gangra div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gangra button { min-width: 0; padding: 0 4px; }
+  .gangra div:first-child button:nth-child(1) { order: 3; }
+  .gangra div:first-child button:nth-child(2) { order: 2; }
+}
+
+dialog { border: 1.5px solid var(--kant); border-radius: var(--radius-md); padding: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-kort); }
+dialog::backdrop { background: rgba(16, 14, 40, .25); }
+#form { display: flex; gap: 8px; }
+#form .falt { width: 8em; font-size: 1.5rem; font-weight: 500; }
+.pt #fel { margin: 8px 0 0; color: var(--wrong); font-weight: 500; }
+#fel:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .hjul.nekar, .hjul.ny .siffra { animation: none; } .hus, .hjul, .namn, .steg, .kol.komma .hus, .tonar .siffra { transition: none; } }
