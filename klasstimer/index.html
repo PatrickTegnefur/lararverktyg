@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Klasstimer</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=29">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="klasstimer.css?v=29">
+</head>
+<body class="pt">
+  <header class="topp">
+    <a class="ikon" href="../"><span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span></a>
+    <h1 class="pt-dold">Klasstimer</h1>
+    <button class="ikon" type="button" id="ljud" aria-pressed="true" aria-label="Ljud" title="Ljud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="pa" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="av" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+    <button class="ikon" type="button" id="stil" aria-label="Utseende och ljud" title="Utseende och ljud"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+    <button class="ikon" type="button" id="helskarm" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button class="pt-knapp pt-knapp--sekundar" type="button" id="popup">Litet fönster</button>
+  </header>
+
+  <main>
+    <div class="plats" id="plats">
+      <!-- Den här rutan flyttas till det lilla fönstret och tillbaka. Alla storlekar i den följer rutans egen storlek. -->
+      <section class="timer" id="timer" aria-label="Timer">
+        <div class="inre">
+          <div class="visar">
+          <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true"></svg>
+          <p class="namn" id="namn" role="status"></p>
+          <button class="tid" type="button" id="tid" title="Skriv en tid"></button>
+          <input class="tid" id="skriv" hidden inputmode="text" maxlength="6" autocomplete="off" aria-label="Skriv en tid, till exempel 7 eller 7:30">
+          <div class="stapel" id="stapel" aria-hidden="true"></div>
+          <p class="sedan" id="sedan"></p>
+          </div>
+          <div class="knappar">
+            <button class="rund" type="button" id="om" aria-label="Börja om" title="Börja om"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4"/></svg></button>
+            <button class="rund" type="button" id="minus" aria-label="En minut mindre" title="En minut mindre">−1</button>
+            <button class="pt-knapp" type="button" id="start">Starta</button>
+            <button class="rund" type="button" id="plus" aria-label="En minut till" title="En minut till">+1</button>
+            <button class="rund" type="button" id="nasta" aria-label="Nästa del" title="Nästa del"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <p class="borta" id="borta" hidden>Timern visas i det lilla fönstret.</p>
+    </div>
+    <p id="besked" role="alert"></p>
+
+    <section class="val" id="val" aria-label="Välj tid">
+      <div class="pt-pillar" id="lagen" role="group" aria-label="Vad vill du visa?">
+        <button class="pt-pill" type="button" data-lage="tid">En tid</button>
+        <button class="pt-pill" type="button" data-lage="delar">Flera delar</button>
+      </div>
+      <div class="pt-pillar" id="tider" role="group" aria-label="Minuter"></div>
+      <div id="planen">
+        <ol class="delar" id="delar"></ol>
+        <div class="pt-pillar" id="nya" role="group" aria-label="Lägg till en del"></div>
+        <p class="summa" id="summa"></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="stilruta" aria-labelledby="stilrubrik">
+    <h2 id="stilrubrik">Utseende och ljud</h2>
+    <div id="stilval"></div>
+    <button class="pt-knapp" type="button" id="stilklar">Klar</button>
+  </dialog>
+<script src="klocka.js?v=29"></script>
+<script src="figur.js?v=29"></script>
+<script src="ljud.js?v=29"></script>
+<script src="musik.js?v=29"></script>
+<script src="klasstimer.js?v=29"></script>
+</body>
+</html>
