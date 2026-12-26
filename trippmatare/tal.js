@@ -27,38 +27,12 @@ const Tal = (() => {
     return dec ? hel + ',' + dec : hel;
   }
 
-  /* 3 405,6 → "3 000 + 400 + 5 + 0,6" */
-  const utvecklad = m => siffror(m).map((s, i) => s ? skriv(BigInt(s) * HJUL[i].mikro) : '').filter(Boolean).join(' + ') || '0';
-
   /* Hur många hjul som behövs på var sida om decimaltecknet */
   function behov(m) {
     const s = siffror(m), forst = s.findIndex(x => x), sist = s.findLastIndex(x => x);
     return { hel: forst < 0 ? 1 : Math.max(1, ENTAL + 1 - forst), dec: Math.max(0, sist - ENTAL) };
   }
 
-  const ORD = ['', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv', 'tretton', 'fjorton', 'femton', 'sexton', 'sjutton', 'arton', 'nitton'];
-  const TIO = ['', '', 'tjugo', 'trettio', 'fyrtio', 'femtio', 'sextio', 'sjuttio', 'åttio', 'nittio'];
-  const under1000 = n => {
-    const h = Math.floor(n / 100), r = n % 100;
-    return (h ? (h > 1 ? ORD[h] : '') + 'hundra' : '') + (r < 20 ? ORD[r] : TIO[Math.floor(r / 10)] + ORD[r % 10]);
-  };
-  const en = ord => ord.replace(/ett$/, 'en');    // en miljon, tjugoen tiondelar
-  function heltal(n) {
-    if (!n) return 'noll';
-    const milj = Math.floor(n / 1e6), tus = Math.floor(n / 1000) % 1000, del = [];
-    if (milj) del.push(en(under1000(milj)) + (milj === 1 ? ' miljon' : ' miljoner'));
-    if (tus) del.push((tus === 1 ? '' : under1000(tus).replace(/ett$/, 'et')) + 'tusen');
-    if (n % 1000) del.push(under1000(n % 1000));
-    return del.join(' ');
-  }
-  function iOrd(m) {                             // 3,45 → "tre och fyrtiofem hundradelar"
-    const hel = Number(m / HEL), { dec } = behov(m);
-    if (!dec) return heltal(hel);
-    const antal = Number(m % HEL / 10n ** BigInt(6 - dec)), namn = HJUL[ENTAL + dec].namn;
-    const del = en(heltal(antal)) + ' ' + (antal === 1 ? namn.replace(/ar$/, '') : namn);
-    return hel ? heltal(hel) + ' och ' + del : del;
-  }
-
-  return { HJUL, ANTAL, ENTAL, MAX, siffror, las, skriv, utvecklad, behov, iOrd };
+  return { HJUL, ANTAL, ENTAL, MAX, siffror, las, skriv, behov };
 })();
 if (typeof module !== 'undefined') module.exports = Tal;

@@ -16,7 +16,7 @@ const GRUPPER = [
   ] },
   { id: 'undervisning', namn: 'Undervisning', farg: 'lila', verktyg: [
     { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
-    { namn: 'Trippmätaren', ikon: 'matare', lank: SIDOR.larare + 'trippmatare/', kort: 'Positionssystemet, hjul för hjul' },
+    { namn: 'Trippmätaren', ikon: 'matare', lank: SIDOR.larare + 'trippmatare/', kort: 'Gånger och delat med 10, 100 och 1 000' },
     { namn: 'ADlas', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
     { namn: 'begreppAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Korsord, quiz och memory' }
   ] }

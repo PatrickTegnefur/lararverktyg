@@ -1,78 +1,66 @@
-/* Trippmätaren. Bredden på ett hjul (--b) räknas ut i trippmatare.js, så att mätaren fyller sidan. */
-.pt-main { max-width: 1400px; padding-top: 24px; }
-.scen { position: relative; padding: 20px 16px 16px; }
-.matare { display: flex; align-items: flex-end; position: relative; width: max-content; max-width: 100%; margin: 0 auto; overflow-x: auto; padding: 4px; }
+/* Trippmätaren: ett rent verktyg för tavlan. Bara talet och räkneknapparna syns.
+   Bredden på ett hjul (--b) räknas ut i trippmatare.js, så att mätaren fyller skärmen. */
+body.pt { min-height: 100vh; min-height: 100dvh; }
+main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(12px, 3vh, 36px); padding: 0 16px clamp(16px, 5vh, 56px); }
 
-/* En kolumn: etiketter, talet före, plus, hjul, minus */
-.kol { flex: none; width: var(--b); display: flex; flex-direction: column; align-items: stretch; text-align: center; }
+/* Tysta knappar högst upp */
+.topp { display: flex; align-items: center; padding: 8px 12px; }
+.topp a { margin-right: auto; }
+.pt .ikon { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer; }
+.ikon svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ikon .pt-logga { width: 36px; height: 36px; }
+@media (hover: hover) { .pt .ikon:hover, .steg:hover { color: var(--text); background: var(--surface); } }
+
+/* En kolumn: namn, pil upp, hjul, pil ned */
+.matare { position: relative; display: flex; align-items: flex-end; max-width: 100%; overflow-x: auto; padding: 4px; }
+.kol { flex: none; width: var(--b); display: flex; flex-direction: column; text-align: center; }
 .kol.grupp { width: calc(var(--b) * 1.15); padding-left: calc(var(--b) * .15); }
+.kol.forst, .kol.sist { width: calc(var(--b) + 6px); }
 .kol.komma { width: calc(var(--b) * .45); }
-.etikett { padding: 0 2px 6px; font-size: clamp(13px, calc(var(--b) * .15), 1.25rem); line-height: 1.2; hyphens: manual; }
-.etikett.namn { font-weight: 500; }
-.etikett sup { font-size: .75em; line-height: 0; }
-.smal .etikett.namn, .smal .etikett.varde { align-self: center; writing-mode: vertical-rl; transform: rotate(180deg); padding: 6px 0 0; white-space: nowrap; }
-.etikett, .fore { font-variant-numeric: tabular-nums; }
-.fore { height: calc(var(--b) * .62); margin-bottom: 8px; border-bottom: 1.5px dashed var(--kant); color: var(--muted); font: 500 calc(var(--b) * .42)/calc(var(--b) * .6) var(--font-body); }
+.namn { padding: 0 2px 4px; font-size: clamp(13px, calc(var(--b) * .155), 1.6rem); font-weight: 500; line-height: 1.2; hyphens: manual; }
+.smal .namn { align-self: center; writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px 0 0; white-space: nowrap; }
+.steg { display: grid; place-items: center; height: max(44px, calc(var(--b) * .4)); margin: 0 3px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--gra); cursor: pointer; touch-action: manipulation; }
+.steg svg { width: clamp(20px, calc(var(--b) * .26), 40px); fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.steg:active { transform: scale(.9); }
+.kol.komma::after { content: ""; height: max(44px, calc(var(--b) * .4)); }
 
-.steg { display: grid; place-items: center; height: max(44px, calc(var(--b) * .42)); margin: 0 3px; padding: 0; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface2); color: var(--text); font: 500 calc(max(26px, var(--b) * .26))/1 var(--font-body); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.steg:active { transform: scale(.94); }
-@media (hover: hover) { .steg:hover { border-color: var(--accent); } }
-.kol.komma::after { content: ""; height: max(44px, calc(var(--b) * .42)); }
-
-/* Höljet är bläck i båda temana. Decimalhjulen är gula, som på en riktig trippmätare. */
-.hus { margin: 8px 0; padding: 8px 2px; height: calc(var(--b) * 1.25 + 16px); background: #100E28; }
+/* Höljet är bläck i båda temana */
+.hus { margin: 4px 0; padding: 8px 2px; height: calc(var(--b) * 1.25 + 16px); background: #100E28; }
 .kol.grupp .hus { margin-left: calc(var(--b) * -.15); padding-left: calc(var(--b) * .15 + 2px); }
 .kol.forst .hus { border-radius: var(--radius-md) 0 0 var(--radius-md); padding-left: 8px; }
 .kol.sist .hus { border-radius: 0 var(--radius-md) var(--radius-md) 0; padding-right: 8px; }
-.kol.forst, .kol.sist { width: calc(var(--b) + 6px); }
 .kol.komma .hus { padding: 0; color: #FDD785; font: 500 calc(var(--b) * .95)/calc(var(--b) * 1.45) var(--font-body); }
+:root[data-theme="dark"] .hus { box-shadow: 0 0 0 1.5px var(--border); clip-path: inset(-2px 0); }
 .hjul { position: relative; height: 100%; overflow: hidden; border-radius: 6px; background: #fff; }
-.hjul.dec { background: #FBF2E0; }
-.siffra { position: absolute; inset: 0; display: grid; place-items: center; color: #100E28; font: 500 calc(var(--b) * .85)/1 var(--font-body); font-variant-numeric: tabular-nums; }
-.tyst .siffra { color: #A9A6B8; }              /* nollor som inte påverkar talet */
-.flyttar .hjul .siffra { visibility: hidden; }
+.siffra { position: absolute; inset: 0; display: grid; place-items: center; color: #100E28; font: 500 calc(var(--b) * .88)/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.tyst .siffra, .flyttar .hjul .siffra { visibility: hidden; }   /* tomma platser är tomma */
 .siffra.lop { inset: auto; z-index: 2; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1.5px #100E28; }
+.hjul.ny .siffra { animation: ny .45s; }       /* nollan som fyller en tom plats */
+@keyframes ny { from { opacity: 0; scale: .6; } }
 .hjul.nekar { animation: neka .25s; }
 @keyframes neka { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
-.rader { text-align: center; }
-.pt .rader p { max-width: none; margin: 6px 0 0; }
-.handelse { min-height: 2.6em; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 .35em; font-size: 1.25rem; font-weight: 500; line-height: 1.3; }
-.ord { font-size: 1.25rem; }
-.ord::first-letter { text-transform: uppercase; }
-.utvecklad { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.pt .rakning { display: flex; align-items: center; justify-content: center; gap: .35em; min-height: 2.6em; margin: 0; max-width: none; font-size: clamp(1.3rem, 5vh, 3.2rem); font-weight: 500; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
+.pt .rakning.besked { font-size: 1.25rem; min-height: 0; height: calc(clamp(1.3rem, 5vh, 3.2rem) * 2.6); }
 
-.paneler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
-.paneler .pt-kort { padding: 16px 20px 20px; }
-.pt .paneler h2 { font-size: 1.1rem; margin-bottom: 12px; }
-#form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-#form .pt-knapp { padding: 10px 8px; }
-#noll { grid-column: 1 / -1; }
-.pt .fel { margin: 8px 0 0; min-height: 1.6em; color: var(--wrong); font-weight: 500; }
-.gangra { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.gangra .pt-knapp { padding: 10px 4px; font-size: 1.1rem; white-space: nowrap; }
-.hjulval { display: grid; gap: 8px; margin-top: 16px; }
-.hjulval > div { display: flex; align-items: center; gap: 8px; }
-.hjulval span { flex: 1; }
-.hjulval output { min-width: 1.5em; text-align: center; font-weight: 500; }
-.hjulval button { width: 44px; min-height: 44px; padding: 0; font-size: 1.3rem; }
-#tavla { position: absolute; right: 12px; bottom: 12px; width: 44px; padding: 0; }
-#tavla svg { width: 22px; }
-@media (max-width: 700px) { #tavla { display: none; } }
-@media (max-width: 860px) { .paneler { grid-template-columns: minmax(0, 1fr); } }
+/* Gånger till vänster och delat till höger, åt samma håll som siffrorna flyttar */
+.gangra { display: flex; justify-content: center; gap: clamp(24px, 6vw, 96px); width: 100%; }
+.gangra div { display: flex; gap: 10px; }
+.gangra button { min-width: clamp(84px, 9vw, 150px); min-height: clamp(52px, 8vh, 84px); padding: 0 14px; border: 1.5px solid var(--kant); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: 500 clamp(1.15rem, 3vh, 1.9rem)/1 var(--font-body); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.gangra button:active { transform: scale(.95); }
+@media (hover: hover) { .gangra button:hover { border-color: var(--accent); } }
+@media (max-width: 760px) {
+  .gangra { flex-direction: column; gap: 10px; }
+  .gangra div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gangra button { min-width: 0; padding: 0 4px; }
+  .gangra div:first-child button:nth-child(1) { order: 3; }
+  .gangra div:first-child button:nth-child(2) { order: 2; }
+}
 
-/* Tavelläge: mätaren och räkneknapparna, inget annat */
-.tavla .pt-banner, .tavla .pt-sidfot, .tavla .paneler h2, .tavla .paneler section:last-child { display: none; }
-.tavla .pt-main { max-width: none; padding: 16px; display: flex; flex-direction: column; }
-.tavla .scen { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.tavla .rader p { font-size: clamp(1.25rem, 3.2vh, 2.2rem); }
-.tavla .paneler { grid-template-columns: 1.6fr 1fr; }
-.tavla #form { grid-template-columns: 1.4fr repeat(4, 1fr); }
-.tavla .gangra { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.tavla #noll { grid-column: auto; }
-.tavla #tavla { display: inline-flex; }
-.tavla .paneler .pt-kort { padding: 12px 16px; }
-@media (max-width: 1500px) { .tavla .gangra { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 1100px) { .tavla .paneler, .tavla #form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .tavla #noll { grid-column: 1 / -1; } }
-@media (max-width: 700px) { .tavla .paneler { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .hjul.nekar { animation: none; } }
+dialog { border: 1.5px solid var(--kant); border-radius: var(--radius-md); padding: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-kort); }
+dialog::backdrop { background: rgba(16, 14, 40, .25); }
+#form { display: flex; gap: 8px; }
+#form .falt { width: 8em; font-size: 1.5rem; font-weight: 500; }
+.pt #fel { margin: 8px 0 0; color: var(--wrong); font-weight: 500; }
+#fel:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .hjul.nekar, .hjul.ny .siffra { animation: none; } }

@@ -9,7 +9,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `karta/`, `kartprojektioner/` | Leder vidare till ADlas (github.com/PatrickTegnefur/adlas), så att gamla länkar fungerar. Ta inte bort dem |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
-| `trippmatare/` | Trippmätare för positionssystemet: växlingar, · och ÷ med 10, 100 och 1 000, tavelläge. `tal.js` räknar, `trippmatare.js` sköter sidan |
+| `trippmatare/` | Trippmätare för tavlan: positionssystemet och · och ÷ med 10, 100 och 1 000, utan inställningar. `tal.js` räknar, `trippmatare.js` sköter sidan |
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
