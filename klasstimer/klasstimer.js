@@ -10,7 +10,7 @@ const HOGST_DELAR = 8, NYCKEL = 'lv-klasstimer';
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
 const klockslag = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-let val = { form: 'stapel', utseende: 'hel', fagel: true, melodi: 'niva', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
+let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
 try {
   const s = JSON.parse(localStorage.getItem(NYCKEL));
   if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s };
@@ -77,7 +77,7 @@ function startaPausa() {
   forberedLjud();
   if (Klocka.klar(k)) return borjaOm();
   if (k.slut === null) Klocka.start(k, Date.now()); else Klocka.paus(k, Date.now());
-  rita();
+  spelaMusik(); rita();
 }
 function borjaOm() { k = Klocka.ny(minuter()); rita(); }
 function nasta() { Klocka.nasta(k, Date.now()); rita(); }
@@ -138,13 +138,10 @@ el.skriv.onblur = () => skrivKlart(true);
 /* ---------- Stapel eller cirkel ---------- */
 const FONSTER = { stapel: [380, 250], ring: [320, 370] };
 function ritaForm() {
-  el.timer.dataset.fagel = val.fagel ? 'ja' : 'nej'; el.timer.dataset.utseende = val.utseende;
-  el.timer.dataset.form = el.form.dataset.form = val.form;
-  el.form.title = val.form === 'ring' ? 'Visa som stapel' : 'Visa som cirkel';
-  el.form.setAttribute('aria-label', el.form.title);
+  el.timer.dataset.fagel = val.medFagel ? 'ja' : 'nej'; el.timer.dataset.utseende = val.utseende;
+  el.timer.dataset.form = val.form;
 }
 function bytForm() { val.form = val.form === 'ring' ? 'stapel' : 'ring'; spara(); ritaForm(); rita(); }
-el.form.onclick = bytForm;
 
 /* ---------- Ljud ---------- */
 let ljud = null;
@@ -152,15 +149,29 @@ function forberedLjud() { try { ljud ||= new AudioContext(); ljud.resume(); } ca
 let spelas = null;
 function spela(vad, melodi = val.melodi) {
   if (!val.ljud || !ljud) return;
+  Musik.damp();
   if (spelas) spelas.gain.setTargetAtTime(0, ljud.currentTime, .03);
   spelas = spelaMelodi(ljud, melodi, vad);
 }
+/* Musiken går bara när tiden går. Bonusbanan skyndar på de sista 30 sekunderna av en del. */
+function spelaMusik() {
+  const gar = k.slut !== null;
+  if (!ljud || !val.ljud || val.musik === 'av' || !(gar || provar)) return Musik.stopp();
+  const brattom = gar && val.musik === 'bonus' && k.langd[k.i] > MINUT && Klocka.kvar(k, Date.now()) < 30000;
+  Musik.fyll(ljud, val.musik, brattom ? 1.2 : 1);
+}
 function ritaLjud() { el.ljud.setAttribute('aria-pressed', val.ljud); el.ljud.title = val.ljud ? 'Ljudet är på' : 'Ljudet är av'; }
-el.ljud.onclick = () => { val.ljud = !val.ljud; spara(); ritaLjud(); if (val.ljud) { forberedLjud(); spela('byte'); } };
+function bytLjud() {
+  val.ljud = !val.ljud; spara(); ritaLjud();
+  if (val.ljud) { forberedLjud(); spela('byte'); } else if (spelas) spelas.gain.setTargetAtTime(0, ljud.currentTime, .03);
+  spelaMusik();
+}
+el.ljud.onclick = bytLjud;
 
 /* ---------- Takten ---------- */
 function takt() {
   const hande = Klocka.takt(k, Date.now());
+  spelaMusik();
   if (hande) {
     spela(hande);
     el.timer.classList.remove('puls'); void el.timer.offsetWidth; el.timer.classList.add('puls');
@@ -207,34 +218,40 @@ el.helskarm.onclick = () => {
   el.timer.requestFullscreen?.().catch(() => text(el.besked, 'Helskärm går inte att öppna här.'));
 };
 
-/* ---------- Tangenter: mellanslag startar och pausar, N nästa del, R börja om, C cirkel eller stapel ---------- */
+/* ---------- Tangenter: mellanslag startar och pausar, N nästa del, R börja om, C cirkel eller stapel, M ljud av och på ---------- */
 function tangent(e) {
-  if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input')) return;
+  if (e.repeat || el.stilruta.open || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input')) return;
   if (e.key === ' ' && !e.target.closest?.('button, a')) { e.preventDefault(); startaPausa(); }
   if (e.key.toLowerCase() === 'n') nasta();
   if (e.key.toLowerCase() === 'r') borjaOm();
   if (e.key.toLowerCase() === 'c') bytForm();
+  if (e.key.toLowerCase() === 'm') bytLjud();
 }
 document.addEventListener('keydown', tangent);
 
-/* ---------- Jämför utseenden och ljud. Syns bara när adressen slutar på ?jamfor ---------- */
-el.jamfor.hidden = !new URLSearchParams(location.search).has('jamfor');
-function ritaJamfor() {
-  const pill = (vad, id, namn, pa) => `<button class="pt-pill" type="button" data-vad="${vad}" data-id="${id}" aria-pressed="${pa}">${namn}</button>`;
-  el.jamfor.innerHTML = `<h2>Jämför</h2>
-    <div class="pt-pillar">${pill('utseende', 'hel', 'Hel', val.utseende === 'hel')}${pill('utseende', 'rutor', 'En ruta per minut', val.utseende === 'rutor')}${pill('fagel', '', 'Fågeln', val.fagel)}</div>
-    <h3>Ljud</h3>
-    ${Object.entries(LJUD).map(([id, l]) => `<div class="ljudrad">${pill('melodi', id, l.namn, val.melodi === id)}<button class="pt-knapp pt-knapp--sekundar" type="button" data-spela="byte" data-id="${id}">Ny del</button><button class="pt-knapp pt-knapp--sekundar" type="button" data-spela="slut" data-id="${id}">Slut</button></div>`).join('')}
-    <button class="pt-knapp pt-knapp--sekundar" type="button" data-snabb>Prova: hoppa till de sista 5 sekunderna av delen</button>`;
+/* ---------- Rutan Utseende och ljud ---------- */
+let provar = false;                                // musiken spelas som prov medan rutan är öppen
+function ritaStil() {
+  const pillar = (vad, lista, valt) => lista.map(([id, namn]) => `<button class="pt-pill" type="button" data-vad="${vad}" data-id="${id}" aria-pressed="${id === valt}">${namn}</button>`).join('');
+  el.stilval.innerHTML = `
+    <h3>Form</h3><div class="pt-pillar">${pillar('form', [['stapel', 'Stapel'], ['ring', 'Cirkel']], val.form)}</div>
+    <h3>Segment</h3><div class="pt-pillar">${pillar('utseende', [['hel', 'Hela'], ['rutor', 'En ruta per minut']], val.utseende)}
+      <button class="pt-pill" type="button" data-vad="medFagel" aria-pressed="${val.medFagel}">Fågeln flyger med</button></div>
+    <h3>Signal när en del är slut</h3><div class="pt-pillar">${pillar('melodi', Object.entries(LJUD).map(([id, l]) => [id, l.namn]), val.melodi)}</div>
+    <h3>Musik medan tiden går</h3><div class="pt-pillar">${pillar('musik', Object.entries(Musik.LATAR), val.musik)}</div>`;
 }
-el.jamfor.onclick = e => {
+el.stil.onclick = () => { ritaStil(); el.stilruta.showModal(); };
+el.stilklar.onclick = () => el.stilruta.close();
+el.stilruta.onclick = e => { if (e.target === el.stilruta) el.stilruta.close(); };
+el.stilruta.onclose = () => { provar = false; spelaMusik(); };
+el.stilval.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  forberedLjud();
-  if (b.dataset.spela) { if (!val.ljud) el.ljud.click(); spela(b.dataset.spela, b.dataset.id); return; }
-  if ('snabb' in b.dataset) { if (Klocka.klar(k)) borjaOm(); Klocka.paus(k, Date.now()); k.kvar = 5000; Klocka.start(k, Date.now()); rita(); return; }
-  if (b.dataset.vad === 'fagel') val.fagel = !val.fagel; else val[b.dataset.vad] = b.dataset.id;
-  spara(); ritaForm(); rita(); ritaJamfor();
-  if (b.dataset.vad === 'melodi') spela('slut');
+  const { vad, id } = b.dataset;
+  if (vad === 'medFagel') val.medFagel = !val.medFagel; else val[vad] = id;
+  if (vad === 'melodi' || vad === 'musik') { val.ljud = true; ritaLjud(); forberedLjud(); provar = vad === 'musik'; spelaMusik(); }
+  if (vad === 'melodi') spela('slut');
+  spara(); ritaForm(); rita(); ritaStil();
+  el.stilval.querySelector(id ? `[data-vad="${vad}"][data-id="${id}"]` : '[data-vad="medFagel"]').focus();
 };
 
-ritaVal(); ritaLjud(); ritaForm(); ritaJamfor(); rita();
+ritaVal(); ritaLjud(); ritaForm(); rita();

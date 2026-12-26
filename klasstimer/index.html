@@ -20,8 +20,8 @@
   <header class="topp">
     <a class="ikon" href="../"><span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span></a>
     <h1 class="pt-dold">Klasstimer</h1>
-    <button class="ikon" type="button" id="form"><svg viewBox="0 0 24 24"><g class="till-ring"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></g><rect class="till-stapel" x="3" y="8.5" width="18" height="7" rx="2"/></svg></button>
     <button class="ikon" type="button" id="ljud" aria-pressed="true" aria-label="Ljud" title="Ljud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="pa" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="av" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+    <button class="ikon" type="button" id="stil" aria-label="Utseende och ljud" title="Utseende och ljud"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
     <button class="ikon" type="button" id="helskarm" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button class="pt-knapp pt-knapp--sekundar" type="button" id="popup">Litet fönster</button>
   </header>
@@ -64,11 +64,17 @@
         <p class="summa" id="summa"></p>
       </div>
     </section>
-    <section class="pt-kort" id="jamfor"></section>
   </main>
+
+  <dialog id="stilruta" aria-labelledby="stilrubrik">
+    <h2 id="stilrubrik">Utseende och ljud</h2>
+    <div id="stilval"></div>
+    <button class="pt-knapp" type="button" id="stilklar">Klar</button>
+  </dialog>
 <script src="klocka.js?v=29"></script>
 <script src="figur.js?v=29"></script>
 <script src="ljud.js?v=29"></script>
+<script src="musik.js?v=29"></script>
 <script src="klasstimer.js?v=29"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; gap:
 .topp { display: flex; align-items: center; gap: 4px; padding: 8px 12px; }
 .topp a { margin-right: auto; }
 .topp .pt-knapp { margin-left: 8px; white-space: nowrap; }
-@media (max-width: 480px) { .topp { gap: 0; padding: 8px; } .topp .pt-knapp { padding-inline: 12px; } }
+@media (max-width: 480px) { .topp { gap: 0; padding: 8px; } #popup { display: none; } }   /* mobiler kan inte visa ett litet fönster */
 .pt .ikon { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer; }
 .ikon svg, .rund svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ikon .pt-logga { width: 36px; height: 36px; }
@@ -70,7 +70,6 @@ input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surfa
 .pt .timer[data-form="ring"][data-flera="nej"][data-namn="nej"] .tid { font-size: calc(var(--d) * .25); }
 .pt .timer[data-form="ring"] .sedan { max-width: 62%; font-size: max(13px, calc(var(--d) * .048)); white-space: normal; }
 .timer[data-form="ring"] input.tid { width: 72%; }
-#form[data-form="ring"] .till-ring, #form[data-form="stapel"] .till-stapel { display: none; }
 
 .knappar { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .knappar .pt-knapp { min-width: 112px; padding-inline: 14px; }
@@ -120,9 +119,9 @@ input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surfa
 @media (max-width: 480px) { .delar li { gap: 4px; } .delar .min { width: 4em; padding-inline: 2px; } .min + span { display: none; } .farg { width: 14px; } .delar .falt { padding: 8px; } }
 @media (prefers-reduced-motion: reduce) { .timer.puls, .fagel .vinge { animation: none !important; } .del, .stapel .fagel { transition: none; } .knappar { transition: none; } }
 
-#jamfor { width: 100%; max-width: 560px; }
-#jamfor .pt-pillar { justify-content: flex-start; margin-bottom: 20px; }
-.ljudrad { display: flex; gap: 8px; margin-bottom: 8px; }
-.ljudrad .pt-pill { flex: 1; min-height: 44px; }
-.ljudrad .pt-knapp { padding-inline: 14px; }
-#jamfor > .pt-knapp { margin-top: 12px; }
+/* ---------- Rutan Utseende och ljud ---------- */
+dialog { width: min(460px, calc(100vw - 24px)); border: 1.5px solid var(--kant); border-radius: var(--radius-md); padding: 24px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-kort); }
+dialog::backdrop { background: rgba(16, 14, 40, .3); }
+.pt dialog h3 { margin: 20px 0 8px; font-size: 1rem; }
+dialog .pt-pill { min-height: 44px; }
+#stilklar { width: 100%; margin-top: 24px; }
