@@ -10,7 +10,7 @@ const HOGST_DELAR = 8, NYCKEL = 'lv-klasstimer';
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
 const klockslag = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
+let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
 try {
   const s = JSON.parse(localStorage.getItem(NYCKEL));
   if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s };
@@ -153,12 +153,13 @@ function spela(vad, melodi = val.melodi) {
   if (spelas) spelas.gain.setTargetAtTime(0, ljud.currentTime, .03);
   spelas = spelaMelodi(ljud, melodi, vad);
 }
-/* Musiken går bara när tiden går. Bonusbanan skyndar på de sista 30 sekunderna av en del. */
+/* Musiken går bara när tiden går. Mot slutet av varje del skyndar den på, val.fort säger hur många sekunder före.
+   En del som är kortare än så spelas i vanligt tempo. */
 function spelaMusik() {
   const gar = k.slut !== null;
   if (!ljud || !val.ljud || val.musik === 'av' || !(gar || provar)) return Musik.stopp();
-  const brattom = gar && val.musik === 'bonus' && k.langd[k.i] > MINUT && Klocka.kvar(k, Date.now()) < 30000;
-  Musik.fyll(ljud, val.musik, brattom ? 1.2 : 1);
+  const brattom = gar && k.langd[k.i] > val.fort * 1000 && Klocka.kvar(k, Date.now()) <= val.fort * 1000;
+  Musik.fyll(ljud, val.musik, brattom ? 1.25 : 1);
 }
 function ritaLjud() { el.ljud.setAttribute('aria-pressed', val.ljud); el.ljud.title = val.ljud ? 'Ljudet är på' : 'Ljudet är av'; }
 function bytLjud() {
@@ -238,7 +239,8 @@ function ritaStil() {
     <h3>Segment</h3><div class="pt-pillar">${pillar('utseende', [['hel', 'Hela'], ['rutor', 'En ruta per minut']], val.utseende)}
       <button class="pt-pill" type="button" data-vad="medFagel" aria-pressed="${val.medFagel}">Fågeln flyger med</button></div>
     <h3>Signal när en del är slut</h3><div class="pt-pillar">${pillar('melodi', Object.entries(LJUD).map(([id, l]) => [id, l.namn]), val.melodi)}</div>
-    <h3>Musik medan tiden går</h3><div class="pt-pillar">${pillar('musik', Object.entries(Musik.LATAR), val.musik)}</div>`;
+    <h3>Musik medan tiden går</h3><div class="pt-pillar">${pillar('musik', Object.entries(Musik.LATAR), val.musik)}</div>
+    ${val.musik === 'av' ? '' : `<h3>Snabbare tempo mot slutet</h3><div class="pt-pillar">${pillar('fort', [['0', 'Aldrig'], ['10', 'Sista 10 s'], ['30', 'Sista 30 s'], ['60', 'Sista minuten']], val.fort)}</div>`}`;
 }
 el.stil.onclick = () => { ritaStil(); el.stilruta.showModal(); };
 el.stilklar.onclick = () => el.stilruta.close();
