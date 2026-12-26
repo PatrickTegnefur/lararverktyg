@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trippmätaren</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=28">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="trippmatare.css?v=28">
+</head>
+<body class="pt">
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span>
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Trippmätaren</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <section class="pt-kort scen" aria-label="Trippmätare">
+      <div class="matare" id="matare"></div>
+      <p class="pt-dold" id="upplast" role="status"></p>
+      <div class="rader">
+        <p class="handelse" id="handelse" role="status"></p>
+        <p class="ord" id="ord" hidden></p>
+        <p class="utvecklad" id="utvecklad" hidden></p>
+      </div>
+      <button class="pt-knapp pt-knapp--diskret" type="button" id="tavla" aria-label="Tavelläge" title="Tavelläge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </section>
+
+    <div class="paneler">
+      <section class="pt-kort">
+        <h2>Tal</h2>
+        <form id="form">
+          <input class="falt" id="tal" inputmode="decimal" autocomplete="off" aria-label="Skriv ett tal" aria-describedby="fel" placeholder="Till exempel 34,5">
+          <button class="pt-knapp" type="submit">Ställ in</button>
+          <button class="pt-knapp pt-knapp--sekundar" type="button" id="plus">+ Lägg till</button>
+          <button class="pt-knapp pt-knapp--sekundar" type="button" id="minus">− Dra ifrån</button>
+          <button class="pt-knapp pt-knapp--diskret" type="button" id="noll">Nollställ</button>
+        </form>
+        <p class="fel" id="fel" role="alert"></p>
+      </section>
+
+      <section class="pt-kort">
+        <h2>Flytta siffrorna</h2>
+        <div class="gangra" id="gangra"></div>
+      </section>
+
+      <section class="pt-kort">
+        <h2>Visa</h2>
+        <div class="pt-pillar" id="val"></div>
+        <div class="hjulval" id="hjulval"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pt-sidfot">
+    <span>Skapad av Patrick Tegnefur</span>
+    <img class="pt-sidfot__skola bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
+    <img class="pt-sidfot__skola bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
+  </footer>
+<script src="tal.js?v=28"></script>
+<script src="trippmatare.js?v=28"></script>
+</body>
+</html>
