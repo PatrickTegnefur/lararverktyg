@@ -15,7 +15,7 @@
   /* ---------- Rita mätaren ---------- */
   const synliga = () => HJUL.map((h, i) => i).filter(i => i > ENTAL - syns.hel && i <= ENTAL + syns.dec);
   const nyGrupp = (i, k) => k > 0 && [2, 5, 11].includes(i);       // mellanrum mellan tusentalsgrupperna
-  const pil = (i, r) => `<button class="steg" type="button" data-steg="${i}:${r}" aria-label="${r > 0 ? 'Öka' : 'Minska'} ${HJUL[i].namn}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${r > 0 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg></button>`;
+  const pil = (i, r) => `<button class="steg" type="button" data-steg="${i}:${r}"${document.body.classList.contains('slackt') ? ' disabled' : ''} aria-label="${r > 0 ? 'Öka' : 'Minska'} ${HJUL[i].namn}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${r > 0 ? 'M5 15l7-7 7 7' : 'M5 9l7 7 7-7'}"/></svg></button>`;
 
   function rita() {
     const fokus = document.activeElement?.dataset?.steg, lista = synliga();
@@ -47,9 +47,10 @@
     });
   }
 
-  function ritaTal() {                           // platser utanför talet är tomma
+  function ritaTal() {                           // nollor utanför talet är svaga
     const { hel, dec } = Tal.behov(varde);
     kolumner.forEach(({ el }, i) => el.classList.toggle('tyst', i <= ENTAL - hel || i > ENTAL + dec));
+    $('matare').classList.toggle('heltal', !dec);
     $('upplast').textContent = Tal.skriv(varde);
   }
 
@@ -103,7 +104,7 @@
     ritaTal();
   }
 
-  const stada = () => { $('matare').classList.remove('flyttar'); document.querySelectorAll('.lop').forEach(e => e.remove()); };
+  const stada = () => { $('matare').classList.remove('flyttar'); document.querySelectorAll('.bana').forEach(e => e.remove()); };
   function stallIn(m) {                          // avbryter också en flytt som pågår
     omgang++; upptagen = false; stada();
     varde = m; syns = { ...START }; rad('');
@@ -118,13 +119,13 @@
     const min = ++omgang;
     upptagen = true; rad(''); stallHjul(start); fatt(slut);
     for (let n = 0; n < nollor; n++) {
-      if (!STILLA.matches) { await glid(r); if (min !== omgang) return; }
-      const tomma = kolumner.map(({ el }) => el.classList.contains('tyst')), nu = Tal.siffror(varde);
+      if (!STILLA.matches && varde) { await glid(r); if (min !== omgang) return; }
+      const svaga = kolumner.map(({ el }) => el.classList.contains('tyst')), nu = Tal.siffror(varde);
       varde = r > 0 ? varde * 10n : varde / 10n;
       stallHjul(varde); ritaTal(); stada();
-      // En nolla som inte fanns i talet nyss tonar in på sin plats
+      // En svag nolla som nu behövs i talet blir tydlig
       const s = Tal.siffror(varde);
-      kolumner.forEach(({ el }, i) => el.classList.toggle('ny', !el.classList.contains('tyst') && s[i] === 0 && (tomma[i + r] ?? true)));
+      kolumner.forEach(({ el }, i) => el.classList.toggle('ny', !el.classList.contains('tyst') && s[i] === 0 && (svaga[i + r] ?? true)));
       if (!STILLA.matches) { await vanta(260); if (min !== omgang) return; }
     }
     const f = Tal.skriv(faktor * 1000000n), a = Tal.skriv(start);
@@ -132,19 +133,30 @@
     upptagen = false;
   }
 
-  /* Ett steg i sidled. Kopior av siffrorna glider ovanpå hjulen. */
+  /* Ett steg i sidled. Kopior av siffrorna glider ovanpå hjulen. De svaga nollorna följer med:
+     en försvinner ut i ena änden och en ny kommer in i den andra. */
   function glid(r) {
-    const ram = $('matare'), nu = Tal.siffror(varde), { hel, dec } = Tal.behov(varde);
-    const bas = ram.getBoundingClientRect(), lopare = [];
+    const ram = $('matare'), nu = Tal.siffror(varde), bas = ram.getBoundingClientRect(), lopare = [];
+    const rutor = kolumner.map(({ el }) => el.getBoundingClientRect()), kant = rutor.find(Boolean), slut = rutor.at(-1);
+    const plats = rutor.map(p => ({ x: p.left - kant.left, w: p.width }));
+    const bana = document.createElement('div');
+    bana.className = 'bana';
+    Object.assign(bana.style, { left: kant.left - bas.left + ram.scrollLeft + 'px', top: kant.top - bas.top + 'px', width: slut.right - kant.left + 'px', height: kant.height + 'px' });
+    ram.append(bana);
+    const lop = (siffra, svag, fran, till, tona) => {
+      const k = document.createElement('div');
+      k.className = 'siffra lop' + (svag ? ' tyst' : ''); k.textContent = siffra;
+      Object.assign(k.style, { left: fran.x + 'px', top: 0, width: fran.w + 'px', height: '100%' });
+      bana.append(k);
+      const synlig = document.body.classList.contains('slackt') && svag ? 0 : 1;
+      lopare.push(k.animate([{ transform: 'none', opacity: tona === 'in' ? 0 : synlig }, { transform: `translateX(${till.x - fran.x}px)`, opacity: tona === 'ut' ? 0 : synlig }],
+        { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).finished.catch(() => {}));
+    };
+    const utanfor = (p, sida) => ({ ...p, x: p.x + sida * p.w });
     kolumner.forEach(({ el }, i) => {
-      const till = kolumner[i - r];
-      if (!till || varde === 0n || i <= ENTAL - hel || i > ENTAL + dec) return;
-      if (i === ENTAL && nu[i] === 0 && hel === 1 && r > 0) return;               // nollan i 0,45 följer inte med
-      const p = el.getBoundingClientRect(), q = till.el.getBoundingClientRect(), k = document.createElement('div');
-      k.className = 'siffra lop'; k.textContent = nu[i];
-      Object.assign(k.style, { left: p.left - bas.left + ram.scrollLeft + 'px', top: p.top - bas.top + 'px', width: p.width + 'px', height: p.height + 'px' });
-      ram.append(k);
-      lopare.push(k.animate([{ transform: 'none' }, { transform: `translateX(${q.left - p.left}px)` }], { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {}));
+      const svag = el.classList.contains('tyst');
+      lop(nu[i], svag, plats[i], plats[i - r] || utanfor(plats[i], -r), plats[i - r] ? '' : 'ut');
+      if (!plats[i + r]) lop(0, true, utanfor(plats[i], r), plats[i], 'in');
     });
     ram.classList.add('flyttar');
     return Promise.all(lopare);
@@ -169,6 +181,15 @@
   $('gangra').onclick = e => {
     const k = e.target.closest('[data-flytta]');
     if (k && !upptagen) flytta(...k.dataset.flytta.split(':').map(Number));
+  };
+  /* Släck mätaren: hjulen, namnen och de svaga nollorna tonas bort, men talet står kvar */
+  let toning;
+  $('slack').onclick = () => {
+    const pa = document.body.classList.toggle('slackt'), text = pa ? 'Tänd mätaren' : 'Släck mätaren';
+    kolumner.forEach(({ el }) => el.classList.remove('ny'));
+    document.body.classList.add('tonar'); clearTimeout(toning); toning = setTimeout(() => document.body.classList.remove('tonar'), 600);
+    $('slack').setAttribute('aria-pressed', pa); $('slack').title = text;
+    document.querySelectorAll('.steg').forEach(k => { k.disabled = pa; });
   };
   $('noll').onclick = () => stallIn(0n);
 
