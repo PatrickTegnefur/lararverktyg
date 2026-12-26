@@ -5,7 +5,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; gap:
 
 .topp { display: flex; align-items: center; gap: 4px; padding: 8px 12px; }
 .topp a { margin-right: auto; }
-.topp .pt-knapp { margin-left: 8px; }
+.topp .pt-knapp { margin-left: 8px; white-space: nowrap; }
+@media (max-width: 480px) { .topp { gap: 0; padding: 8px; } .topp .pt-knapp { padding-inline: 12px; } }
 .pt .ikon { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer; }
 .ikon svg, .rund svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ikon .pt-logga { width: 36px; height: 36px; }
@@ -35,6 +36,22 @@ input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surfa
 .stapel div { flex: 1 1 0; min-width: 4px; display: flex; justify-content: flex-end; overflow: hidden; border: max(1.5px, .3cqw) solid var(--text); border-radius: max(5px, 1.6cqh); background: var(--surface2); }
 .stapel i { display: block; height: 100%; }
 
+/* Stapeln: raderna ligger direkt i .inre. Cirkeln: texten ligger inne i ringen, som är --d bred. */
+.visar { display: contents; }
+.ring { display: none; }
+.timer[data-form="ring"] { --rad: 44px; --d: min(92cqw, 100cqh - var(--rad) - 9.5cqh); }
+[data-form="ring"] .stapel { display: none; }
+[data-form="ring"] .visar { position: relative; flex: none; width: var(--d); height: var(--d); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--d) * .015); }
+[data-form="ring"] .ring { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.ring .spar { fill: var(--surface2); }
+.ring .kant { fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+.pt .timer[data-form="ring"] .namn { max-width: 62%; font-size: max(13px, calc(var(--d) * .095)); }
+.pt .timer[data-form="ring"] .tid { font-size: calc(var(--d) * .23); }
+.pt .timer[data-form="ring"][data-flera="nej"][data-namn="nej"] .tid { font-size: calc(var(--d) * .25); }
+.pt .timer[data-form="ring"] .sedan { max-width: 62%; font-size: max(13px, calc(var(--d) * .048)); white-space: normal; }
+.timer[data-form="ring"] input.tid { width: 72%; }
+#form[data-form="ring"] .till-ring, #form[data-form="stapel"] .till-stapel { display: none; }
+
 .knappar { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .knappar .pt-knapp { min-width: 112px; padding-inline: 14px; }
 .pt .rund { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 500 1rem var(--font-body); cursor: pointer; }
@@ -43,6 +60,7 @@ input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surfa
 .timer[data-flera="nej"] #nasta { display: none; }
 @container (min-width: 700px) and (min-height: 380px) {
   .knappar { gap: 12px; }
+  [data-form="ring"] .visar { --rad: 56px; --d: min(92cqw, 100cqh - var(--rad) - 9.5cqh); }
   .knappar .rund { width: 56px; height: 56px; font-size: 1.2rem; }
   .knappar .pt-knapp { min-width: 160px; min-height: 56px; font-size: 1.2rem; }
 }
@@ -54,6 +72,7 @@ input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surfa
 /* Lågt eller smalt fönster: bara det viktigaste */
 @container (max-height: 225px) { .pt .timer .sedan { display: none; } .pt .timer .tid { font-size: min(27cqw, 34cqh); } }
 @container (max-height: 175px) { .pt .timer .tid { font-size: min(27cqw, 28cqh); } }
+@container (max-height: 290px) { .pt .timer[data-form="ring"] .sedan { display: none; } }
 @container (max-width: 335px) { .knappar { gap: 6px; } .knappar .pt-knapp { min-width: 84px; padding-inline: 8px; } #minus { display: none; } }
 
 .timer.puls { animation: puls .8s ease-in-out 3; }

@@ -10,7 +10,7 @@ const HOGST_DELAR = 8, NYCKEL = 'lv-klasstimer';
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
 const klockslag = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-let val = { lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
+let val = { form: 'stapel', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
 try {
   const s = JSON.parse(localStorage.getItem(NYCKEL));
   if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s };
@@ -26,6 +26,27 @@ const namnet = i => val.delar[i].namn.trim() || `Del ${i + 1}`;
 let k = Klocka.ny(minuter()), liten = null;
 
 /* ---------- Rita ---------- */
+/* En bit av cirkeln. 0 är rakt upp och 1 är ett helt varv medurs. */
+function bage(fran, till) {
+  const p = (varv, r) => { const v = varv * 2 * Math.PI; return `${(100 + r * Math.sin(v)).toFixed(2)} ${(100 - r * Math.cos(v)).toFixed(2)}`; };
+  till = Math.min(till, fran + .9999);            // ett helt varv går inte att rita som en enda båge
+  const stor = till - fran > .5 ? 1 : 0;
+  return `M${p(fran, 97)}A97 97 0 ${stor} 1 ${p(till, 97)}L${p(till, 80)}A80 80 0 ${stor} 0 ${p(fran, 80)}Z`;
+}
+/* Varje del tar lika stor plats av varvet som av tiden. Färgen är tiden som är kvar. */
+function ritaRing(andelar) {
+  const n = k.langd.length, glapp = n > 1 ? .008 : 0, summa = k.langd.reduce((a, b) => a + b, 0);
+  if (el.ring.children.length !== n * 3) el.ring.innerHTML = k.langd.map(() => '<path class="spar"/><path/><path class="kant"/>').join('');
+  let start = 0;
+  k.langd.forEach((l, i) => {
+    const slut = start + l / summa, a = start + glapp / 2, b = Math.max(a + .002, slut - glapp / 2), [spar, farg, kant] = [...el.ring.children].slice(i * 3);
+    spar.setAttribute('d', bage(a, b)); kant.setAttribute('d', bage(a, b));
+    farg.setAttribute('d', andelar[i] > 0 ? bage(b - (b - a) * andelar[i], b) : '');
+    farg.style.fill = `var(--${fargen(i)})`;
+    start = slut;
+  });
+}
+
 function text(e, t) { if (e.textContent !== t) e.textContent = t; }
 
 function rita() {
@@ -39,10 +60,11 @@ function rita() {
   document.title = k.borjat ? `${tid} ${flera() && !klar ? namnet(k.i) : 'Klasstimer'}` : 'Klasstimer';
 
   if (el.stapel.children.length !== k.langd.length) el.stapel.innerHTML = k.langd.map(() => '<div><i></i></div>').join('');
+  const andelar = k.langd.map((l, i) => i < k.i ? 0 : i > k.i ? 1 : kvar / l);
+  if (val.form === 'ring') ritaRing(andelar);
   [...el.stapel.children].forEach((d, i) => {
-    const andel = i < k.i ? 0 : i > k.i ? 1 : kvar / k.langd[i];
     d.style.flexGrow = k.langd[i];
-    d.firstChild.style.width = andel * 100 + '%';
+    d.firstChild.style.width = andelar[i] * 100 + '%';
     d.firstChild.style.background = `var(--${fargen(i)})`;
   });
 
@@ -140,6 +162,16 @@ function skrivKlart(anvand) {
 el.skriv.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); skrivKlart(e.key === 'Enter'); el.start.focus(); } };
 el.skriv.onblur = () => skrivKlart(true);
 
+/* ---------- Stapel eller cirkel ---------- */
+const FONSTER = { stapel: [380, 250], ring: [320, 370] };
+function ritaForm() {
+  el.timer.dataset.form = el.form.dataset.form = val.form;
+  el.form.title = val.form === 'ring' ? 'Visa som stapel' : 'Visa som cirkel';
+  el.form.setAttribute('aria-label', el.form.title);
+}
+function bytForm() { val.form = val.form === 'ring' ? 'stapel' : 'ring'; spara(); ritaForm(); rita(); }
+el.form.onclick = bytForm;
+
 /* ---------- Ljud ---------- */
 let ljud = null;
 function forberedLjud() { try { ljud ||= new AudioContext(); ljud.resume(); } catch { /* inget ljud på den här datorn */ } }
@@ -182,8 +214,9 @@ async function oppnaLiten() {
   if (liten) return liten.close();
   text(el.besked, '');
   let w = null;
+  const [width, height] = FONSTER[val.form];
   try {
-    w = KAN_LIGGA_OVERST ? await documentPictureInPicture.requestWindow({ width: 380, height: 250 }) : window.open('', 'klasstimer', 'width=380,height=250');
+    w = KAN_LIGGA_OVERST ? await documentPictureInPicture.requestWindow({ width, height }) : window.open('', 'klasstimer', `width=${width},height=${height}`);
   } catch { /* beskedet nedan */ }
   if (!w) return text(el.besked, 'Webbläsaren stoppade fönstret. Tillåt popupfönster för sidan och försök igen.');
   const d = w.document;
@@ -206,13 +239,14 @@ el.helskarm.onclick = () => {
   el.timer.requestFullscreen?.().catch(() => text(el.besked, 'Helskärm går inte att öppna här.'));
 };
 
-/* ---------- Tangenter: mellanslag startar och pausar, N nästa del, R börja om ---------- */
+/* ---------- Tangenter: mellanslag startar och pausar, N nästa del, R börja om, C cirkel eller stapel ---------- */
 function tangent(e) {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input')) return;
   if (e.key === ' ' && !e.target.closest?.('button, a')) { e.preventDefault(); startaPausa(); }
   if (e.key.toLowerCase() === 'n') nasta();
   if (e.key.toLowerCase() === 'r') borjaOm();
+  if (e.key.toLowerCase() === 'c') bytForm();
 }
 document.addEventListener('keydown', tangent);
 
-ritaVal(); ritaLjud(); rita();
+ritaVal(); ritaLjud(); ritaForm(); rita();

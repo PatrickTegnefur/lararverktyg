@@ -20,6 +20,7 @@
   <header class="topp">
     <a class="ikon" href="../"><span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span></a>
     <h1 class="pt-dold">Klasstimer</h1>
+    <button class="ikon" type="button" id="form"><svg viewBox="0 0 24 24"><g class="till-ring"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></g><rect class="till-stapel" x="3" y="8.5" width="18" height="7" rx="2"/></svg></button>
     <button class="ikon" type="button" id="ljud" aria-pressed="true" aria-label="Ljud" title="Ljud"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="pa" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="av" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
     <button class="ikon" type="button" id="helskarm" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     <button class="pt-knapp pt-knapp--sekundar" type="button" id="popup">Litet fönster</button>
@@ -30,11 +31,14 @@
       <!-- Den här rutan flyttas till det lilla fönstret och tillbaka. Alla storlekar i den följer rutans egen storlek. -->
       <section class="timer" id="timer" aria-label="Timer">
         <div class="inre">
+          <div class="visar">
+          <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true"></svg>
           <p class="namn" id="namn" role="status"></p>
           <button class="tid" type="button" id="tid" title="Skriv en tid"></button>
           <input class="tid" id="skriv" hidden inputmode="text" maxlength="6" autocomplete="off" aria-label="Skriv en tid, till exempel 7 eller 7:30">
           <div class="stapel" id="stapel" aria-hidden="true"></div>
           <p class="sedan" id="sedan"></p>
+          </div>
           <div class="knappar">
             <button class="rund" type="button" id="om" aria-label="Börja om" title="Börja om"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4"/></svg></button>
             <button class="rund" type="button" id="minus" aria-label="En minut mindre" title="En minut mindre">−1</button>
