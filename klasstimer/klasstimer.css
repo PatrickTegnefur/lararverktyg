@@ -25,7 +25,7 @@ body.pt.liten { min-height: 0; height: 100vh; overflow: hidden; }
 button.tid, input.tid { padding: 0; border: 0; background: none; color: inherit; font-family: var(--font-body); text-align: center; }
 button.tid:enabled { cursor: text; }
 button.tid:disabled { color: inherit; }
-input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surface2); }
+input.tid { width: 90%; height: 1em; border-radius: var(--radius-sm); background: var(--surface2); }
 @media (hover: hover) { button.tid:enabled:hover { border-radius: var(--radius-sm); background: var(--surface2); } }
 .pt .timer .sedan { flex: none; color: var(--muted); font-size: max(13px, min(5cqw, 7.5cqh)); }
 .pt .timer p:empty { display: none; }
@@ -114,9 +114,16 @@ input.tid { width: 90%; border-radius: var(--radius-sm); background: var(--surfa
 .farg { flex: none; width: 20px; height: 20px; border: 1.5px solid var(--text); border-radius: 6px; }
 .delar .falt { flex: 1; font-weight: 500; }
 .delar .min { flex: none; width: 4em; padding-inline: 4px; text-align: center; font-variant-numeric: tabular-nums; }
-.pt .bort { border-color: transparent; background: none; color: var(--muted); }
+#pass { margin-bottom: 20px; }
+.vantan { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; margin: 20px 0; }
+#sparapass { display: flex; margin: 0 auto; }
+#passform { display: flex; gap: 8px; }
+#pass .pt-pill { max-width: 100%; overflow-wrap: anywhere; }
+.pt .tyst { border-color: transparent; background: none; color: var(--muted); }
 .pt .summa { margin: 16px auto 0; text-align: center; color: var(--muted); }
-@media (max-width: 480px) { .delar li { gap: 4px; } .delar .min { width: 4em; padding-inline: 2px; } .min + span { display: none; } .farg { width: 14px; } .delar .falt { padding: 8px; } }
+@media (max-width: 480px) { .delar li { gap: 4px; } .delar .min { width: 4em; padding-inline: 2px; } .min + span { display: none; }
+  .delar li { flex-wrap: wrap; padding: 8px; border: 1.5px solid var(--border); border-radius: var(--radius-md); }
+  .delar li > [data-i]:is(.falt) { flex: 1 1 calc(100% - 80px); } .bort { order: 1; } .delar li > :is([data-gor="-1"], .min, [data-gor="1"], .upp, .ned) { order: 2; } .upp { margin-left: auto; } .farg { width: 14px; } .delar .falt { padding: 8px; } }
 @media (prefers-reduced-motion: reduce) { .timer.puls, .fagel .vinge { animation: none !important; } .del, .stapel .fagel { transition: none; } .knappar { transition: none; } }
 
 /* ---------- Rutan Utseende och ljud ---------- */
