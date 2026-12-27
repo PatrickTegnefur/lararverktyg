@@ -4,16 +4,16 @@ const FORSLAG = ['Eget', 'Par', 'Grupp', 'Alla', 'Paus'];
 /* Samma arbetssätt har alltid samma färg. Egna namn får färg i tur och ordning. */
 const FARGER = { eget: 'teal', ensam: 'teal', par: 'gul', alla: 'rosa', grupp: 'bla', paus: 'gra' };
 const EXTRA = ['orange', 'lila'];
-const HOGST_DELAR = 8, NYCKEL = 'lv-klasstimer';
+const HOGST_DELAR = 8, HOGST_PASS = 12, NYCKEL = 'lv-klasstimer';
 
 /* Elementen hämtas en gång, så att de går att nå även när timern ligger i det lilla fönstret. */
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
 const klockslag = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
+let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', vanta: false, sparade: [], passnamn: '', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
 try {
   const s = JSON.parse(localStorage.getItem(NYCKEL));
-  if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s };
+  if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s, sparade: Array.isArray(s.sparade) ? s.sparade : [] };
 } catch { /* trasigt eller spärrat minne: börja med förvalen */ }
 const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(val)); } catch { /* sidan fungerar ändå */ } };
 
@@ -35,7 +35,7 @@ function rita() {
   text(el.tid, tid);
   text(el.namn, klar ? 'Tiden är slut' : flera() ? namnet(k.i) : '');
   text(el.sedan, !flera() || klar ? '' : Klocka.sista(k) ? 'Sista delen' : `Sedan ${namnet(k.i + 1)}, ${skrivTid(k.langd[k.i + 1] / MINUT)} min`);
-  text(el.start, klar ? 'Börja om' : gar ? 'Pausa' : k.borjat ? 'Fortsätt' : 'Starta');
+  text(el.start, klar ? 'Börja om' : Klocka.vantar(k) ? 'Nästa del' : gar ? 'Pausa' : k.borjat ? 'Fortsätt' : 'Starta');
   document.title = k.borjat ? `${tid} ${flera() && !klar ? namnet(k.i) : 'Klasstimer'}` : 'Klasstimer';
 
   const rutor = val.utseende === 'rutor', bitar = bitarna(k, kvar, rutor), farg = fargen;
@@ -64,9 +64,31 @@ function ritaVal() {
       <button class="rund" type="button" data-i="${i}" data-gor="-1" aria-label="En minut mindre">−</button>
       <input class="falt min" data-tid="${i}" value="${skrivTid(d.min)}" maxlength="6" autocomplete="off" aria-label="Minuter för del ${i + 1}"><span>min</span>
       <button class="rund" type="button" data-i="${i}" data-gor="1" aria-label="En minut till">+</button>
-      <button class="rund bort" type="button" data-i="${i}" data-gor="bort" aria-label="Ta bort del ${i + 1}" ${val.delar.length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="rund tyst upp" type="button" data-i="${i}" data-gor="upp" aria-label="Flytta upp del ${i + 1}" ${i ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
+      <button class="rund tyst ned" type="button" data-i="${i}" data-gor="ned" aria-label="Flytta ned del ${i + 1}" ${i < val.delar.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></button>
+      <button class="rund tyst bort" type="button" data-i="${i}" data-gor="bort" aria-label="Ta bort del ${i + 1}" ${val.delar.length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </li>`).join('');
+  el.vantan.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.vanta === 'ja') === val.vanta));
+  ritaPass();
   el.delar.querySelectorAll('input[data-i]').forEach((f, i) => { f.value = val.delar[i].namn; });
+}
+
+/* ---------- Sparade pass ----------
+   Ett pass är ett namn och en kopia av delarna. Stämmer planen med ett sparat pass går det att ta bort,
+   annars går det att spara. Ett namn som redan finns skrivs över. */
+const likadana = p => JSON.stringify(p.delar) === JSON.stringify(val.delar);
+function ritaPass() {
+  const valt = val.sparade.find(p => p.namn === val.passnamn && likadana(p)) || val.sparade.find(likadana);
+  el.pass.replaceChildren(...val.sparade.map((p, i) => {
+    const b = document.createElement('button');
+    b.className = 'pt-pill'; b.type = 'button'; b.dataset.pass = i; b.textContent = p.namn; b.setAttribute('aria-pressed', p === valt);
+    return b;
+  }));
+  el.pass.hidden = !val.sparade.length;
+  el.sparapass.textContent = valt ? 'Ta bort passet' : 'Spara passet';
+  el.sparapass.dataset.valt = valt ? val.sparade.indexOf(valt) : '';
+  el.sparapass.disabled = !valt && val.sparade.length >= HOGST_PASS && !val.sparade.some(p => p.namn === val.passnamn);
+  el.passform.hidden = true; el.sparapass.hidden = false;
 }
 
 /* Planen har ändrats: spara den och ställ klockan på början. */
@@ -76,11 +98,17 @@ function nyPlan() { spara(); k = Klocka.ny(minuter()); ritaVal(); rita(); }
 function startaPausa() {
   forberedLjud();
   if (Klocka.klar(k)) return borjaOm();
+  if (Klocka.vantar(k)) return nasta();
   if (k.slut === null) Klocka.start(k, Date.now()); else Klocka.paus(k, Date.now());
   spelaMusik(); rita();
 }
 function borjaOm() { k = Klocka.ny(minuter()); rita(); }
-function nasta() { Klocka.nasta(k, Date.now()); rita(); }
+function nasta() {
+  const vantade = Klocka.vantar(k);
+  Klocka.nasta(k, Date.now());
+  if (vantade) Klocka.start(k, Date.now());        // delen som väntade börjar direkt
+  rita();
+}
 const stega = (min, m) => min + m > 0 && min + m <= HOGST_MIN ? min + m : min;
 function andra(m) {
   if (k.borjat) { Klocka.andra(k, m, Date.now()); return rita(); }
@@ -99,6 +127,13 @@ el.nya.onclick = e => { const b = e.target.closest('button'); if (b) { val.delar
 el.delar.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const i = +b.dataset.i, gor = b.dataset.gor;
+  if (gor === 'upp' || gor === 'ned') {
+    const j = gor === 'upp' ? i - 1 : i + 1;
+    [val.delar[i], val.delar[j]] = [val.delar[j], val.delar[i]];
+    nyPlan();
+    const [forst, sedan] = [gor, gor === 'upp' ? 'ned' : 'upp'].map(g => el.delar.querySelector(`[data-i="${j}"][data-gor="${g}"]`));
+    return (forst.disabled ? sedan : forst).focus();
+  }
   if (gor === 'bort') val.delar.splice(i, 1);
   else val.delar[i].min = stega(val.delar[i].min, +gor);
   nyPlan();
@@ -107,7 +142,7 @@ el.delar.onclick = e => {
 el.delar.oninput = e => {
   if (e.target.dataset.tid) return;
   const i = +e.target.dataset.i;
-  val.delar[i].namn = e.target.value; spara(); rita();
+  val.delar[i].namn = e.target.value; spara(); rita(); ritaPass();
   el.delar.querySelectorAll('.farg')[i].style.background = `var(--${fargen(i)})`;
 };
 
@@ -115,8 +150,29 @@ el.delar.onchange = e => {
   const i = e.target.dataset.tid; if (!i) return;
   val.delar[i].min = tolkaTid(e.target.value) ?? val.delar[i].min;   // går det inte att tolka kommer den gamla tiden tillbaka
   e.target.value = skrivTid(val.delar[i].min);
-  spara(); k = Klocka.ny(minuter()); rita();
+  spara(); k = Klocka.ny(minuter()); rita(); ritaPass();
 };
+el.vantan.onclick = e => { const b = e.target.closest('button'); if (b) { val.vanta = b.dataset.vanta === 'ja'; spara(); ritaVal(); } };
+el.pass.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = val.sparade[b.dataset.pass];
+  val.delar = structuredClone(p.delar); val.passnamn = p.namn; nyPlan();
+  el.pass.children[b.dataset.pass].focus();
+};
+el.sparapass.onclick = () => {
+  const valt = el.sparapass.dataset.valt;
+  if (valt !== '') { val.passnamn = val.sparade[valt].namn; val.sparade.splice(valt, 1); spara(); ritaPass(); return el.sparapass.focus(); }
+  el.passfalt.value = val.passnamn || `${val.delar.map((d, i) => namnet(i)).join(', ').slice(0, 30)} ${skrivTid(minuter().reduce((a, b) => a + b, 0))} min`;
+  el.passform.hidden = false; el.sparapass.hidden = true; el.passfalt.focus(); el.passfalt.select();
+};
+el.passform.onsubmit = e => {
+  e.preventDefault();
+  const namn = el.passfalt.value.trim(); if (!namn) return el.passfalt.focus();
+  const nytt = { namn, delar: structuredClone(val.delar) }, i = val.sparade.findIndex(p => p.namn === namn);
+  if (i >= 0) val.sparade[i] = nytt; else val.sparade.push(nytt);
+  val.passnamn = namn; spara(); ritaPass(); el.sparapass.focus();
+};
+el.passfalt.onkeydown = e => { if (e.key === 'Escape') { ritaPass(); el.sparapass.focus(); } };
 
 /* ---------- Skriva tiden direkt i timern (Enter sparar, Esc ångrar) ---------- */
 el.tid.onclick = () => {
@@ -171,7 +227,7 @@ el.ljud.onclick = bytLjud;
 
 /* ---------- Takten ---------- */
 function takt() {
-  const hande = Klocka.takt(k, Date.now());
+  const hande = Klocka.takt(k, Date.now(), val.vanta);
   spelaMusik();
   if (hande) {
     spela(hande);
@@ -180,7 +236,7 @@ function takt() {
   if (hande || k.slut !== null || flera()) rita();
 }
 try {
-  const w = new Worker('takt.js?v=30');
+  const w = new Worker('takt.js?v=31');
   w.onmessage = takt;
   w.onerror = () => setInterval(takt, 200);
 } catch { setInterval(takt, 200); }

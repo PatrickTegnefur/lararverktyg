@@ -24,7 +24,8 @@ const Klocka = {
 
   kvar: (k, nu) => k.slut === null ? k.kvar : Math.max(0, k.slut - nu),
   sista: k => k.i === k.langd.length - 1,
-  klar: k => k.slut === null && k.kvar === 0,
+  klar: k => k.slut === null && k.kvar === 0 && Klocka.sista(k),
+  vantar: k => k.slut === null && k.kvar === 0 && !Klocka.sista(k),      // delen är slut och nästa väntar på ett tryck
 
   start(k, nu) { k.slut = nu + k.kvar; k.borjat = true; },
   paus(k, nu) { k.kvar = Klocka.kvar(k, nu); k.slut = null; },
@@ -40,18 +41,20 @@ const Klocka = {
 
   /* Lägger till eller tar bort minuter i delen som pågår. Efter slutet startar en ny minut. */
   andra(k, minuter, nu) {
-    const kvar = Klocka.kvar(k, nu) + minuter * MINUT, klar = Klocka.klar(k);
+    const kvar = Klocka.kvar(k, nu) + minuter * MINUT, stod = k.slut === null && k.kvar === 0;
     if (kvar <= 0) return;
     k.langd[k.i] = Math.max(kvar, k.langd[k.i] + minuter * MINUT);
     k.kvar = kvar;
-    if (k.slut !== null || klar) k.slut = nu + kvar;
+    if (k.slut !== null || stod) k.slut = nu + kvar;
   },
 
-  /* Anropas flera gånger i sekunden. Svarar 'byte' när en ny del börjar och 'slut' när allt är klart. */
-  takt(k, nu) {
+  /* Anropas flera gånger i sekunden. Svarar 'byte' när en del är slut och 'slut' när allt är klart.
+     Med vanta stannar klockan mellan delarna tills någon trycker. */
+  takt(k, nu, vanta = false) {
     let hande = null;
     while (k.slut !== null && nu >= k.slut) {
       if (Klocka.sista(k)) { k.kvar = 0; k.slut = null; return 'slut'; }
+      if (vanta) { k.kvar = 0; k.slut = null; return 'byte'; }
       k.i++; k.kvar = k.langd[k.i]; k.slut += k.kvar;
       hande = 'byte';
     }
