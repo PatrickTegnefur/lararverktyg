@@ -3,6 +3,7 @@
    larare är tom, eftersom de verktygen ligger i mapparna bredvid den här sidan. */
 const SIDOR = {
   larare:  '',
+  matte:   'https://patricktegnefur.github.io/matteverktyg/',
   begrepp: 'https://patricktegnefur.github.io/begreppad/',
   kartor:  'https://patricktegnefur.github.io/adlas/'
 };
@@ -18,6 +19,7 @@ const GRUPPER = [
     { namn: 'Klasstimer', ikon: 'timer', lank: SIDOR.larare + 'klasstimer/', kort: 'En tid eller flera delar, även i litet fönster' },
     { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
     { namn: 'Trippmätaren', ikon: 'matare', lank: SIDOR.larare + 'trippmatare/', kort: 'Gånger och delat med 10, 100 och 1 000' },
+    { namn: 'Matteverktyg', ikon: 'matte', lank: SIDOR.matte, kort: 'Uppgifter, arbetsblad och block till tavlan' },
     { namn: 'ADlas', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
     { namn: 'begreppAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Korsord, quiz och memory' }
   ] }
@@ -32,6 +34,7 @@ const IKONER = {
   raknare: '<rect x="9" y="5" width="30" height="38" rx="5"/><rect class="y" x="15" y="11" width="18" height="8" rx="2"/><path class="r" style="--till: scale(1.12)" d="M16 27h1M24 27h1M32 27h1M16 35h1M24 35h1M32 35h1"/>',
   timer: '<path d="M19 4h10M24 4v6"/><circle class="y" cx="24" cy="27" r="16"/><path class="r" style="--till: rotate(60deg); transform-origin: 50% 100%" d="M24 17v10"/>',
   matare: '<rect x="4" y="13" width="40" height="22" rx="4"/><path class="y" d="M31 13h9a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4h-9z"/><path d="M17.5 13v22M31 13v22"/><path class="r" style="--till: translateY(-3px)" d="M11 20v8M24 20v8M37.5 20v8"/>',
+  matte: '<rect class="y" x="14" y="4" width="20" height="14" rx="3"/><path d="M7 24h34"/><rect class="r" style="--till: translateY(-2px)" x="14" y="30" width="20" height="14" rx="3"/>',
   karta: '<g class="r" style="--till: scaleX(1.12)"><path class="y" d="M5 13l12-5 14 5 12-5v28l-12 5-14-5-12 5z"/><path d="M17 8v28M31 13v28"/></g>',
   korsord: '<g class="r" style="--till: rotate(90deg)"><path class="y" d="M17 5h14v38H17z"/><path class="y" d="M5 17h38v14H5z"/><path d="M17 17h14v14H17z"/></g>'
 };

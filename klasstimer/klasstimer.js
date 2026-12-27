@@ -180,7 +180,7 @@ function takt() {
   if (hande || k.slut !== null || flera()) rita();
 }
 try {
-  const w = new Worker('takt.js?v=29');
+  const w = new Worker('takt.js?v=30');
   w.onmessage = takt;
   w.onerror = () => setInterval(takt, 200);
 } catch { setInterval(takt, 200); }
