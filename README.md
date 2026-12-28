@@ -10,7 +10,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `karta/`, `kartprojektioner/` | Leder vidare till ADlas (github.com/PatrickTegnefur/adlas), så att gamla länkar fungerar. Ta inte bort dem |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
-| `trippmatare/` | Trippmätare för tavlan: positionssystemet och · och ÷ med 10, 100 och 1 000, utan inställningar. `tal.js` räknar, `trippmatare.js` sköter sidan |
+| `trippmatare/` | Skickar vidare till matteverktyg, dit Trippmätaren har flyttat |
 | `klasstimer/` | Timer med en tid eller flera delar i följd (Eget, Par, Alla), som går att spara som pass, med uppmaningar till eleverna om man vill, gjord för litet fönster. `klocka.js` räknar tiden, `figur.js` ritar stapeln och cirkeln, `ljud.js` har signalerna, `musik.js` musiken medan tiden går, `klasstimer.js` sköter sidan, `takt.js` håller takten när sidan ligger i bakgrunden |
 | `paus/` | Brain break: sten, sax, påse mot tavlan, sant eller falskt och räkneduell. `pastaenden.js` är påståendena, `paus.js` har aktiviteterna |
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |
