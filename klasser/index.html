@@ -12,7 +12,7 @@
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=33">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=35">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
   <style>
     .elevlista { list-style: none; margin: 16px 0 0; padding: 0; }
@@ -25,6 +25,11 @@
     .bort:hover { background: var(--surface2); color: var(--text); }
     .besked { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; min-height: 48px; margin-bottom: 8px; }
     .besked p { margin: 0; }
+    /* Dator: rutorna till vänster och klassen till höger. Telefon: skriv in, klassen och sist filerna. */
+    .tva { grid-template-rows: auto 1fr; } .tva > * { grid-column: 1; } .tva > .klasskort { grid-column: 2; grid-row: 1 / 3; }
+    @media (max-width: 860px) { .tva > .klasskort { grid-column: 1; grid-row: auto; } }
+    .inrad { display: flex; gap: 8px; margin-top: 12px; } .inrad > :first-child { flex: 1; }
+    #nynamnrad { margin-bottom: 12px; }
     @media (max-width: 520px) { .elevlista li { grid-template-columns: minmax(0, 1fr) 112px 44px; } .elevlista li > span { display: none; } }
   </style>
 </head>
@@ -49,19 +54,43 @@
     <div class="besked" role="status"><p id="besked"></p><button class="pt-knapp pt-knapp--sekundar" type="button" id="angra" hidden>Ångra</button></div>
 
     <div class="tva">
-      <aside class="pt-kort">
+      <div class="pt-kort" id="inkort">
         <div class="block" id="hamta" hidden>
           <h2>Listor från PP Tools</h2>
           <p id="hamtatext"></p>
           <button class="pt-knapp hel" type="button" id="hamtaknapp">Hämta hit</button>
         </div>
         <div class="block" id="lagg">
-          <h2>Lägg till elever</h2>
-          <p>Kopiera i Excel och klistra in här, en elev per rad. En kolumn med flicka eller pojke följer med om den finns.</p>
+          <h2 id="laggrubrik"></h2>
+          <p>En elev per rad. Skriv själv eller klistra in, till exempel från Anteckningar, ett mejl eller Excel. Flicka eller pojke efter namnet följer med.</p>
+          <div id="nynamnrad">
+            <label class="pt-etikett" for="nynamn">Klassens namn</label>
+            <input class="falt" id="nynamn" maxlength="40" autocomplete="off" placeholder="7A">
+          </div>
           <label class="pt-etikett" for="klistra">Elever</label>
-          <textarea class="falt" id="klistra"></textarea>
-          <button class="pt-knapp hel" type="button" id="laggtill" style="margin-top:12px">Lägg till</button>
+          <textarea class="falt" id="klistra" autocapitalize="words" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Anna Ek&#10;Bilal Noor, pojke"></textarea>
+          <div class="inrad">
+            <button class="pt-knapp" type="button" id="laggtill"></button>
+            <button class="pt-knapp pt-knapp--diskret" type="button" id="avbryt">Avbryt</button>
+          </div>
         </div>
+      </div>
+
+      <section class="pt-kort klasskort" id="klasskort">
+        <div id="klass">
+          <label class="pt-etikett" for="klassnamn" id="namnetikett">Klassens namn</label>
+          <input class="falt" id="klassnamn" maxlength="40" autocomplete="off">
+          <p class="pt-muted" id="antal" style="margin:12px 0 0"></p>
+          <div class="grupprad" id="gruppval">
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="dela">Dela i halvklasser</button>
+            <button class="pt-knapp pt-knapp--sekundar" type="button" id="nygrupp">Ny grupp</button>
+          </div>
+          <ul class="elevlista" id="elever"></ul>
+          <button class="pt-knapp pt-knapp--diskret" type="button" id="tabort" style="margin-top:16px">Ta bort klassen</button>
+        </div>
+      </section>
+
+      <aside class="pt-kort">
         <div class="block">
           <h2>Klasslistor i Excel</h2>
           <p>Filen har klass, namn och flicka/pojke. Den går att ändra i Excel och läsa in igen. En fil från Placering visar också vilka som sitter ihop.</p>
@@ -79,21 +108,6 @@
           <input type="file" id="fil" accept=".json,application/json" hidden>
         </div>
       </aside>
-
-      <section class="pt-kort">
-        <div id="tom"><h2>Ingen klass än</h2><p>Tryck på Ny klass för att börja, eller läs in en Excel-fil med färdiga klasser.</p></div>
-        <div id="klass">
-          <label class="pt-etikett" for="klassnamn" id="namnetikett">Klassens namn</label>
-          <input class="falt" id="klassnamn" maxlength="40" autocomplete="off">
-          <p class="pt-muted" id="antal" style="margin:12px 0 0"></p>
-          <div class="grupprad" id="gruppval">
-            <button class="pt-knapp pt-knapp--sekundar" type="button" id="dela">Dela i halvklasser</button>
-            <button class="pt-knapp pt-knapp--sekundar" type="button" id="nygrupp">Ny grupp</button>
-          </div>
-          <ul class="elevlista" id="elever"></ul>
-          <button class="pt-knapp pt-knapp--diskret" type="button" id="tabort" style="margin-top:16px">Ta bort klassen</button>
-        </div>
-      </section>
     </div>
   </main>
 
@@ -102,9 +116,9 @@
     <img class="pt-sidfot__skola bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
     <img class="pt-sidfot__skola bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
   </footer>
-<script src="../gemensamt/demo.js?v=33"></script>
-<script src="../gemensamt/klasser.js?v=33"></script>
-<script src="../gemensamt/excel.js?v=33"></script>
+<script src="../gemensamt/demo.js?v=35"></script>
+<script src="../gemensamt/klasser.js?v=35"></script>
+<script src="../gemensamt/excel.js?v=35"></script>
 <script>
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -118,14 +132,19 @@
     $('angra').hidden = false;
   }
   const sag = text => { $('besked').textContent = text; $('angra').hidden = true; };
+  let nyKlass = false;                         // true när rutan skapar en ny klass i stället för att fylla på den valda
   const elever = n => n === 1 ? '1 elev' : `${n} elever`;
 
   function rita() {
     const alla = Klasser.alla(), k = Klasser.aktiv(), gamla = Klasser.gamla();
-    $('klasser').innerHTML = alla.map(x => `<button class="pt-pill" type="button" data-id="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.namn)}</button>`).join('');
+    $('klasser').innerHTML = alla.map(x => `<button class="pt-pill" type="button" data-id="${esc(x.id)}" aria-pressed="${!nyKlass && x.id === k.id}">${esc(x.namn)}</button>`).join('');
     $('hamta').hidden = !gamla.length;
     $('hamtatext').textContent = `Här finns ${gamla.map(x => x.namn).join(', ')} från de gamla verktygen. De ligger kvar där också.`;
-    $('klass').hidden = !k; $('lagg').hidden = !k || !!k.av; $('tom').hidden = !!k; $('spara').disabled = $('excelut').disabled = !alla.length;
+    const ny = nyKlass || !k;
+    $('klasskort').hidden = ny; $('ny').hidden = ny; $('lagg').hidden = !ny && !!k.av; $('inkort').hidden = $('lagg').hidden && !gamla.length;
+    $('laggrubrik').textContent = ny ? 'Skriv in en klass' : `Lägg till elever i ${k.namn}`; $('laggtill').textContent = ny ? 'Skapa klassen' : 'Lägg till';
+    $('nynamnrad').hidden = !ny; $('avbryt').hidden = !ny || !k;
+    $('spara').disabled = $('excelut').disabled = !alla.length;
     const senast = Klasser.senasteKopia(); $('senast').textContent = senast ? `Senast sparad ${senast}.` : 'Ingen fil sparad än.';
     if (!k) return;
     if (document.activeElement !== $('klassnamn')) $('klassnamn').value = k.namn;
@@ -147,14 +166,26 @@
   $('dela').onclick = () => { const k = Klasser.aktiv(); gor(() => Klasser.delaKlass(k.id), g => `${g[0].namn} och ${g[1].namn} är skapade. Klicka på en av dem för att byta elever.`); };
   $('nygrupp').onclick = () => { const k = Klasser.aktiv(); gor(() => { const g = Klasser.nyGrupp(k.id); Klasser.valj(g.id); return g; }, g => `${g.namn} är skapad. Kryssa i vilka som är med.`); };
 
-  $('klasser').onclick = e => { const b = e.target.closest('button'); if (b) { Klasser.valj(b.dataset.id); sag(''); } };
-  $('ny').onclick = () => { gor(() => Klasser.ny('Ny klass'), 'Skriv klassens namn och klistra in eleverna.'); $('klassnamn').focus(); $('klassnamn').select(); };
+  $('klasser').onclick = e => { const b = e.target.closest('button'); if (b) { nyKlass = false; Klasser.valj(b.dataset.id); sag(''); } };
+  $('ny').onclick = () => { nyKlass = true; sag(''); rita(); $('nynamn').focus(); };
+  $('avbryt').onclick = () => { nyKlass = false; $('nynamn').value = $('klistra').value = ''; sag(''); rita(); };
   $('klassnamn').onchange = e => { const namn = e.target.value.trim(), k = Klasser.aktiv(); if (namn && namn !== k.namn) gor(() => Klasser.bytNamn(k.id, namn), `Klassen heter nu ${namn}.`); else e.target.value = k.namn; };
   $('tabort').onclick = () => { const k = Klasser.aktiv(); gor(() => Klasser.taBort(k.id), k.av ? `${k.namn} är borttagen. Eleverna finns kvar i klassen.` : `${k.namn} är borttagen.`); };
+  const tillagda = s => `${s.antal === 1 ? '1 elev tillagd' : `${s.antal} elever tillagda`}.${s.fanns ? ` ${s.fanns} fanns redan.` : ''}`;
   $('laggtill').onclick = () => {
-    if (!$('klistra').value.trim()) return sag('Klistra in minst ett namn först.');
-    gor(() => Klasser.laggTill(Klasser.aktiv().id, $('klistra').value), s => `${s.antal === 1 ? '1 elev tillagd' : `${s.antal} elever tillagda`}.${s.fanns ? ` ${s.fanns} fanns redan.` : ''}`);
-    $('klistra').value = '';
+    const text = $('klistra').value, namn = $('nynamn').value.trim();
+    if (!$('nynamnrad').hidden) {
+      if (!namn) { sag('Skriv klassens namn först.'); return $('nynamn').focus(); }
+      nyKlass = false;
+      gor(() => {                              // finns klassen redan fylls den på
+        const klass = Klasser.alla().find(k => !k.av && k.namn.toLowerCase() === namn.toLowerCase()) || Klasser.ny(namn);
+        Klasser.valj(klass.id); return Klasser.laggTill(klass.id, text);
+      }, s => `${namn}: ${tillagda(s)}`);
+    } else {
+      if (!text.trim()) return sag('Skriv eller klistra in minst ett namn först.');
+      gor(() => Klasser.laggTill(Klasser.aktiv().id, text), tillagda);
+    }
+    $('klistra').value = $('nynamn').value = '';
   };
   $('elever').onchange = e => {
     const med = e.target.dataset.med;
