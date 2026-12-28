@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slumpa grupper</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=33">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="grupper.css?v=33">
+</head>
+<body class="pt">
+  <header class="pt-banner">
+    <a class="pt-banner__logo" href="../">
+      <span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span>
+    </a>
+    <span class="pt-banner__avdelare" aria-hidden="true"></span>
+    <h1 class="pt-banner__titel">Slumpa grupper</h1>
+    <div class="pt-banner__knappar">
+      <button class="pt-ikonknapp" type="button" data-pt-storlek></button>
+      <button class="pt-ikonknapp" type="button" data-pt-tema></button>
+    </div>
+  </header>
+
+  <main class="pt-main">
+    <div class="klassrad"><div class="pt-pillar" id="klasser" role="group" aria-label="Välj klass"></div>
+      <a class="pt-knapp pt-knapp--sekundar" href="../klasser/">Ändra klasslistor</a></div>
+
+    <div class="tva">
+      <aside class="pt-kort" id="panel">
+        <div class="block">
+          <h2>Storlek</h2>
+          <div class="pt-pillar" id="satt" role="group" aria-label="Räkna i">
+            <button class="pt-pill" type="button" data-satt="per">Elever per grupp</button>
+            <button class="pt-pill" type="button" data-satt="antal">Antal grupper</button>
+          </div>
+          <div class="antal"><button class="rund" type="button" id="farre" aria-label="Färre">−</button><output id="n"></output><button class="rund" type="button" id="fler" aria-label="Fler">+</button></div>
+          <p class="pt-muted" id="blir" role="status"></p>
+        </div>
+        <div class="block">
+          <h2>Blandning</h2>
+          <div class="lagen" id="niva" role="group" aria-label="Hur ska grupperna blandas?">
+            <button type="button" data-niva="blandat"><b>Blandade nivåer</b><span>Samma siffra hamnar sällan ihop</span></button>
+            <button type="button" data-niva="lika"><b>Liknande nivåer</b><span>Siffror nära varandra hamnar ihop</span></button>
+            <button type="button" data-niva="slump"><b>Ren slump</b><span>Siffrorna används inte</span></button>
+          </div>
+          <button class="pt-knapp pt-knapp--sekundar hel" type="button" id="oppna">Visa och ändra siffror</button>
+          <p class="pt-muted" id="harsiffra"></p>
+        </div>
+        <div class="block">
+          <label class="kryss"><input type="checkbox" id="regler"> Följ reglerna från Placering</label>
+          <label class="kryss"><input type="checkbox" id="nya"> Undvik samma kamrater som sist</label>
+        </div>
+        <details class="block">
+          <summary>Här i dag <span class="pt-muted" id="narvaro"></span></summary>
+          <p>Tryck på den som är borta. Alla är tillbaka i listan i morgon.</p>
+          <div class="chips" id="elever"></div>
+        </details>
+      </aside>
+
+      <section class="resultat" aria-label="Grupperna">
+        <div class="pt-knapprad" id="knappar">
+          <button class="pt-knapp" type="button" id="slumpa">Slumpa grupper</button>
+          <button class="pt-knapp pt-knapp--sekundar" type="button" id="visa">Visa för klassen</button>
+        </div>
+        <p class="pt-muted" id="tips" role="status"></p>
+        <div class="grupper" id="grupper"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="ruta" aria-labelledby="rutrubrik">
+    <h2 id="rutrubrik">Siffror 1 till 5</h2>
+    <p>Du bestämmer vad siffran betyder. Samma siffror används i Placering vid prov. De sparas bara i den här webbläsaren.</p>
+    <p class="pt-muted">Tryck på en siffra, eller skriv 1 till 5 på tangentbordet så går du vidare till nästa elev. 0 tar bort siffran.</p>
+    <ul id="siffror"></ul>
+    <div class="fot"><button class="pt-knapp" type="button" id="klar">Klar</button></div>
+  </dialog>
+
+  <footer class="pt-sidfot">
+    <span>© Patrick Tegnefur</span>
+    <img class="pt-sidfot__skola bara-ljust" src="https://patricktegnefur.github.io/brand/logos/ad-logo-svart-solid.png" alt="Alfred Dalinskolan">
+    <img class="pt-sidfot__skola bara-morkt" src="https://patricktegnefur.github.io/brand/logos/ad-logo-neg.png" alt="Alfred Dalinskolan">
+  </footer>
+<script src="../gemensamt/demo.js?v=33"></script>
+<script src="../gemensamt/klasser.js?v=33"></script>
+<script src="dela.js?v=33"></script>
+<script src="grupper.js?v=33"></script>
+</body>
+</html>

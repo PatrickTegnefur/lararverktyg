@@ -1,0 +1,53 @@
+/* Slumpa grupper */
+.kryss { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.kryss input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+.antal { display: flex; align-items: center; gap: 16px; margin: 16px 0 8px; }
+.antal output { min-width: 2ch; text-align: center; font: 700 2.2rem/1 var(--font-head); }
+.rund { flex: none; width: 48px; height: 48px; border: 1.5px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 500 1.3rem/1 var(--font-body); cursor: pointer; }
+.rund:disabled { opacity: .4; cursor: default; }
+.lagen { display: grid; gap: 8px; margin-bottom: 12px; }
+.lagen button { display: grid; gap: 2px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 300 .95rem var(--font-body); text-align: left; cursor: pointer; }
+.lagen b { font-weight: 500; font-size: 1rem; }
+.lagen span { color: var(--muted); }
+.lagen [aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); background: var(--surface2); }
+#panel .pt-muted { margin: 8px 0 0; }
+summary { min-height: 44px; padding: 10px 0; font: 600 1.1rem var(--font-head); cursor: pointer; }
+summary .pt-muted { font: 300 1rem var(--font-body); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { min-height: 44px; padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: 300 1rem var(--font-body); cursor: pointer; }
+.chips [aria-pressed="false"] { background: var(--surface2); color: var(--muted); text-decoration: line-through; }
+
+/* Grupperna. --st är namnens storlek, som grupper.js räknar ut när klassen tittar. */
+#tips { min-height: 1.5em; margin: 12px 0; }
+.grupper { --st: 1.2rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.grupp { display: flex; flex-direction: column; overflow: hidden; border: 1.5px solid var(--kant); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-kort); }
+.grupp h2 { margin: 0; font-size: 1em; }
+.grupp .rubrik { display: block; width: 100%; min-height: 44px; padding: .35em .7em; border: 0; background: var(--farg); color: #100E28; font: 700 calc(var(--st) * .9)/1.3 var(--font-head); text-align: left; }
+.valjer .grupp .rubrik:not(:disabled) { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.grupp ul { margin: 0; padding: .3em; list-style: none; font-size: var(--st); }
+.grupp li button { width: 100%; min-height: 44px; padding: .15em .45em; border: 2px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text); font: 300 1em/1.3 var(--font-body); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.grupp li button:hover { background: var(--surface2); }
+.grupp li [aria-pressed="true"] { border-color: var(--accent); background: var(--surface2); font-weight: 500; }
+.ny .grupp { animation: fram .35s both var(--studs); animation-delay: calc(var(--i) * 40ms); }
+@keyframes fram { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .ny .grupp { animation: none; } }
+
+/* Visa för klassen: bara grupperna, så stora som får plats */
+.visning .pt-banner, .visning .pt-sidfot, .visning .klassrad, .visning #panel, .visning #slumpa, .visning #tips { display: none; }
+.visning .resultat { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; padding: 16px 24px; box-sizing: border-box; background: var(--bg); }
+.visning #knappar { justify-content: flex-end; margin: 0 0 12px; }
+.visning .grupper { flex: 1; min-height: 0; grid-template-columns: repeat(var(--kol, 3), minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; }
+.visning .grupp li button { min-height: 0; pointer-events: none; }
+.visning .grupp .rubrik { min-height: 0; }
+
+/* Rutan med siffror */
+dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 24px; border: 1.5px solid var(--kant); border-radius: var(--radius-lg); background: var(--surface); color: var(--text); }
+dialog::backdrop { background: rgba(16, 14, 40, .5); }
+#siffror { margin: 0 0 20px; padding: 0; list-style: none; }
+#siffror li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+#siffror [role="group"] { display: flex; gap: 6px; }
+#siffror button { width: 44px; height: 44px; border: 1.5px solid var(--border); border-radius: 50%; background: var(--surface); color: var(--text); font: 500 1rem var(--font-body); cursor: pointer; }
+#siffror [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+#ruta { padding-bottom: 0; }
+.fot { position: sticky; bottom: 0; margin: 0 -24px; padding: 14px 24px; border-top: 1px solid var(--border); background: var(--surface); }
+@media (max-width: 860px) { .resultat { order: -1; } }

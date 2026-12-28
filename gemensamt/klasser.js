@@ -63,6 +63,8 @@ const Klasser = (() => {
   function taBort(id) {                        // tar även bort klassens grupper, regler och placeringar
     const bort = ra().filter(k => k.id === id || k.av === id).map(k => k.id), p = las(PLACERING, null);
     if (p) { for (const del of ['regler', 'varva', 'siffror', 'prov', 'marken', 'onskemal', 'sparade', 'plats', 'las', 'ok', 'forslag']) for (const n of Object.keys(p[del] || {})) if (bort.includes(n.split('|').at(-1))) delete p[del][n]; MINNE.setItem(PLACERING, JSON.stringify(p)); }
+    const g = las('lv-grupper', null);         // indelningarna i Slumpa grupper
+    if (g?.senaste) { bort.forEach(n => delete g.senaste[n]); MINNE.setItem('lv-grupper', JSON.stringify(g)); }
     skriv(NYCKEL.klasser, ra().filter(k => !bort.includes(k.id)));
   }
   const bytNamn = (id, namn) => andra(id, k => k.namn = namn);
