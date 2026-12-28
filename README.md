@@ -30,7 +30,9 @@ Fliken Skriv ut i Placering (`placering/utskrift.js`) gör lektionsblad, klassli
 
 ## Startsidan
 
-Lägg till ett verktyg genom att kopiera ett block i `start/verktyg.js`. Verktyg i andra repon får sin adress i `SIDOR` överst i filen.
+Lägg till ett verktyg genom att kopiera ett block i `start/verktyg.js`. Verktyg i andra repon får sin adress i `SIDOR` överst i filen. Ikonerna ligger längst ned.
+
+Hemskärmen (appikoner, sökning och docka) är gemensam för alla samlingssidor och ligger i `brand/hemskarm.js` och `brand/hemskarm.css` i repot PatrickTegnefur.github.io. Dockan sparas i webbläsaren.
 
 ## Fjärrstyrning
 
