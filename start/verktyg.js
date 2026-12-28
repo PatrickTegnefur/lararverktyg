@@ -4,7 +4,7 @@
 const SIDOR = {
   larare:  '',
   matte:   'https://patricktegnefur.github.io/matteverktyg/',
-  begrepp: 'https://patricktegnefur.github.io/begreppad/',
+  begrepp: 'https://patricktegnefur.github.io/pluggad/',
   kartor:  'https://patricktegnefur.github.io/adlas/'
 };
 
@@ -21,7 +21,7 @@ const GRUPPER = [
     { namn: 'Trippmätaren', ikon: 'matare', lank: SIDOR.larare + 'trippmatare/', kort: 'Gånger och delat med 10, 100 och 1 000' },
     { namn: 'Matteverktyg', ikon: 'matte', lank: SIDOR.matte, kort: 'Uppgifter, arbetsblad och block till tavlan' },
     { namn: 'ADlas', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
-    { namn: 'begreppAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Korsord, quiz och memory' }
+    { namn: 'pluggAD', ikon: 'korsord', lank: SIDOR.begrepp, kort: 'Flashcards, quiz och korsord' }
   ] }
 ];
 
