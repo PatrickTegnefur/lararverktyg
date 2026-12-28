@@ -17,7 +17,8 @@ const GRUPPER = [
     { namn: 'Slumpa grupper', ikon: 'grupper', lank: SIDOR.larare + 'grupper/', kort: 'Blandade nivåer, liknande nivåer eller ren slump' }
   ] },
   { id: 'undervisning', namn: 'Undervisning', farg: 'lila', verktyg: [
-    { namn: 'Klasstimer', ikon: 'timer', lank: SIDOR.larare + 'klasstimer/', kort: 'En tid eller flera delar, även i litet fönster' },
+    { namn: 'Klasstimer', ikon: 'timer', lank: SIDOR.larare + 'klasstimer/', kort: 'En tid eller flera delar, även i litet fönster',
+      genvag: { namn: 'Tänka-par-dela', lank: SIDOR.larare + 'klasstimer/?tpd' } },
     { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
     { namn: 'Trippmätaren', ikon: 'matare', lank: SIDOR.larare + 'trippmatare/', kort: 'Gånger och delat med 10, 100 och 1 000' },
     { namn: 'Matteverktyg', ikon: 'matte', lank: SIDOR.matte, kort: 'Uppgifter, arbetsblad och block till tavlan' },
