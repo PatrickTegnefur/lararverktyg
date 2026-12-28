@@ -3,6 +3,8 @@ const TIDER = [1, 2, 3, 5, 10, 15, 20, 30];
 const FORSLAG = ['Eget', 'Par', 'Grupp', 'Alla', 'Paus'];
 /* Samma arbetssätt har alltid samma färg. Egna namn får färg i tur och ordning. */
 const FARGER = { eget: 'teal', ensam: 'teal', par: 'gul', alla: 'rosa', grupp: 'bla', paus: 'gra' };
+/* Uppmaningen under delens namn, när Visa uppmaningar är på. Egna namn får ingen. */
+const UPPMANING = { eget: 'Tyst, på egen hand', ensam: 'Tyst, på egen hand', par: 'Jämför era svar två och två', grupp: 'Hjälps åt i gruppen', alla: 'Berätta för klassen' };
 const EXTRA = ['orange', 'lila'];
 const HOGST_DELAR = 8, HOGST_PASS = 12, NYCKEL = 'lv-klasstimer';
 
@@ -10,22 +12,19 @@ const HOGST_DELAR = 8, HOGST_PASS = 12, NYCKEL = 'lv-klasstimer';
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
 const klockslag = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-let val = { tpd: [{ namn: 'Tänk', min: 2 }, { namn: 'Par', min: 3 }, { namn: 'Dela', min: 5 }], vantaTpd: true, form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', vanta: false, sparade: [], passnamn: '', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
+let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', vanta: false, uppmana: false, sparade: [], passnamn: '', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
 try {
   const s = JSON.parse(localStorage.getItem(NYCKEL));
   if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s, sparade: Array.isArray(s.sparade) ? s.sparade : [] };
 } catch { /* trasigt eller spärrat minne: börja med förvalen */ }
 const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(val)); } catch { /* sidan fungerar ändå */ } };
 
-/* Tänka-par-dela är en egen plan med tre fasta delar. Bara tiderna går att ändra, och den rör inte planen under Flera delar. */
-const TPD = [{ namn: 'Tänk', farg: 'teal', gor: 'Tyst, på egen hand' }, { namn: 'Par', farg: 'gul', gor: 'Jämför era svar två och två' }, { namn: 'Dela', farg: 'rosa', gor: 'Berätta för klassen' }];
-const tpd = () => val.lage === 'tpd', flera = () => val.lage !== 'tid';
-const plan = () => tpd() ? val.tpd : val.delar;
-const vantaval = () => tpd() ? 'vantaTpd' : 'vanta';
-const delar = () => flera() ? plan() : [{ namn: '', min: val.min }];
+const flera = () => val.lage === 'delar';
+const delar = () => flera() ? val.delar : [{ namn: '', min: val.min }];
 const minuter = () => delar().map(d => d.min);
-const fargen = i => tpd() ? TPD[i].farg : flera() ? FARGER[plan()[i].namn.trim().toLowerCase()] || EXTRA[i % EXTRA.length] : 'teal';
-const namnet = i => plan()[i].namn.trim() || `Del ${i + 1}`;
+const fargen = i => flera() ? FARGER[val.delar[i].namn.trim().toLowerCase()] || EXTRA[i % EXTRA.length] : 'teal';
+const uppmaning = i => flera() && val.uppmana ? UPPMANING[val.delar[i].namn.trim().toLowerCase()] || '' : '';
+const namnet = i => val.delar[i].namn.trim() || `Del ${i + 1}`;
 
 let k = Klocka.ny(minuter()), liten = null;
 
@@ -38,7 +37,7 @@ function rita() {
 
   text(el.tid, tid);
   text(el.namn, klar ? 'Tiden är slut' : flera() ? namnet(k.i) : '');
-  text(el.gor, tpd() && !klar ? TPD[k.i].gor : '');
+  text(el.gor, klar ? '' : uppmaning(k.i));
   text(el.sedan, !flera() || klar ? '' : Klocka.sista(k) ? 'Sista delen' : `Sedan ${namnet(k.i + 1)}, ${skrivTid(k.langd[k.i + 1] / MINUT)} min`);
   text(el.start, klar ? 'Börja om' : Klocka.vantar(k) ? 'Nästa del' : gar ? 'Pausa' : k.borjat ? 'Fortsätt' : 'Starta');
   document.title = k.borjat ? `${tid} ${flera() && !klar ? namnet(k.i) : 'Klasstimer'}` : 'Klasstimer';
@@ -46,7 +45,7 @@ function rita() {
   const rutor = val.utseende === 'rutor', bitar = bitarna(k, kvar, rutor), farg = fargen;
   if (val.form === 'ring') ritaRing(el.ring, bitar, farg, rutor); else ritaStapel(el.stapel, bitar, farg);
 
-  Object.assign(el.timer.dataset, { tpd: tpd() ? 'ja' : 'nej', flera: flera() ? 'ja' : 'nej', namn: el.namn.textContent ? 'ja' : 'nej', gar: gar ? 'ja' : 'nej' });
+  Object.assign(el.timer.dataset, { flera: flera() ? 'ja' : 'nej', namn: el.namn.textContent ? 'ja' : 'nej', gor: el.gor.textContent ? 'ja' : 'nej', gar: gar ? 'ja' : 'nej' });
   el.tid.disabled = gar;                          // tiden går att skriva när klockan står still
   el.nasta.disabled = Klocka.sista(k);
   el.minus.disabled = kvar <= MINUT;
@@ -60,22 +59,23 @@ function rita() {
 
 function ritaVal() {
   el.lagen.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lage === val.lage));
-  el.tider.hidden = flera(); el.planen.hidden = !flera(); el.planen.dataset.tpd = tpd() ? 'ja' : 'nej';
+  el.tider.hidden = flera(); el.planen.hidden = !flera();
   el.tider.innerHTML = TIDER.map(m => `<button class="pt-pill" type="button" data-min="${m}" aria-pressed="${m === val.min}">${m} min</button>`).join('');
-  el.nya.innerHTML = FORSLAG.map(n => `<button class="pt-pill" type="button" data-namn="${n}" ${plan().length >= HOGST_DELAR ? 'disabled' : ''}>+ ${n}</button>`).join('');
-  el.delar.innerHTML = plan().map((d, i) => `<li>
+  el.nya.innerHTML = FORSLAG.map(n => `<button class="pt-pill" type="button" data-namn="${n}" ${val.delar.length >= HOGST_DELAR ? 'disabled' : ''}>+ ${n}</button>`).join('');
+  el.delar.innerHTML = val.delar.map((d, i) => `<li>
       <span class="farg" style="background: var(--${fargen(i)})"></span>
-      <input class="falt" data-i="${i}" maxlength="24" ${tpd() ? 'readonly' : ''} aria-label="Namn på del ${i + 1}" autocomplete="off">
+      <input class="falt" data-i="${i}" maxlength="24" aria-label="Namn på del ${i + 1}" autocomplete="off">
       <button class="rund" type="button" data-i="${i}" data-gor="-1" aria-label="En minut mindre">−</button>
       <input class="falt min" data-tid="${i}" value="${skrivTid(d.min)}" maxlength="6" autocomplete="off" aria-label="Minuter för del ${i + 1}"><span>min</span>
       <button class="rund" type="button" data-i="${i}" data-gor="1" aria-label="En minut till">+</button>
       <button class="rund tyst upp" type="button" data-i="${i}" data-gor="upp" aria-label="Flytta upp del ${i + 1}" ${i ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
-      <button class="rund tyst ned" type="button" data-i="${i}" data-gor="ned" aria-label="Flytta ned del ${i + 1}" ${i < plan().length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></button>
-      <button class="rund tyst bort" type="button" data-i="${i}" data-gor="bort" aria-label="Ta bort del ${i + 1}" ${plan().length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <button class="rund tyst ned" type="button" data-i="${i}" data-gor="ned" aria-label="Flytta ned del ${i + 1}" ${i < val.delar.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></button>
+      <button class="rund tyst bort" type="button" data-i="${i}" data-gor="bort" aria-label="Ta bort del ${i + 1}" ${val.delar.length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </li>`).join('');
-  el.vantan.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.vanta === 'ja') === val[vantaval()]));
+  el.vantan.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.vanta === 'ja') === val.vanta));
+  el.uppmana.setAttribute('aria-pressed', val.uppmana);
   ritaPass();
-  el.delar.querySelectorAll('input[data-i]').forEach((f, i) => { f.value = plan()[i].namn; });
+  el.delar.querySelectorAll('input[data-i]').forEach((f, i) => { f.value = val.delar[i].namn; });
 }
 
 /* ---------- Sparade pass ----------
@@ -117,7 +117,7 @@ function nasta() {
 const stega = (min, m) => min + m > 0 && min + m <= HOGST_MIN ? min + m : min;
 function andra(m) {
   if (k.borjat) { Klocka.andra(k, m, Date.now()); return rita(); }
-  const d = flera() ? plan()[0] : val;          // före start ändras själva planen
+  const d = flera() ? val.delar[0] : val;          // före start ändras själva planen
   d.min = stega(d.min, m);
   nyPlan();
 }
@@ -128,36 +128,37 @@ el.minus.onclick = () => andra(-1); el.plus.onclick = () => andra(1);
 /* ---------- Välja tid och bygga delar ---------- */
 el.lagen.onclick = e => { const b = e.target.closest('button'); if (b) { val.lage = b.dataset.lage; nyPlan(); } };
 el.tider.onclick = e => { const b = e.target.closest('button'); if (b) { val.min = +b.dataset.min; nyPlan(); el.tider.querySelector('[aria-pressed="true"]').focus(); } };
-el.nya.onclick = e => { const b = e.target.closest('button'); if (b) { plan().push({ namn: b.dataset.namn, min: 5 }); nyPlan(); el.nya.querySelector(`[data-namn="${b.dataset.namn}"]`).focus(); } };
+el.nya.onclick = e => { const b = e.target.closest('button'); if (b) { val.delar.push({ namn: b.dataset.namn, min: 5 }); nyPlan(); el.nya.querySelector(`[data-namn="${b.dataset.namn}"]`).focus(); } };
 el.delar.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const i = +b.dataset.i, gor = b.dataset.gor;
   if (gor === 'upp' || gor === 'ned') {
     const j = gor === 'upp' ? i - 1 : i + 1;
-    [plan()[i], plan()[j]] = [plan()[j], plan()[i]];
+    [val.delar[i], val.delar[j]] = [val.delar[j], val.delar[i]];
     nyPlan();
     const [forst, sedan] = [gor, gor === 'upp' ? 'ned' : 'upp'].map(g => el.delar.querySelector(`[data-i="${j}"][data-gor="${g}"]`));
     return (forst.disabled ? sedan : forst).focus();
   }
-  if (gor === 'bort') plan().splice(i, 1);
-  else plan()[i].min = stega(plan()[i].min, +gor);
+  if (gor === 'bort') val.delar.splice(i, 1);
+  else val.delar[i].min = stega(val.delar[i].min, +gor);
   nyPlan();
-  el.delar.querySelector(`[data-i="${Math.min(i, plan().length - 1)}"][data-gor="${gor}"]`).focus();
+  el.delar.querySelector(`[data-i="${Math.min(i, val.delar.length - 1)}"][data-gor="${gor}"]`).focus();
 };
 el.delar.oninput = e => {
   if (e.target.dataset.tid) return;
   const i = +e.target.dataset.i;
-  plan()[i].namn = e.target.value; spara(); rita(); ritaPass();
+  val.delar[i].namn = e.target.value; spara(); rita(); ritaPass();
   el.delar.querySelectorAll('.farg')[i].style.background = `var(--${fargen(i)})`;
 };
 
 el.delar.onchange = e => {
   const i = e.target.dataset.tid; if (!i) return;
-  plan()[i].min = tolkaTid(e.target.value) ?? plan()[i].min;   // går det inte att tolka kommer den gamla tiden tillbaka
-  e.target.value = skrivTid(plan()[i].min);
+  val.delar[i].min = tolkaTid(e.target.value) ?? val.delar[i].min;   // går det inte att tolka kommer den gamla tiden tillbaka
+  e.target.value = skrivTid(val.delar[i].min);
   spara(); k = Klocka.ny(minuter()); rita(); ritaPass();
 };
-el.vantan.onclick = e => { const b = e.target.closest('button'); if (b) { val[vantaval()] = b.dataset.vanta === 'ja'; spara(); ritaVal(); } };
+el.vantan.onclick = e => { const b = e.target.closest('button'); if (b) { val.vanta = b.dataset.vanta === 'ja'; spara(); ritaVal(); } };
+el.uppmana.onclick = () => { val.uppmana = !val.uppmana; spara(); ritaVal(); rita(); };
 el.pass.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const p = val.sparade[b.dataset.pass];
@@ -167,7 +168,7 @@ el.pass.onclick = e => {
 el.sparapass.onclick = () => {
   const valt = el.sparapass.dataset.valt;
   if (valt !== '') { val.passnamn = val.sparade[valt].namn; val.sparade.splice(valt, 1); spara(); ritaPass(); return el.sparapass.focus(); }
-  el.passfalt.value = val.passnamn || `${plan().map((d, i) => namnet(i)).join(', ').slice(0, 30)} ${skrivTid(minuter().reduce((a, b) => a + b, 0))} min`;
+  el.passfalt.value = val.passnamn || `${val.delar.map((d, i) => namnet(i)).join(', ').slice(0, 30)} ${skrivTid(minuter().reduce((a, b) => a + b, 0))} min`;
   el.passform.hidden = false; el.sparapass.hidden = true; el.passfalt.focus(); el.passfalt.select();
 };
 el.passform.onsubmit = e => {
@@ -190,7 +191,7 @@ function skrivKlart(anvand) {
   el.skriv.hidden = true; el.tid.hidden = false;
   if (!anvand || oandrad || !min) return;
   if (k.borjat) { Klocka.stall(k, min); return rita(); }
-  (flera() ? plan()[0] : val).min = min;
+  (flera() ? val.delar[0] : val).min = min;
   nyPlan();
 }
 el.skriv.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); skrivKlart(e.key === 'Enter'); el.start.focus(); } };
@@ -232,7 +233,7 @@ el.ljud.onclick = bytLjud;
 
 /* ---------- Takten ---------- */
 function takt() {
-  const hande = Klocka.takt(k, Date.now(), val[vantaval()]);
+  const hande = Klocka.takt(k, Date.now(), val.vanta);
   spelaMusik();
   if (hande) {
     spela(hande);
@@ -317,5 +318,4 @@ el.stilval.onclick = e => {
   el.stilval.querySelector(id ? `[data-vad="${vad}"][data-id="${id}"]` : '[data-vad="medFagel"]').focus();
 };
 
-if (new URLSearchParams(location.search).has('tpd')) { val.lage = 'tpd'; k = Klocka.ny(minuter()); }   // länken som slutar på ?tpd
 ritaVal(); ritaLjud(); ritaForm(); rita();
