@@ -12,9 +12,9 @@
   <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
   <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
   <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
-  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=31">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=33">
   <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
-  <link rel="stylesheet" href="klasstimer.css?v=31">
+  <link rel="stylesheet" href="klasstimer.css?v=33">
 </head>
 <body class="pt">
   <header class="topp">
@@ -34,6 +34,7 @@
           <div class="visar">
           <svg class="ring" id="ring" viewBox="0 0 200 200" aria-hidden="true"></svg>
           <p class="namn" id="namn" role="status"></p>
+          <p class="gor" id="gor"></p>
           <button class="tid" type="button" id="tid" title="Skriv en tid"></button>
           <input class="tid" id="skriv" hidden inputmode="text" maxlength="6" autocomplete="off" aria-label="Skriv en tid, till exempel 7 eller 7:30">
           <div class="stapel" id="stapel" aria-hidden="true"></div>
@@ -68,6 +69,7 @@
             <button class="pt-pill" type="button" data-vanta="nej">Direkt</button>
             <button class="pt-pill" type="button" data-vanta="ja">När jag trycker</button>
           </div></div>
+        <div class="vantan"><button class="pt-pill" type="button" id="uppmana">Visa uppmaningar</button></div>
         <button class="pt-knapp pt-knapp--sekundar" type="button" id="sparapass">Spara passet</button>
         <form id="passform" hidden><input class="falt" id="passfalt" maxlength="40" autocomplete="off" aria-label="Namn på passet"><button class="pt-knapp" type="submit">Spara</button></form>
       </div>
@@ -79,10 +81,10 @@
     <div id="stilval"></div>
     <button class="pt-knapp" type="button" id="stilklar">Klar</button>
   </dialog>
-<script src="klocka.js?v=31"></script>
-<script src="figur.js?v=31"></script>
-<script src="ljud.js?v=31"></script>
-<script src="musik.js?v=31"></script>
-<script src="klasstimer.js?v=31"></script>
+<script src="klocka.js?v=33"></script>
+<script src="figur.js?v=33"></script>
+<script src="ljud.js?v=33"></script>
+<script src="musik.js?v=33"></script>
+<script src="klasstimer.js?v=33"></script>
 </body>
 </html>

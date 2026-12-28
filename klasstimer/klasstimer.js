@@ -1,8 +1,11 @@
 /* Klasstimern: sidan, det lilla fönstret och ljudet. Själva tiden räknas i klocka.js. */
 const TIDER = [1, 2, 3, 5, 10, 15, 20, 30];
-const FORSLAG = ['Eget', 'Par', 'Grupp', 'Alla', 'Paus'];
+const FORSLAG = ['Eget', 'Par', 'Grupp', 'Alla', 'Paus', ''];          // den sista är en egen del utan namn
 /* Samma arbetssätt har alltid samma färg. Egna namn får färg i tur och ordning. */
 const FARGER = { eget: 'teal', ensam: 'teal', par: 'gul', alla: 'rosa', grupp: 'bla', paus: 'gra' };
+/* Uppmaningen under delens namn, när Visa uppmaningar är på. 
+   Läraren kan skriva en egen, den sparas då i delen som gor. En tom text betyder ingen uppmaning. */
+const UPPMANING = { eget: 'Tyst, på egen hand', ensam: 'Tyst, på egen hand', par: 'Jämför era svar två och två', grupp: 'Hjälps åt i gruppen', alla: 'Berätta för klassen' };
 const EXTRA = ['orange', 'lila'];
 const HOGST_DELAR = 8, HOGST_PASS = 12, NYCKEL = 'lv-klasstimer';
 
@@ -10,7 +13,7 @@ const HOGST_DELAR = 8, HOGST_PASS = 12, NYCKEL = 'lv-klasstimer';
 const el = Object.fromEntries([...document.querySelectorAll('[id]')].map(e => [e.id, e]));
 const klockslag = new Intl.DateTimeFormat('sv-SE', { hour: '2-digit', minute: '2-digit' });
 
-let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', vanta: false, sparade: [], passnamn: '', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
+let val = { form: 'stapel', utseende: 'hel', medFagel: false, melodi: 'niva', musik: 'av', fort: '30', vanta: false, uppmana: false, sparade: [], passnamn: '', lage: 'tid', min: 5, ljud: true, delar: [{ namn: 'Eget', min: 5 }, { namn: 'Par', min: 15 }, { namn: 'Alla', min: 20 }] };
 try {
   const s = JSON.parse(localStorage.getItem(NYCKEL));
   if (s && Array.isArray(s.delar) && s.delar.length) val = { ...val, ...s, sparade: Array.isArray(s.sparade) ? s.sparade : [] };
@@ -21,6 +24,7 @@ const flera = () => val.lage === 'delar';
 const delar = () => flera() ? val.delar : [{ namn: '', min: val.min }];
 const minuter = () => delar().map(d => d.min);
 const fargen = i => flera() ? FARGER[val.delar[i].namn.trim().toLowerCase()] || EXTRA[i % EXTRA.length] : 'teal';
+const uppmaning = i => val.delar[i].gor ?? UPPMANING[val.delar[i].namn.trim().toLowerCase()] ?? '';
 const namnet = i => val.delar[i].namn.trim() || `Del ${i + 1}`;
 
 let k = Klocka.ny(minuter()), liten = null;
@@ -34,6 +38,8 @@ function rita() {
 
   text(el.tid, tid);
   text(el.namn, klar ? 'Tiden är slut' : flera() ? namnet(k.i) : '');
+  text(el.gor, flera() && val.uppmana && !klar ? uppmaning(k.i).trim() : '');
+  el.gor.style.setProperty('--tecken', Math.max(30, el.gor.textContent.length));   // långa uppmaningar får mindre text
   text(el.sedan, !flera() || klar ? '' : Klocka.sista(k) ? 'Sista delen' : `Sedan ${namnet(k.i + 1)}, ${skrivTid(k.langd[k.i + 1] / MINUT)} min`);
   text(el.start, klar ? 'Börja om' : Klocka.vantar(k) ? 'Nästa del' : gar ? 'Pausa' : k.borjat ? 'Fortsätt' : 'Starta');
   document.title = k.borjat ? `${tid} ${flera() && !klar ? namnet(k.i) : 'Klasstimer'}` : 'Klasstimer';
@@ -41,7 +47,7 @@ function rita() {
   const rutor = val.utseende === 'rutor', bitar = bitarna(k, kvar, rutor), farg = fargen;
   if (val.form === 'ring') ritaRing(el.ring, bitar, farg, rutor); else ritaStapel(el.stapel, bitar, farg);
 
-  Object.assign(el.timer.dataset, { flera: flera() ? 'ja' : 'nej', namn: el.namn.textContent ? 'ja' : 'nej', gar: gar ? 'ja' : 'nej' });
+  Object.assign(el.timer.dataset, { flera: flera() ? 'ja' : 'nej', namn: el.namn.textContent ? 'ja' : 'nej', gor: el.gor.textContent ? 'ja' : 'nej', gar: gar ? 'ja' : 'nej' });
   el.tid.disabled = gar;                          // tiden går att skriva när klockan står still
   el.nasta.disabled = Klocka.sista(k);
   el.minus.disabled = kvar <= MINUT;
@@ -57,21 +63,26 @@ function ritaVal() {
   el.lagen.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lage === val.lage));
   el.tider.hidden = flera(); el.planen.hidden = !flera();
   el.tider.innerHTML = TIDER.map(m => `<button class="pt-pill" type="button" data-min="${m}" aria-pressed="${m === val.min}">${m} min</button>`).join('');
-  el.nya.innerHTML = FORSLAG.map(n => `<button class="pt-pill" type="button" data-namn="${n}" ${val.delar.length >= HOGST_DELAR ? 'disabled' : ''}>+ ${n}</button>`).join('');
+  el.nya.innerHTML = FORSLAG.map(n => `<button class="pt-pill" type="button" data-namn="${n}" ${val.delar.length >= HOGST_DELAR ? 'disabled' : ''}>+ ${n || 'Egen del'}</button>`).join('');
   el.delar.innerHTML = val.delar.map((d, i) => `<li>
       <span class="farg" style="background: var(--${fargen(i)})"></span>
-      <input class="falt" data-i="${i}" maxlength="24" aria-label="Namn på del ${i + 1}" autocomplete="off">
+      <input class="falt" data-i="${i}" maxlength="24" placeholder="Del ${i + 1}" aria-label="Rubrik på del ${i + 1}" autocomplete="off">
       <button class="rund" type="button" data-i="${i}" data-gor="-1" aria-label="En minut mindre">−</button>
       <input class="falt min" data-tid="${i}" value="${skrivTid(d.min)}" maxlength="6" autocomplete="off" aria-label="Minuter för del ${i + 1}"><span>min</span>
       <button class="rund" type="button" data-i="${i}" data-gor="1" aria-label="En minut till">+</button>
       <button class="rund tyst upp" type="button" data-i="${i}" data-gor="upp" aria-label="Flytta upp del ${i + 1}" ${i ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg></button>
       <button class="rund tyst ned" type="button" data-i="${i}" data-gor="ned" aria-label="Flytta ned del ${i + 1}" ${i < val.delar.length - 1 ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg></button>
       <button class="rund tyst bort" type="button" data-i="${i}" data-gor="bort" aria-label="Ta bort del ${i + 1}" ${val.delar.length === 1 ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      ${val.uppmana ? `<input class="falt gorfalt" data-gorfalt="${i}" maxlength="50" placeholder="Uppmaning, till exempel Läs sidan 12" aria-label="Uppmaning för del ${i + 1}" autocomplete="off">` : ''}
     </li>`).join('');
   el.vantan.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.vanta === 'ja') === val.vanta));
+  el.uppmana.setAttribute('aria-pressed', val.uppmana);
   ritaPass();
+  ritaUppmaningar();
   el.delar.querySelectorAll('input[data-i]').forEach((f, i) => { f.value = val.delar[i].namn; });
 }
+
+const ritaUppmaningar = () => el.delar.querySelectorAll('[data-gorfalt]').forEach((f, i) => { f.value = uppmaning(i); });
 
 /* ---------- Sparade pass ----------
    Ett pass är ett namn och en kopia av delarna. Stämmer planen med ett sparat pass går det att ta bort,
@@ -123,7 +134,7 @@ el.minus.onclick = () => andra(-1); el.plus.onclick = () => andra(1);
 /* ---------- Välja tid och bygga delar ---------- */
 el.lagen.onclick = e => { const b = e.target.closest('button'); if (b) { val.lage = b.dataset.lage; nyPlan(); } };
 el.tider.onclick = e => { const b = e.target.closest('button'); if (b) { val.min = +b.dataset.min; nyPlan(); el.tider.querySelector('[aria-pressed="true"]').focus(); } };
-el.nya.onclick = e => { const b = e.target.closest('button'); if (b) { val.delar.push({ namn: b.dataset.namn, min: 5 }); nyPlan(); el.nya.querySelector(`[data-namn="${b.dataset.namn}"]`).focus(); } };
+el.nya.onclick = e => { const b = e.target.closest('button'); if (b) { val.delar.push({ namn: b.dataset.namn, min: 5 }); nyPlan(); if (!b.dataset.namn) return el.delar.querySelector('li:last-child .falt').focus(); el.nya.querySelector(`[data-namn="${b.dataset.namn}"]`).focus(); } };
 el.delar.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const i = +b.dataset.i, gor = b.dataset.gor;
@@ -141,8 +152,9 @@ el.delar.onclick = e => {
 };
 el.delar.oninput = e => {
   if (e.target.dataset.tid) return;
+  if (e.target.dataset.gorfalt) { val.delar[e.target.dataset.gorfalt].gor = e.target.value; spara(); rita(); return ritaPass(); }
   const i = +e.target.dataset.i;
-  val.delar[i].namn = e.target.value; spara(); rita(); ritaPass();
+  val.delar[i].namn = e.target.value; spara(); rita(); ritaPass(); ritaUppmaningar();
   el.delar.querySelectorAll('.farg')[i].style.background = `var(--${fargen(i)})`;
 };
 
@@ -153,10 +165,11 @@ el.delar.onchange = e => {
   spara(); k = Klocka.ny(minuter()); rita(); ritaPass();
 };
 el.vantan.onclick = e => { const b = e.target.closest('button'); if (b) { val.vanta = b.dataset.vanta === 'ja'; spara(); ritaVal(); } };
+el.uppmana.onclick = () => { val.uppmana = !val.uppmana; spara(); ritaVal(); rita(); };
 el.pass.onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const p = val.sparade[b.dataset.pass];
-  val.delar = structuredClone(p.delar); val.passnamn = p.namn; nyPlan();
+  val.delar = structuredClone(p.delar); val.passnamn = p.namn; val.uppmana = p.uppmana ?? val.uppmana; nyPlan();
   el.pass.children[b.dataset.pass].focus();
 };
 el.sparapass.onclick = () => {
@@ -168,7 +181,7 @@ el.sparapass.onclick = () => {
 el.passform.onsubmit = e => {
   e.preventDefault();
   const namn = el.passfalt.value.trim(); if (!namn) return el.passfalt.focus();
-  const nytt = { namn, delar: structuredClone(val.delar) }, i = val.sparade.findIndex(p => p.namn === namn);
+  const nytt = { namn, delar: structuredClone(val.delar), uppmana: val.uppmana }, i = val.sparade.findIndex(p => p.namn === namn);
   if (i >= 0) val.sparade[i] = nytt; else val.sparade.push(nytt);
   val.passnamn = namn; spara(); ritaPass(); el.sparapass.focus();
 };

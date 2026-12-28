@@ -6,11 +6,13 @@ Fristående verktyg för läraren som delar samma klasslistor.
 |---|---|
 | `klasser/` | Klasslistor: klistra in eller läs in från Excel, redigera, spara som Excel, säkerhetskopiera |
 | `namn/` | Namnplockare, även som litet fönster ovanpå andra program |
+| `grupper/` | Slumpa grupper: blandade nivåer, liknande nivåer eller ren slump. `dela.js` räknar ut indelningen, `grupper.js` sköter sidan |
 | `placering/` | Bygg salen, skriv regler för elever, slumpa och skriv ut placeringen |
 | `karta/`, `kartprojektioner/` | Leder vidare till ADlas (github.com/PatrickTegnefur/adlas), så att gamla länkar fungerar. Ta inte bort dem |
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
 | `trippmatare/` | Trippmätare för tavlan: positionssystemet och · och ÷ med 10, 100 och 1 000, utan inställningar. `tal.js` räknar, `trippmatare.js` sköter sidan |
-| `klasstimer/` | Timer med en tid eller flera delar i följd (Eget, Par, Alla), som går att spara som pass, gjord för litet fönster. `klocka.js` räknar tiden, `figur.js` ritar stapeln och cirkeln, `ljud.js` har signalerna, `musik.js` musiken medan tiden går, `klasstimer.js` sköter sidan, `takt.js` håller takten när sidan ligger i bakgrunden |
+| `klasstimer/` | Timer med en tid eller flera delar i följd (Eget, Par, Alla), som går att spara som pass, med uppmaningar till eleverna om man vill, gjord för litet fönster. `klocka.js` räknar tiden, `figur.js` ritar stapeln och cirkeln, `ljud.js` har signalerna, `musik.js` musiken medan tiden går, `klasstimer.js` sköter sidan, `takt.js` håller takten när sidan ligger i bakgrunden |
+| `paus/` | Brain break: sten, sax, påse mot tavlan, sant eller falskt och räkneduell. `pastaenden.js` är påståendena, `paus.js` har aktiviteterna |
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
@@ -37,7 +39,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=31`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=33`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge
@@ -58,6 +60,11 @@ Namn, regler och placeringar sparas bara i webbläsaren (localStorage) eller i e
 - Skriv aldrig in känsliga uppgifter, till exempel om stöd eller diagnoser. En regel säger var eleven sitter ("långt fram"), aldrig varför.
 - Regler ska aldrig kunna synas för elever. De är dolda tills läraren väljer Visa reglerna, och döljs igen när sidan laddas om eller visas för klassen. De följer inte med på utskrifter, bilder eller i Excel-filer.
 - Märkningar (till exempel "Pratsam") och elevernas önskemål är regler och skyddas på samma sätt. Ett önskemål räknas först när läraren har godkänt det, och lärarens egna regler går alltid före.
+
+## Siffrorna 1 till 5
+
+Siffrorna i Slumpa grupper är samma som vid prov i Placering (`lv-placering.siffror`). De finns på sidan bara medan läraren har rutan öppen och syns aldrig i Visa för klassen.
+Tänk på att gruppernas sammansättning kan avslöja nivån när liknande nivåer är valt. Därför slumpas gruppernas ordning.
 
 ## Villkor
 
