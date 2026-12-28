@@ -74,13 +74,17 @@ const Klasser = (() => {
     else { k.elever = k.elever.filter(e => e.id !== elevId); lista.forEach(g => { if (g.av === id) g.idn = g.idn.filter(x => x !== elevId); }); }
   });
 
-  /* Text från Excel: en elev per rad. En kolumn med flicka/pojke känns igen, övriga kolumner blir namnet. */
+  /* Inskriven eller inklistrad text: en elev per rad, eller alla på samma rad med komma eller semikolon emellan.
+     Från Excel känns en kolumn med flicka/pojke igen, och övriga kolumner blir namnet.
+     I vanlig text får flicka eller pojke stå sist på raden. Nummer och punkter först på raden tas bort. */
   const KONORD = { f: 'f', flicka: 'f', k: 'f', kvinna: 'f', p: 'p', pojke: 'p', m: 'p', man: 'p', annat: 'a' };
   const konAv = ord => KONORD[String(ord || '').trim().toLowerCase()] || '';
   function tolka(text) {
     const ut = [];
-    text.split(/\r?\n/).forEach((rad, i) => {
-      const celler = rad.split('\t').map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    let rader = text.split(/\r?\n/).filter(r => r.trim());
+    if (rader.length === 1 && !text.includes('\t') && (rader[0].match(/[,;]/g) || []).length > 1) rader = rader[0].split(/[,;]/);   // ett enda komma kan vara "Efternamn, Förnamn"
+    rader.forEach((rad, i) => {
+      const celler = rad.replace(/^\s*(\d+[.)]|[-•*–])\s+/, '').replace(/[\s,;(]+(flicka|pojke)\)?\s*$/i, '\t$1').split('\t').map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
       const k = celler.length > 1 ? celler.findIndex(konAv) : -1;
       const namn = celler.filter((_, j) => j !== k).join(' ');
       if (!namn || (i === 0 && /^(namn|elev|elever|förnamn|efternamn)( |$)/i.test(namn))) return;   // hoppa över rubrikraden
