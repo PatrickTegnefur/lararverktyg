@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="sv" data-profil="ad" data-stil="platt">
+<head>
+  <meta charset="UTF-8">
+  <!-- Spärr: webbläsaren stoppar alla försök att skicka uppgifter från sidan. Ta aldrig bort den. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; style-src 'self' 'unsafe-inline' https://patricktegnefur.github.io; img-src 'self' https://patricktegnefur.github.io; font-src 'self' https://patricktegnefur.github.io; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <!-- Läser valt tema och textstorlek innan sidan ritas, så att den inte blinkar -->
+  <script>try{var d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('pt-tema')||'light';d.dataset.storlek=s.getItem('pt-storlek')||'normal'}catch(e){}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brain break</title>
+  <link rel="manifest" href="../app.webmanifest">
+  <link rel="icon" href="https://patricktegnefur.github.io/brand/pt_logo.ico">
+  <link rel="apple-touch-icon" href="../gemensamt/pt-ikon-180.png">
+  <link rel="stylesheet" href="https://patricktegnefur.github.io/brand/pt.css">
+  <link rel="stylesheet" href="../gemensamt/lararverktyg.css?v=33">
+  <script src="https://patricktegnefur.github.io/brand/pt.js" defer></script>
+  <link rel="stylesheet" href="paus.css?v=33">
+</head>
+<body class="pt">
+  <header class="topp">
+    <a class="ikon" href="../"><span class="pt-logga" aria-hidden="true"></span><span class="pt-dold">Till alla lärarverktyg</span></a>
+    <h1 class="pt-dold">Brain break</h1>
+    <button class="ikon" type="button" id="avsluta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Avsluta</span></button>
+    <button class="ikon" type="button" id="helskarm" aria-label="Helskärm" title="Helskärm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </header>
+  <div class="tid" id="tid" hidden><div id="stapel"></div><span id="kvar" role="status"></span></div>
+
+  <main>
+    <section id="val">
+      <h2>Vad gör vi?</h2>
+      <div class="kort" id="kort"></div>
+      <div class="rad"><span id="tidrubrik">Pausen är</span><div class="pt-pillar" id="tider" role="group" aria-labelledby="tidrubrik"></div>
+        <button class="pt-knapp pt-knapp--sekundar" type="button" id="slumpa">Slumpa en aktivitet</button></div>
+    </section>
+    <section id="scen" hidden>
+      <div class="pt-kort tavla" id="tavla" aria-live="polite"></div>
+      <div class="knappar" id="knappar"></div>
+    </section>
+  </main>
+  <footer class="fot">© Patrick Tegnefur</footer>
+<script src="pastaenden.js?v=33"></script>
+<script src="paus.js?v=33"></script>
+</body>
+</html>
