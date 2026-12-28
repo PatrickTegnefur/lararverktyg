@@ -1,28 +1,20 @@
-/* Ritar startsidan av listan i verktyg.js. Demoläget sköts av gemensamt/demo.js. */
+/* Startsidan: verktygen i verktyg.js som appikoner. Själva hemskärmen är gemensam och ligger i brand/hemskarm.js. */
 (() => {
-  const $ = id => document.getElementById(id);
+  const mal = document.getElementById('sida');
+  /* I demoläget får länkarna ?demo, så att demot fungerar även om ett verktyg öppnas i en ny flik */
+  const lank = adress => {
+    const u = new URL(adress, location.href);
+    if (Demo.pa && u.href.startsWith(new URL('./', location.href).href)) u.search = '?demo';
+    return u.href;
+  };
 
-  const rad = v => `<article class="rad">
-      <svg class="ikon" viewBox="0 0 48 48" aria-hidden="true">${IKONER[v.ikon]}</svg>
-      <h3><a href="${v.lank}">${v.namn}</a></h3><p>${v.kort}</p>
-      <svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
-      ${v.genvag && !Demo.pa ? `<a class="pt-knapp pt-knapp--sekundar pt-knapp--liten genvag" href="${v.genvag.lank}">${v.genvag.namn}</a>` : ''}
-    </article>`;
+  Hemskarm({
+    mal, ikoner: IKONER,
+    grupper: GRUPPER.map(g => ({ ...g, verktyg: g.verktyg.filter(v => !(Demo.pa && v.ejDemo)).map(v => ({ ...v, lank: lank(v.lank) })) })),
+    docka: ['Placering', 'Namnplockare', 'Klasstimer', 'Slumpa grupper'], nyckel: 'lv-docka', minne: Demo.minne,
+    fot: '<p>Elevnamn sparas bara i den här webbläsaren.</p>' + (Demo.pa ? '' : '<a class="pt-knapp pt-knapp--sekundar" href="?demo">Prova med påhittade elever</a>')
+  });
 
-  $('sida').innerHTML = '<div class="kompakt">' + GRUPPER.map((g, i) => `
-    <section class="grupp pt-kort" style="--i: ${i}; --yta: var(--${g.farg}-yta)" aria-labelledby="g-${g.id}">
-      <h2 id="g-${g.id}">${g.namn}</h2>
-      <div class="verktyg">${g.verktyg.map(rad).join('')}</div>
-      ${g.elever ? `<div class="elevrad"><p>Elevnamn sparas bara i den här webbläsaren.</p>${Demo.pa ? '' : '<a class="pt-knapp pt-knapp--sekundar" href="?demo">Prova med påhittade elever</a>'}</div>` : ''}
-    </section>`).join('') + '</div>';
-
-  // Korten glider in när sidan öppnas
-  $('sida').classList.add('forsta'); setTimeout(() => $('sida').classList.remove('forsta'), 1500);
-
-  // demo.js lägger sin rad under bannern. Här flyttas den ned till korten, så att toppdelen hänger ihop med bannern.
-  document.addEventListener('DOMContentLoaded', () => { const d = document.querySelector('.demorad'); if (d) $('sida').before(d); });
-
-  // Bannern får skugga när man har skrollat
-  const banner = document.querySelector('.pt-banner'), skugga = () => banner.classList.toggle('skrollad', scrollY > 2);
-  addEventListener('scroll', skugga, { passive: true }); skugga();
+  // demo.js lägger sin rad under bannern. Här flyttas den ned ovanför ikonerna.
+  document.addEventListener('DOMContentLoaded', () => { const d = document.querySelector('.demorad'); if (d) mal.prepend(d); });
 })();
