@@ -1,4 +1,4 @@
-/* Stapeln och cirkeln. Båda ritas av samma lista med bitar:
+/* Stapeln, cirkeln och timglaset. Alla ritas av samma lista med bitar:
    en bit per del, eller en bit per minut när rutor är valt. */
 
 /* Skolans fågel, som ett klistermärke med vit kant. Den flyger mot höger. */
@@ -72,4 +72,65 @@ function ritaRing(rot, delar, farg, rutor) {
   if (!rot.lastElementChild) rot.innerHTML = `<g></g><g class="fagel">${FAGELN}</g>`;
   rot.firstElementChild.innerHTML = ut;
   rot.lastElementChild.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${.15 * vand} .15) translate(-126 -98)`);
+}
+
+/* ---------- Timglaset ----------
+   Varje del är ett lager sand med sin färg. Delen som pågår ligger underst och rinner ned först.
+   En kula går från midjan (y = 100) till locket. Sanden mäts i yta och inte i höjd,
+   så att den sjunker långsamt där glaset är brett och fort nära midjan, som i verkligheten. */
+const KULA = 84, FYLLD = .82;                        // kulans höjd och hur stor del av den som sanden får fylla
+const halvbredd = h => 2.4 + 43 * Math.sin(Math.min(1, h / KULA / .66) * Math.PI / 2) ** 1.7;
+const YTA = [0];                                     // YTA[n] är ytan från midjan upp till höjden n halva steg
+for (let n = 1; n <= KULA * 2; n++) YTA[n] = YTA[n - 1] + halvbredd(n / 2);
+const FULL = YTA[Math.round(KULA * FYLLD * 2)];
+const hojdFor = yta => { const n = YTA.findIndex(y => y >= yta); return n <= 0 ? 0 : (n - (YTA[n] - yta) / (YTA[n] - YTA[n - 1])) / 2; };
+
+const glaskant = tecken => {                         // tecken −1 är övre kulan, 1 är den undre
+  const h = Array.from({ length: 43 }, (_, i) => i * 2), p = (sida, x) => `${(70 + sida * halvbredd(x)).toFixed(1)} ${100 + tecken * x}`;
+  return `M${h.map(x => p(-1, x)).join('L')}L${h.reverse().map(x => p(1, x)).join('L')}Z`;
+};
+/* Ett sandlager är en ruta med böjd ovankant och underkant. Glasets form klipper bort resten. */
+const lager = (topp, botten, bojTopp, bojBotten, stil) =>
+  `<path style="${stil}" d="M20 ${topp.toFixed(2)}Q70 ${(topp + bojTopp * 2).toFixed(2)} 120 ${topp.toFixed(2)}V${botten.toFixed(2)}Q70 ${(botten + bojBotten * 2).toFixed(2)} 20 ${botten.toFixed(2)}Z"/>`;
+
+function ritaGlas(rot, delar, farg) {
+  if (!rot.firstElementChild) {
+    rot.innerHTML = `<defs><clipPath id="ovre"><path d="${glaskant(-1)}"/></clipPath><clipPath id="undre"><path d="${glaskant(1)}"/></clipPath></defs>
+      <g class="vandbar"><path class="glasyta" d="${glaskant(-1)}${glaskant(1)}"/>
+        <g clip-path="url(#ovre)"></g><g clip-path="url(#undre)"></g>
+        <path class="strale"/><g class="korn"><circle r="1.5"/><circle r="1.3"/><circle r="1.5"/></g>
+        <path class="glaslinje" d="${glaskant(-1)}${glaskant(1)}"/>
+        <path class="glasglans" d="M36 26V46Q36 58 44 68M36 174V160"/>
+        ${[4, 182].map(y => `<rect class="lock" x="14" y="${y}" width="112" height="14" rx="7"/><rect class="lockglans" x="22" y="${y + 2.5}" width="96" height="2.5" rx="1.25"/>`).join('')}</g>`;
+  }
+  const summa = delar.reduce((s, d) => s + d.langd, 0), [ovre, undre] = rot.querySelectorAll('g[clip-path]');
+  const stil = i => `fill: ${farger(farg(i))['--f']}`;
+  const nu = delar.findIndex(d => d.nu);
+
+  // Uppe: från midjan och uppåt i den ordning delarna rinner. Ytan har en liten grop i mitten.
+  let yta = 0, h = 0, ut = [];
+  const grop = x => Math.min(5, x * .25);
+  delar.forEach((d, i) => {
+    const kvar = d.langd / summa * (1 - d.gatt) * FULL; if (kvar <= 0) return;
+    const nasta = hojdFor(yta += kvar);
+    ut.push(lager(100 - nasta, 100 - h + (h ? 0 : 5), grop(nasta), h ? grop(h) : 0, stil(i)));
+    h = nasta;
+  });
+  ovre.innerHTML = ut.join('');
+
+  // Nere: från botten och uppåt. Högen är högst i mitten.
+  const plats = YTA.at(-1), kulle = x => Math.min(8, x * .7);
+  yta = 0; h = 0; ut = [];
+  delar.forEach((d, i) => {
+    const fallet = d.langd / summa * d.gatt * FULL; if (fallet <= 0) return;
+    const nasta = KULA - hojdFor(plats - (yta += fallet));
+    ut.push(lager(184 - nasta + kulle(nasta) * .5, 184 - h + (h ? kulle(h) * .5 : 5), -kulle(nasta), h ? -kulle(h) : 0, stil(i)));
+    h = nasta;
+  });
+  undre.innerHTML = ut.join('');
+
+  const topp = 184 - h - kulle(h) * .5, strale = rot.querySelector('.strale'), korn = rot.querySelector('.korn');
+  strale.setAttribute('d', `M70 97V${topp.toFixed(1)}`);
+  korn.setAttribute('transform', `translate(70 ${(topp - 1).toFixed(1)})`);
+  strale.style.stroke = korn.style.fill = farger(farg(nu))['--f'];
 }
