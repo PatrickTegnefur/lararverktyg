@@ -1,9 +1,10 @@
-/* Brain break: tre korta aktiviteter som alla har ett tydligt slut.
+/* Brain break: fyra korta aktiviteter som alla har ett tydligt slut.
    Varje aktivitet är ett block i AKTIVITETER med en start-funktion. Den ritar med tavla() och knappar().
-   Sparas i webbläsaren (lv-paus): pausens längd, räkneduellens nivå och vilka påståenden som är visade. Inga elevuppgifter. */
+   Sparas i webbläsaren (lv-paus): pausens längd, räkneduellens nivå,
+   sorten i Vilken ska bort? och vilka påståenden och tavlor som är visade. Inga elevuppgifter. */
 const $ = id => document.getElementById(id);
 const NYCKEL = 'lv-paus', TIDER = [2, 3, 4];
-let val = { min: 3, niva: 'tabell', sedda: [] };
+let val = { min: 3, niva: 'tabell', sedda: [], sort: 'blandat', tavlor: [] };
 try { val = { ...val, ...JSON.parse(localStorage.getItem(NYCKEL)) }; } catch { /* trasigt minne: börja med förvalen */ }
 const spara = () => { try { localStorage.setItem(NYCKEL, JSON.stringify(val)); } catch { /* sidan fungerar ändå */ } };
 const slump = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), en = lista => lista[slump(0, lista.length - 1)];
@@ -121,11 +122,44 @@ function rakneduell() {
   start();
 }
 
+/* ---------- Vilken ska bort? Tavlorna finns i tavlor.js ---------- */
+const SORTER = { blandat: 'Blandat', matte: 'Matte', annat: 'Annat' };
+function vilkenBort() {
+  const start = () => {
+    tavla(`<h2>Vilken ska bort?</h2><p>Ni får se fyra saker. Vilken av dem ska bort, och varför?</p><ul><li>Välj en själv.</li><li>Berätta för en kompis hur du tänker.</li><li>Ställ er i hörnet för er bokstav, om ni vill röra på er.</li></ul><p>Alla fyra kan vara rätt. Det är motiveringen som räknas.</p>
+      <div class="pt-pillar" id="sorter" role="group" aria-label="Sorts tavlor">${Object.entries(SORTER).map(([v, n]) => `<button class="pt-pill" type="button" data-sort="${v}" aria-pressed="${v === val.sort}">${n}</button>`).join('')}</div>`);
+    $('sorter').onclick = e => { const v = e.target.dataset.sort; if (v) { val.sort = v; spara(); $('sorter').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.sort === v)); } };
+    knappar(['Första tavlan', visa]);
+  };
+  function dra() {                             // inga upprepningar förrän alla tavlor av sorten har visats
+    const alla = TAVLOR.filter(t => val.sort === 'blandat' || t.amne === val.sort), sist = val.tavlor.at(-1);
+    let kvar = alla.filter(t => !val.tavlor.includes(t.id));
+    if (!kvar.length) { val.tavlor = val.tavlor.filter(id => !alla.some(t => t.id === id)); kvar = alla.filter(t => t.id !== sist); }
+    const t = en(kvar); val.tavlor.push(t.id); spara(); return t;
+  }
+  const visa = () => {
+    const saker = [...dra().saker];
+    for (let i = 3; i > 0; i--) { const j = slump(0, i); [saker[i], saker[j]] = [saker[j], saker[i]]; }
+    tavla(`<h2 class="vfraga">Vilken ska bort, och varför?</h2><div class="vruta">${saker.map(([namn, bild, skal], i) =>
+      `<button type="button" class="vsak" aria-expanded="false" aria-label="${'ABCD'[i]}: ${namn}"><b class="vbokstav" aria-hidden="true">${'ABCD'[i]}</b><span class="vinnehall">${bild}</span><span class="vskal" hidden>${skal}</span></button>`).join('')}</div>`);
+    const kort = [...document.querySelectorAll('.vsak')];
+    const oppna = (k, ja) => { k.setAttribute('aria-expanded', ja); k.querySelector('.vskal').hidden = !ja; };
+    const rita = () => {
+      const alla = kort.every(k => k.getAttribute('aria-expanded') === 'true');
+      knappar(['Nästa tavla', visa], [alla ? 'Dölj skälen' : 'Visa ett skäl för varje', () => { kort.forEach(k => oppna(k, !alla)); rita(); }]);
+    };
+    kort.forEach(k => { k.onclick = () => { oppna(k, k.getAttribute('aria-expanded') !== 'true'); rita(); k.focus({ preventScroll: true }); }; });
+    rita();
+  };
+  start();
+}
+
 /* ---------- Välja aktivitet, tid och slut ---------- */
 const AKTIVITETER = [
   { namn: 'Sten, sax, påse', kort: 'Hela klassen mot tavlan. Sist kvar vinner.', farg: 'ak7', bild: HAND.sax.bild, start: stenSaxPase },
   { namn: 'Sant eller falskt', kort: 'Visa med kroppen vad du tror. Fel svar, sätt dig.', farg: 'ak8', bild: '<path class="y" d="M10 18h80v50H52L34 84V68H10z"/><path d="M28 44l10 10 16-20M64 36l14 14M78 36L64 50"/>', start: santFalskt },
-  { namn: 'Räkneduell', kort: 'Två lag. Först till fem poäng vinner.', farg: 'ak9', bild: '<rect class="y" x="8" y="26" width="38" height="48" rx="6"/><rect class="y" x="54" y="26" width="38" height="48" rx="6"/><path d="M27 40v20M17 50h20M65 42l16 16M81 42L65 58"/>', start: rakneduell }
+  { namn: 'Räkneduell', kort: 'Två lag. Först till fem poäng vinner.', farg: 'ak9', bild: '<rect class="y" x="8" y="26" width="38" height="48" rx="6"/><rect class="y" x="54" y="26" width="38" height="48" rx="6"/><path d="M27 40v20M17 50h20M65 42l16 16M81 42L65 58"/>', start: rakneduell },
+  { namn: 'Vilken ska bort?', kort: 'Fyra saker. Välj en och motivera varför.', farg: 'bla', lank: 'vilken-ska-bort', bild: '<rect class="y" x="8" y="8" width="37" height="37" rx="6"/><rect class="y" x="55" y="8" width="37" height="37" rx="6"/><rect class="y" x="8" y="55" width="37" height="37" rx="6"/><rect x="55" y="55" width="37" height="37" rx="6" stroke-dasharray="7 8"/><path d="M66 66l15 15M81 66L66 81"/>', start: vilkenBort }
 ];
 let slut = 0, klocka = null;
 function starta(a) {
@@ -143,7 +177,7 @@ function avsluta() {
   stoppa(); clearInterval(klocka); tavla(''); knappar();
   $('scen').hidden = $('tid').hidden = $('avsluta').hidden = true; $('val').hidden = false;
 }
-$('kort').innerHTML = AKTIVITETER.map((a, i) => `<button type="button" data-i="${i}" style="--farg: var(--${a.farg}-soft)"><svg viewBox="0 0 100 100" aria-hidden="true">${a.bild}</svg><b>${a.namn}</b><span>${a.kort}</span></button>`).join('');
+$('kort').innerHTML = AKTIVITETER.map((a, i) => `<button type="button" data-i="${i}" style="--farg: var(--${a.farg === 'bla' ? 'pausbla' : a.farg + '-soft'})"><svg viewBox="0 0 100 100" aria-hidden="true">${a.bild}</svg><b>${a.namn}</b><span>${a.kort}</span></button>`).join('');
 $('kort').onclick = e => { const b = e.target.closest('button'); if (b) starta(AKTIVITETER[b.dataset.i]); };
 $('slumpa').onclick = () => starta(en(AKTIVITETER));
 const ritaTider = () => { $('tider').innerHTML = TIDER.map(m => `<button class="pt-pill" type="button" data-min="${m}" aria-pressed="${m === val.min}">${m} min</button>`).join(''); };
@@ -152,3 +186,5 @@ $('avsluta').onclick = avsluta;
 if (!document.documentElement.requestFullscreen) $('helskarm').hidden = true;
 $('helskarm').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
 ritaTider();
+const direkt = AKTIVITETER.find(a => a.lank && '#' + a.lank === location.hash);   // paus/#vilken-ska-bort går direkt till aktiviteten
+if (direkt) starta(direkt);

@@ -12,7 +12,7 @@ Fristående verktyg för läraren som delar samma klasslistor.
 | `miniraknare/` | Miniräknare med prioriteringsregler och historik, med tavelläge och litet fönster. `rakna.js` räknar, `miniraknare.js` sköter sidan |
 | `trippmatare/` | Skickar vidare till matteverktyg, dit Trippmätaren har flyttat |
 | `klasstimer/` | Timer med en tid eller flera delar i följd (Eget, Par, Alla), som går att spara som pass, med uppmaningar till eleverna om man vill, gjord för litet fönster. `klocka.js` räknar tiden, `figur.js` ritar stapeln, cirkeln och timglaset, `ljud.js` har signalerna, `musik.js` musiken medan tiden går, `klasstimer.js` sköter sidan, `takt.js` håller takten när sidan ligger i bakgrunden |
-| `paus/` | Brain break: sten, sax, påse mot tavlan, sant eller falskt och räkneduell. `pastaenden.js` är påståendena, `paus.js` har aktiviteterna |
+| `paus/` | Brain break: sten, sax, påse mot tavlan, sant eller falskt, räkneduell och Vilken ska bort? (direkt på `paus/#vilken-ska-bort`). `pastaenden.js` är påståendena, `tavlor.js` är tavlorna i Vilken ska bort?, `paus.js` har aktiviteterna |
 | `start/` | Startsidan. `verktyg.js` är listan med alla verktyg |
 | `gemensamt/` | Kod och stil som alla verktyg använder |
 
@@ -41,7 +41,7 @@ till exempel från en Razer Tartarus eller en 8BitDo Micro i tangentbordsläge. 
 
 ## När du ändrar en fil
 
-Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=33`.
+Webbläsare sparar gamla versioner av filerna en stund. Därför slutar länkarna i HTML-filerna på `?v=37`.
 Ändrar du en `.js`- eller `.css`-fil: höj siffran på alla ställen i alla HTML-filer, så hämtas den nya direkt.
 
 ## Demoläge

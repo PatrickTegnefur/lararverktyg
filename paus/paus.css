@@ -50,6 +50,31 @@ main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 1
 .lag b { font: 700 1.5em var(--font-head); }
 .knappar { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; min-height: 56px; }
 .knappar .pt-knapp { min-height: 56px; padding-inline: 28px; font-size: 1.15rem; }
+
+/* Vilken ska bort? Fyra lika stora kort. Skälet hamnar bredvid bilden, så att korten behåller sin storlek. */
+:root { --pausbla: var(--bla-ljus); }
+:root[data-theme="dark"] { --pausbla: #24344a; }
+.pt .tavla .vfraga { font-size: 1.15em; }
+.vruta { flex: 1; align-self: stretch; display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: .6em; min-height: 0; }
+.pt .vsak { position: relative; display: flex; align-items: center; justify-content: center; gap: .8em; min-width: 0; min-height: 5em; padding: .4em .8em .5em 2.6em; border: 2px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font: 300 1em/1.35 var(--font-body); cursor: pointer; }
+.pt .vsak[aria-expanded="true"] { border-color: var(--accent); background: var(--surface2); }
+@media (hover: hover) { .pt .vsak:hover { border-color: var(--accent); } }
+.vbokstav { position: absolute; top: .45em; left: .45em; width: 1.7em; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font: 700 1em/1.7 var(--font-head); }
+.vinnehall { flex: 0 1 auto; display: flex; align-items: center; justify-content: center; }
+.vtext { font-size: 1.9em; font-weight: 500; line-height: 1.2; white-space: nowrap; }
+.vbild { display: block; height: min(7em, (100vh - 325px - 3.6em) / 2); height: min(7em, (100dvh - 325px - 3.6em) / 2); min-height: 80px; max-width: 100%; aspect-ratio: 1.2; overflow: visible; fill: none; stroke: var(--fig-linje); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.vskal { flex: 1 1 0; min-width: 0; max-width: 16em; font-size: .8em; text-align: left; }
+.vsak[aria-expanded="true"] .vtext { font-size: 1.35em; }
+.vsak[aria-expanded="true"] .vbild { height: min(4.6em, (100vh - 325px - 3.6em) / 2); }
+/* Text visas ovanför skälet, bilder bredvid */
+.pt .vsak:has(.vtext) { flex-direction: column; gap: .3em; }
+.vsak:has(.vtext) .vskal { flex: none; max-width: 22em; text-align: center; }
+.vbild .t { fill: var(--teal); } .vbild .g { fill: var(--gul); } .vbild .r { fill: var(--rosa); } .vbild .b { fill: var(--bla); }
+.vbild .o { fill: var(--orange); } .vbild .gg { fill: #DDEB5A; } .vbild .v { fill: var(--surface); }
+.vbild .k { fill: var(--fig-linje); } .vbild .k2 { fill: var(--black); }
+.vbild .m { stroke: var(--fig-mark); stroke-width: 4; }
+.vbild .h { stroke-width: 1.5; stroke-dasharray: 5 4; }
+@media (max-width: 560px) { .pt .vsak { flex-direction: column; min-height: 11em; padding: 2.4em .5em .6em; } .vruta { grid-template-rows: auto; } .vtext { font-size: 1.35em; } .vbild, .vsak[aria-expanded="true"] .vbild { height: 5em; min-height: 0; } .vskal { flex: none; max-width: 100%; text-align: center; } .vsak[aria-expanded="true"] .vtext { font-size: 1.2em; } }
 @media (max-width: 560px) { main, .tid { padding-inline: 12px; } .pt .tavla { padding: 16px 12px; } .pt .tavla .jatte { font-size: 2.6em; } .hand svg { width: 4.5em; } .hand { gap: .6em; } .topp #helskarm { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ord { animation: none; } .kort button, #stapel { transition: none; } }
 [hidden] { display: none !important; }
