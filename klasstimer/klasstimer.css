@@ -74,6 +74,41 @@ input.tid { width: 90%; height: 1em; border-radius: var(--radius-sm); background
 .pt .timer[data-form="ring"] .gor { max-width: 66%; font-size: max(13px, calc(var(--d) * .05)); white-space: normal; }
 .timer[data-form="ring"] input.tid { width: 72%; }
 
+/* Timglaset: glaset till vänster och texten till höger. I en hög ruta står glaset ovanför texten. --g är höjden. */
+.glas { display: none; }
+.timer[data-form="glas"] { --rad: 44px; }
+[data-form="glas"] .stapel { display: none; }
+[data-form="glas"] .visar { --g: calc(100cqh - var(--rad) - 11cqh); flex: none; display: grid; grid-template: 1fr auto auto auto 1fr / auto auto; column-gap: 4cqw; justify-items: center; align-items: center; height: var(--g); }
+[data-form="glas"] .glas { display: block; grid-area: 1 / 1 / -1 / 2; width: calc(var(--g) * .7); height: var(--g); overflow: visible; }
+[data-form="glas"] .visar > :is(.namn, .tid, .sedan) { grid-column: 2; }
+[data-form="glas"] .namn { grid-row: 2; } [data-form="glas"] .tid { grid-row: 3; } [data-form="glas"] .sedan { grid-row: 4; }
+.pt .timer[data-form="glas"] .namn { margin-bottom: 2.5cqh; font-size: max(16px, min(calc(var(--g) * .16), 6cqw)); }
+.pt .timer[data-form="glas"] .tid { font-size: min(calc((86cqw - var(--g) * .7) / 3.3), calc(var(--g) * .42)); }
+.pt .timer[data-form="glas"] .sedan { margin-top: 1.5cqh; font-size: max(13px, min(calc(var(--g) * .085), 3.6cqw)); }
+.timer[data-form="glas"] input.tid { width: 3.2em; }
+.glasyta { fill: var(--surface2); }
+.glaslinje { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.glasglans { fill: none; stroke: #fff; stroke-opacity: .65; stroke-width: 4; stroke-linecap: round; }
+.lock { fill: var(--accent); }
+.lockglans { fill: var(--on-accent); opacity: .35; }
+.strale { fill: none; stroke-width: 2.6; stroke-dasharray: 5 1.6; }
+.strale, .korn { visibility: hidden; }
+[data-gar="ja"] :is(.strale, .korn) { visibility: visible; }
+[data-gar="ja"] .strale { animation: rinner .22s linear infinite; }
+@keyframes rinner { to { stroke-dashoffset: -6.6; } }
+[data-gar="ja"] .korn circle { animation: studsar .7s ease-out infinite; }
+.korn circle:nth-child(1) { --x: -11px; } .korn circle:nth-child(2) { --x: 9px; animation-delay: -.25s !important; } .korn circle:nth-child(3) { --x: 4px; animation-delay: -.48s !important; }
+@keyframes studsar { 40% { transform: translate(calc(var(--x) * .55), -5px); } to { transform: translate(var(--x), 3px); opacity: 0; } }
+.vandbar { transform-origin: 70px 100px; }
+.vands { animation: vands .9s cubic-bezier(.5, 0, .3, 1.15); }
+@keyframes vands { from { transform: rotate(-180deg); } }
+@container (max-aspect-ratio: 1/1) {
+  [data-form="glas"] .visar { --g: 44cqh; display: flex; flex-direction: column; justify-content: center; gap: 1.5cqh; height: auto; }
+  .pt .timer[data-form="glas"] .tid { font-size: min(26cqw, 17cqh); }
+  .pt .timer[data-form="glas"] .namn { margin: 0; font-size: max(16px, min(8cqw, 7cqh)); }
+  .pt .timer[data-form="glas"] .sedan { margin: 0; font-size: max(13px, 4cqh); }
+}
+
 .knappar { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .knappar .pt-knapp { min-width: 112px; padding-inline: 14px; }
 .pt .rund { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 500 1rem var(--font-body); cursor: pointer; }
@@ -82,6 +117,7 @@ input.tid { width: 90%; height: 1em; border-radius: var(--radius-sm); background
 .timer[data-flera="nej"] #nasta { display: none; }
 @container (min-width: 700px) and (min-height: 380px) {
   .knappar { gap: 12px; }
+  [data-form="glas"] .visar { --rad: 56px; }
   [data-form="ring"] .visar { --rad: 56px; --d: min(92cqw, 100cqh - var(--rad) - 9.5cqh); }
   .knappar .rund { width: 56px; height: 56px; font-size: 1.2rem; }
   .knappar .pt-knapp { min-width: 160px; min-height: 56px; font-size: 1.2rem; }
@@ -131,7 +167,7 @@ input.tid { width: 90%; height: 1em; border-radius: var(--radius-sm); background
 @media (max-width: 480px) { .delar .falt.gorfalt { flex-basis: 100%; margin: 0; } .delar li { gap: 4px; } .delar .min { width: 4em; padding-inline: 2px; } .min + span { display: none; }
   .delar li { flex-wrap: wrap; padding: 8px; border: 1.5px solid var(--border); border-radius: var(--radius-md); }
   .delar li > [data-i]:is(.falt) { flex: 1 1 calc(100% - 80px); } .bort { order: 1; } .delar li > :is([data-gor="-1"], .min, [data-gor="1"], .upp, .ned) { order: 2; } .upp { margin-left: auto; } .farg { width: 14px; } .delar .falt { padding: 8px; } }
-@media (prefers-reduced-motion: reduce) { .timer.puls, .fagel .vinge { animation: none !important; } .del, .stapel .fagel { transition: none; } .knappar { transition: none; } }
+@media (prefers-reduced-motion: reduce) {   .timer.puls, .fagel .vinge, .vands, .strale, .korn circle { animation: none !important; } .del, .stapel .fagel { transition: none; } .knappar { transition: none; } }
 
 /* ---------- Rutan Utseende och ljud ---------- */
 dialog { width: min(460px, calc(100vw - 24px)); border: 1.5px solid var(--kant); border-radius: var(--radius-md); padding: 24px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-kort); }

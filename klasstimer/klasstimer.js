@@ -45,7 +45,9 @@ function rita() {
   document.title = k.borjat ? `${tid} ${flera() && !klar ? namnet(k.i) : 'Klasstimer'}` : 'Klasstimer';
 
   const rutor = val.utseende === 'rutor', bitar = bitarna(k, kvar, rutor), farg = fargen;
-  if (val.form === 'ring') ritaRing(el.ring, bitar, farg, rutor); else ritaStapel(el.stapel, bitar, farg);
+  if (val.form === 'ring') ritaRing(el.ring, bitar, farg, rutor);
+  else if (val.form === 'glas') ritaGlas(el.glas, bitar, farg);
+  else ritaStapel(el.stapel, bitar, farg);
 
   Object.assign(el.timer.dataset, { flera: flera() ? 'ja' : 'nej', namn: el.namn.textContent ? 'ja' : 'nej', gor: el.gor.textContent ? 'ja' : 'nej', gar: gar ? 'ja' : 'nej' });
   el.tid.disabled = gar;                          // tiden går att skriva när klockan står still
@@ -113,7 +115,12 @@ function startaPausa() {
   if (k.slut === null) Klocka.start(k, Date.now()); else Klocka.paus(k, Date.now());
   spelaMusik(); rita();
 }
-function borjaOm() { k = Klocka.ny(minuter()); rita(); }
+function borjaOm() {
+  k = Klocka.ny(minuter()); rita();
+  if (val.form !== 'glas') return;                 // timglaset vänds: upp och ned ser full kula ut som en tömd
+  const g = el.glas.querySelector('.vandbar');
+  g.classList.remove('vands'); void el.glas.getBoundingClientRect(); g.classList.add('vands');
+}
 function nasta() {
   const vantade = Klocka.vantar(k);
   Klocka.nasta(k, Date.now());
@@ -204,13 +211,13 @@ function skrivKlart(anvand) {
 el.skriv.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); skrivKlart(e.key === 'Enter'); el.start.focus(); } };
 el.skriv.onblur = () => skrivKlart(true);
 
-/* ---------- Stapel eller cirkel ---------- */
-const FONSTER = { stapel: [380, 250], ring: [320, 370] };
+/* ---------- Stapel, cirkel eller timglas ---------- */
+const FONSTER = { stapel: [380, 250], ring: [320, 370], glas: [400, 250] };
 function ritaForm() {
   el.timer.dataset.fagel = val.medFagel ? 'ja' : 'nej'; el.timer.dataset.utseende = val.utseende;
   el.timer.dataset.form = val.form;
 }
-function bytForm() { val.form = val.form === 'ring' ? 'stapel' : 'ring'; spara(); ritaForm(); rita(); }
+function bytForm() { const former = Object.keys(FONSTER); val.form = former[(former.indexOf(val.form) + 1) % former.length]; spara(); ritaForm(); rita(); }
 
 /* ---------- Ljud ---------- */
 let ljud = null;
@@ -288,7 +295,7 @@ el.helskarm.onclick = () => {
   el.timer.requestFullscreen?.().catch(() => text(el.besked, 'Helskärm går inte att öppna här.'));
 };
 
-/* ---------- Tangenter: mellanslag startar och pausar, N nästa del, R börja om, C cirkel eller stapel, M ljud av och på ---------- */
+/* ---------- Tangenter: mellanslag startar och pausar, N nästa del, R börja om, C byter form, M ljud av och på ---------- */
 function tangent(e) {
   if (e.repeat || el.stilruta.open || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input')) return;
   if (e.key === ' ' && !e.target.closest?.('button, a')) { e.preventDefault(); startaPausa(); }
@@ -304,9 +311,9 @@ let provar = false;                                // musiken spelas som prov me
 function ritaStil() {
   const pillar = (vad, lista, valt) => lista.map(([id, namn]) => `<button class="pt-pill" type="button" data-vad="${vad}" data-id="${id}" aria-pressed="${id === valt}">${namn}</button>`).join('');
   el.stilval.innerHTML = `
-    <h3>Form</h3><div class="pt-pillar">${pillar('form', [['stapel', 'Stapel'], ['ring', 'Cirkel']], val.form)}</div>
-    <h3>Segment</h3><div class="pt-pillar">${pillar('utseende', [['hel', 'Hela'], ['rutor', 'En ruta per minut']], val.utseende)}
-      <button class="pt-pill" type="button" data-vad="medFagel" aria-pressed="${val.medFagel}">Fågeln flyger med</button></div>
+    <h3>Form</h3><div class="pt-pillar">${pillar('form', [['stapel', 'Stapel'], ['ring', 'Cirkel'], ['glas', 'Timglas']], val.form)}</div>
+    ${val.form === 'glas' ? '' : `<h3>Segment</h3><div class="pt-pillar">${pillar('utseende', [['hel', 'Hela'], ['rutor', 'En ruta per minut']], val.utseende)}
+      <button class="pt-pill" type="button" data-vad="medFagel" aria-pressed="${val.medFagel}">Fågeln flyger med</button></div>`}
     <h3>Signal när en del är slut</h3><div class="pt-pillar">${pillar('melodi', Object.entries(LJUD).map(([id, l]) => [id, l.namn]), val.melodi)}</div>
     <h3>Musik medan tiden går</h3><div class="pt-pillar">${pillar('musik', Object.entries(Musik.LATAR), val.musik)}</div>
     ${val.musik === 'av' ? '' : `<h3>Snabbare tempo mot slutet</h3><div class="pt-pillar">${pillar('fort', [['0', 'Aldrig'], ['10', 'Sista 10 s'], ['30', 'Sista 30 s'], ['60', 'Sista minuten']], val.fort)}</div>`}`;
