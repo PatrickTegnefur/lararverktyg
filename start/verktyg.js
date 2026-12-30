@@ -19,7 +19,8 @@ const GRUPPER = [
   ] },
   { id: 'undervisning', namn: 'Undervisning', farg: 'lila', verktyg: [
     { namn: 'Klasstimer', ikon: 'timer', lank: SIDOR.larare + 'klasstimer/', kort: 'En tid eller flera delar, även i litet fönster' },
-    { namn: 'Brain break', ikon: 'paus', lank: SIDOR.larare + 'paus/', kort: 'Tre korta tävlingar på 2 till 4 minuter' },
+    { namn: 'Brain break', ikon: 'paus', lank: SIDOR.larare + 'paus/', kort: 'Fyra korta aktiviteter på 2 till 4 minuter' },
+    { namn: 'Vilken ska bort?', ikon: 'bort', lank: SIDOR.larare + 'paus/#vilken-ska-bort', kort: 'Fyra saker att diskutera på tavlan' },
     { namn: 'Miniräknare', ikon: 'raknare', lank: SIDOR.larare + 'miniraknare/', kort: 'Stor för tavlan' },
     { namn: 'Matteverktyg', kortnamn: 'Matte\u00ADverktyg', ikon: 'matte', lank: SIDOR.matte, kort: 'Uppgifter, arbetsblad och block till tavlan' },
     { namn: 'ADlas', ikon: 'karta', lank: SIDOR.kartor, kort: 'Kartövningar i geografi' },
@@ -36,6 +37,7 @@ const IKONER = {
   burk: '<path d="M19 18L15 5M30 18l5-11"/><path class="r" style="--till: translateY(-6px)" d="M25 22V4"/><path class="y" d="M11 18h26v20a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5z"/><path d="M18 30h12"/>',
   grupper: '<rect x="5" y="7" width="17" height="34" rx="4"/><rect x="26" y="7" width="17" height="34" rx="4"/><circle class="y r" style="--till: translateX(21px)" cx="13.5" cy="17" r="4.5"/><circle class="y" cx="13.5" cy="31" r="4.5"/><circle class="y r" style="--till: translateX(-21px)" cx="34.5" cy="31" r="4.5"/><circle class="y" cx="34.5" cy="17" r="4.5"/>',
   paus: '<circle class="y" cx="24" cy="24" r="18"/><path class="r" style="--till: scale(1.2)" d="M19 17v14M29 17v14"/>',
+  bort: '<rect class="y" x="6" y="6" width="16" height="16" rx="3"/><rect class="y" x="26" y="6" width="16" height="16" rx="3"/><rect class="y" x="6" y="26" width="16" height="16" rx="3"/><path class="r" style="--till: translate(3px, 3px)" d="M28 28l12 12M40 28L28 40"/>',
   raknare: '<rect x="9" y="5" width="30" height="38" rx="5"/><rect class="y" x="15" y="11" width="18" height="8" rx="2"/><path class="r" style="--till: scale(1.12)" d="M16 27h1M24 27h1M32 27h1M16 35h1M24 35h1M32 35h1"/>',
   timer: '<path d="M19 4h10M24 4v6"/><circle class="y" cx="24" cy="27" r="16"/><path class="r" style="--till: rotate(60deg); transform-origin: 50% 100%" d="M24 17v10"/>',
   matte: '<rect class="y" x="14" y="4" width="20" height="14" rx="3"/><path d="M7 24h34"/><rect class="r" style="--till: translateY(-2px)" x="14" y="30" width="20" height="14" rx="3"/>',
